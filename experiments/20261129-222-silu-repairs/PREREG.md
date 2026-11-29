@@ -288,3 +288,31 @@ their registered points.
 
 Also recorded: between the PREREG and this run, one call was made to a helper file name that
 does not exist (the interpreter exited with "No such file"); nothing ran.
+
+### Amendment 3, 2026-11-29T03:00Z, before the registered computation
+No SiLU value beyond the unit tests' registered points has been computed. The driver `compute.py`
+was debugged only in its `--toy` mode (class |gw| < 2^10, a synthetic integer target, seven toy
+candidates, a toy relation format with two 6-bit limbs); that output is committed as
+`debug/toy.json`.
+
+1. **Time correction.** The header of Amendment 2 says 02:42Z. The commit that carries it is
+   stamped 02:40:39Z: the time was written ahead. Amendment 2 was written and committed between
+   the first unit-test run and the second.
+2. **Unit-test run 2 also failed, by this lane's error.** The edit that removed an unregistered
+   extra condition from U5 (a guessed count of rows) and the rerun were sent together, so the
+   rerun used the file before the edit. The guess was wrong (10 rows of `bounds.py` contain the
+   image bound, not 11: the r2 down projection has no SiLU term). The registered conditions were
+   all true in that output. It is committed unchanged as `unit_tests.run2-failed.json`. Run 3, on
+   the code as Amendment 2 describes it, passed and is `unit_tests.json`.
+3. **One descriptive addition to the ledger, registered before it is computed.** The verdicts of
+   threshold item 2 stay as registered (class-edge bound S_edge, MLP use). Beside them the note
+   reports the same copied rows at the exact image S of Q5, which is the bound on |s| that
+   follows once R1, R2 and R5 hold over the integers (an implied bound, as `bounds.py` uses for k
+   and q). Descriptive: it decides no threshold item. Reason, seen in the toy run and following
+   from the class edges alone: with S_edge near 2^24 the shared-use row `q: 362 Rc x` exceeds
+   2^63, so the note has to say whether the implied bound changes that.
+4. **Hostile cases.** In each hostile cell assignment that does not change s itself, s is set to
+   what R5 gives on the changed cells, so that the refusal has to come from a class, the lookup,
+   R1 or R2 and not from a stale s.
+5. Threshold item 2 is reported in two parts: the copied and new lowering rows, and the h class
+   rows. Both must hold for item 2.
