@@ -62,4 +62,11 @@ The rule is the repository's own (`scales/README.md`, `docs/model.md` section 11
 
 ## Amendments
 
-(empty at registration)
+### A1 (2026-11-29 02:12 UTC, after code and the seed-7 debug run, BEFORE any registered run)
+Concrete choices the code makes that the registration did not fix. None changes a threshold, an input or a pass rule.
+- Python environment for both arms: a fresh venv with numpy 2.3.5, gguf 0.19.0 (the versions `weight_sums.py` names) and mpmath 1.3.0; the host's system python has no gguf, so `run_tests.sh` would otherwise skip every Python step.
+- Metric 3 is run by `compare_base_head.py` in this directory: base checkout = a detached worktree at the base commit with its own `bin/weight_sums`, head checkout = the branch with its own. Inputs are written once by the head's `tests/oracle.py` (unchanged by this PR) and by one `make_model` built from the head's `prover/` (unchanged by this PR). Each sums file is also compared with the expected file of oracle.py / make_model. Output `runs/compare.json`.
+- `run_tests.sh` is run once at the base and once at the head, each with the venv first on PATH, output `runs/run_tests.base.txt` and `runs/run_tests.head.txt`. The head adds one step (`fold-constants.py`), so P3's "same set of passed steps" means: every step passed at base also passes at head.
+- `values.json` (metric 2) was written by `independent_values.py` before this amendment; it is not a run of the registered suite. P4's C++ test pins the (5,120, 256) words of values.json and, at five further shapes, words that `fold_constants_test.py` checks for Python against an independent bisection.
+- C++: `fold_constants` is `constexpr` with a `static_assert` that it gives main's literals at (5,120, 128), so a build that would change them does not compile. The shape gates of both programs are unchanged (PREREG "Scope cut").
+- Debug: one comparison on oracle seed 7, e_res 11 (not a registered input), both languages, base vs head: byte-identical. Output not kept as evidence.
