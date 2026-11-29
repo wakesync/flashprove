@@ -1,6 +1,6 @@
 # Qwen M3a-1, in_proj: one head's in_proj outputs for one token as a linear claim on the committed weight table (issue #229 sub-step (c), research only)
 
-Registration and results: [`experiments/20261129-229-qwen-m3a1-inproj`](../../../experiments/20261129-229-qwen-m3a1-inproj/). CPU research harness, not a serving protocol. No existing file is changed: the code includes `blocks/` and `research/operators/qwen_deltanet/product.h` as they are on main, and uses the table layout of [`../qwen_m3a1`](../qwen_m3a1/README.md) (PR #231).
+Registration and results: [`experiments/20261129-229-qwen-m3a1-inproj`](../../../experiments/20261129-229-qwen-m3a1-inproj/). CPU research harness, not a serving protocol. No existing source file is changed: the code includes `blocks/` and `research/operators/qwen_deltanet/product.h` as they are on main, and uses the table layout of [`../qwen_m3a1`](../qwen_m3a1/README.md) (PR #231).
 
 ## What is proved
 
@@ -33,8 +33,8 @@ It checks the class of a (every |a_j| <= 2,047) before anything else, builds the
 ## Files
 
 - `prepare_input.py`: checks the tensor files and M.i32 of `../qwen_m3a1/prepare.py real` against the merged `weights-head0.json`, fetches the embedding row of token 760 and layer 0's `input_layernorm.weight` (10,240 bytes each) with the merged `fetch.py` `get()` and checks them against the merged `fetch-stock.json`, derives a by the registered rule, and writes `a.i32`, `ref.i64` (the 514 x and 514 rem by numpy int64) and a summary of hashes to a data directory outside the repository. `synthetic` mode writes the debug fixture (table numpy seed 9101, input seed 9102).
-- `qm3a1c.cpp`: trace, tie, LIN with the caller's claim, verifier, and the registered negative and completeness cases. It compares its own 128-bit integer outputs with `ref.i64` before proving and stops on a difference.
-- `run_registered.py`: the registered runs, each to its own file with its UTC start time, never overwritten. `summarise.py`: `runs/summary.json`.
+- `qm3a1c.cpp`: trace, tie, LIN with the caller's claim, verifier, and the registered negative and completeness cases. It compares its own 128-bit integer outputs with `ref.i64` before proving and stops on a difference. Case N6 (a prover that fits W so that the caller's claim is true; only LIN's own tie of W to the table can refuse it) was added by amendment A2 after the 16 registered runs.
+- `run_registered.py`: the registered runs, each to its own file with its UTC start time, never overwritten; with a fifth argument `a2`, the one case of amendment A2. `summarise.py`: `runs/summary.json` (or another name, given as a second argument).
 
 ## Reproduce
 
@@ -46,6 +46,12 @@ python3 research/operators/qwen_m3a1c/prepare_input.py real <m3a1_dir> <data_dir
 g++ -std=c++17 -O2 -Wall -Wextra -fno-ipa-modref -DBLK_FIELD=2 -DBLK_HASH=1 -I blocks research/operators/qwen_m3a1c/qm3a1c.cpp -o <data_dir>/qm3a1c.bin
 python3 research/operators/qwen_m3a1c/run_registered.py <data_dir>/qm3a1c.bin <data_dir> <fresh runs dir>
 python3 research/operators/qwen_m3a1c/summarise.py <fresh runs dir>
+python3 research/operators/qwen_m3a1c/run_registered.py <data_dir>/qm3a1c.bin <data_dir> <the same runs dir> 8-13 a2
+python3 research/operators/qwen_m3a1c/summarise.py <the same runs dir> summary-a2.json
 ```
 
-One run: `<data_dir>/qm3a1c.bin <data_dir>/M.i32 <data_dir>/a.i32 <data_dir>/ref.i64 honest <seed>` or `... case <name> <seed>`.
+One run: `<data_dir>/qm3a1c.bin <data_dir>/M.i32 <data_dir>/a.i32 <data_dir>/ref.i64 honest <seed>` or `... case <name> <seed>`. The compile took under a minute of one core here; each run takes about 5 s and 0.5 GB (0.85 GB for the case that commits two tables).
+
+## What a priced version would need
+
+The request's own proximity test here batches 6 claims. The library's priced planner (`blocks/frame/lin_frame.h`, "a request's own test") fixes that count at 2 + 3 x samples, and BAT ends the process if the run's count differs from the plan's. So this composition runs only on a hand-made plan today. Giving it an error bound means making that count a parameter of the priced planner: a change to an existing file, not made here.
