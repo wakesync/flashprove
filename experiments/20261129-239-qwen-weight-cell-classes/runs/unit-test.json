@@ -1,0 +1,134 @@
+{
+ "run": "U",
+ "started_utc": "2026-11-29T02:20:07Z",
+ "cases": 31,
+ "failed": [],
+ "ok": true,
+ "results": [
+  {
+   "case": "largest rounds to 4095 keeps e",
+   "ok": true
+  },
+  {
+   "case": "4095.4 at e=12 keeps e",
+   "ok": true
+  },
+  {
+   "case": "4095.5 drops e by one",
+   "ok": true
+  },
+  {
+   "case": "power of two 0.5",
+   "ok": true
+  },
+  {
+   "case": "power of two 1.0",
+   "ok": true
+  },
+  {
+   "case": "all equal",
+   "ok": true
+  },
+  {
+   "case": "negative extreme",
+   "ok": true
+  },
+  {
+   "case": "small tensor large e",
+   "ok": true
+  },
+  {
+   "case": "refuse [nan, 1.0]",
+   "ok": true
+  },
+  {
+   "case": "refuse [inf]",
+   "ok": true
+  },
+  {
+   "case": "refuse [0.0, 0.0]",
+   "ok": true
+  },
+  {
+   "case": "w class edges in",
+   "ok": true
+  },
+  {
+   "case": "w class edges out",
+   "ok": true
+  },
+  {
+   "case": "dt class edges in",
+   "ok": true
+  },
+  {
+   "case": "dt class edges out",
+   "ok": true
+  },
+  {
+   "case": "dt RNE lands on edges",
+   "ok": true
+  },
+  {
+   "case": "dt RNE half-even",
+   "ok": true
+  },
+  {
+   "case": "dt RNE tie at the top edge",
+   "ok": true
+  },
+  {
+   "case": "shift 1 and 24 admitted",
+   "ok": true
+  },
+  {
+   "case": "shift 0 and 25 refused",
+   "ok": true
+  },
+  {
+   "case": "softplus offset edges",
+   "ok": true
+  },
+  {
+   "case": "sig bits",
+   "ok": true
+  },
+  {
+   "case": "synthetic layer taps in class",
+   "ok": true
+  },
+  {
+   "case": "synthetic layer per-tensor max 2048..4095",
+   "ok": true
+  },
+  {
+   "case": "synthetic dt planted above",
+   "ok": true
+  },
+  {
+   "case": "synthetic softplus below -8 includes head 9",
+   "ok": true
+  },
+  {
+   "case": "synthetic softplus above 8 includes head 7",
+   "ok": true
+  },
+  {
+   "case": "synthetic no shift outside",
+   "ok": true
+  },
+  {
+   "case": "planted tap 4096 counted with position",
+   "ok": true
+  },
+  {
+   "case": "planted exponent 25 reported",
+   "ok": true
+  },
+  {
+   "case": "bf16 decode",
+   "ok": true
+  }
+ ],
+ "note": "synthetic values only, numpy seed 23900; no weights"
+}
