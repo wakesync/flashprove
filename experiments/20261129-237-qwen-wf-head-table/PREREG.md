@@ -114,4 +114,28 @@ No product of any kind: no in_proj, out_proj, conv, gate, norm or recurrence cla
 
 ## Amendments
 
-(empty at registration)
+### A1 (2026-11-29 02:55 UTC, after code and synthetic debug, BEFORE any registered run)
+
+No registered run has been made. Everything below was settled on the synthetic debug fixture only (numpy seed 9101, "head 1"). No threshold, table or completeness case of the registration changes. One thing is added (hostile form (c)) and one limit of the registered hostile forms is stated, because the debug runs showed it.
+
+**1. Concrete sizes (not fixed by the registration).**
+- LIN's case (`LinCase`, `blocks/iop/tests/lin_world.h`): table 2^7 rows, 2^6 matrix columns per table row (k_col = 13), 1,192 matrix rows, 1 record answer, 24 drawn table columns, 1 batch, rate at most 1/4, message lengths 4,096 for the folded row, Omega and W, rows high, one request, binding tree of one leaf, 12 draws per proximity stage, masks sent ahead. Index-mask message: 2 mask rows (47 entries are taken on the chain: 2 for each of the 10 parts, plus BATT's 27).
+- WF: part size 2^8 matrix rows. `bytes`: 5 parts of 2^8 places, 24 live planes (mu = 5), 9,764,864 keys read, 10,485,760 with padding. `weights`: 5 parts of 2^7 places, 23 live planes (mu = 5), 4,866,048 keys read, 5,242,880 with padding. 10 pending claims, batched by BATT. The padding key is 0 in both lookups (what `wf_shape_of_units` leaves; the toy fixture uses a non-zero one).
+- Multiplicities message: message length 2^17, code length 2^20, 2 main rows, 6 mask rows of length 1,024. Stages sized by `lin_stages` as `wf_toy_public` does. The mask of the first fold rides with the message.
+- Committed table of N: 128 rows, message length 76,291, code length 2^19 (2^26 stored field elements, as worked out in the registration).
+- Seeds: commit randomness `TestCoins(77 + seed)`, session randomness 40 + seed. Hostile and completeness runs: seed 1.
+- The lookups come from `wf_shape_of_units` and `wf_lines` (`blocks/frame/wf_frame.h`) with an empty `GroupLine`, which `wf_lines` only stores. `wf_sized` (the priced sizing of `wf_frame.h`) is NOT used: codes, stages and the plan are the hand-made ones of the test fixtures.
+
+**2. What the debug runs showed about the registered hostile forms (synthetic fixture).**
+- Form (a), all tables tried: the prover does not serve, as registered.
+- Form (b), H1 to H5: a complete proof exists and the verifier rejects it, each time with "second part: a proximity test" (`blocks/iop/tests/wf_world.h`). That is LIN's own test: the claims WF leaves were computed from the honest matrix and do not hold on the committed table. **So form (b) tests that WF's claims are checked against the committed table. It does not test the lookup argument itself:** in form (b) the lookup is run on in-range keys and is true.
+- Honest, C1 and C4: accepted.
+
+**3. Added: hostile form (c), to reach the lookup.** For each table H1..H5: the hostile table is committed, the prover speaks of the hostile table (keys read from it, so the keys are out of range), and the multiplicities are those of the honest matrix. `WfCpu` cannot be asked for this (it refuses an out-of-range key), so the program has a small `WfHeavy` of its own for this form (`MixedHeavy` in `qm3a1w.cpp`: `WfCpu`'s keys of one matrix, `WfCpu`'s multiplicities of another, `LkpCpu` unchanged). It is a test input for these five tables, not a general tool.
+- Debug outcome on the synthetic fixture, all five tables: no proof comes out. The prover program ends at its own check, `blocks/iop/psc.h` line 246, "psc: the round polynomial does not sum to the running claim" (signal 6).
+- Registered expectation on the real table: the same stop, or a complete proof that the verifier rejects. **A prover-side stop is not a verifier rejection and is not counted as one.** It is reported in its own column. If form (c) yields a proof that the verifier ACCEPTS, the lane stops and reports a soundness finding, as for form (b).
+- Form (c) does not enter the PASS condition of the registration (which names forms (a) and (b)); it is extra, reported as measured.
+
+**4. Limit that follows, stated now so it is not discovered in the results.** With (a), (b) and (c) as above, no registered run gives the verifier a complete proof whose lookup is false. Making one needs a prover that sends sumcheck messages its own checks refuse, i.e. a forging prover; that is not written in this step. So the verifier-side rejection of a false range lookup at this size is NOT exercised here. Upstream's own WF test says the same of itself (`blocks/iop/tests/wf_test.cpp`: "No malicious prover runs in this test"). RESULTS will say this under NOT established.
+
+**5. Issue item 3 ("its refusal line and the source line that prints it").** Reported per form: (a) the place where the prover returns without a proof; (b) the verifier's reason string and its line; (c) the prover's stop and its line.

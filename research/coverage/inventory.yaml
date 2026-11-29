@@ -378,6 +378,17 @@ rows:
       - {file: research/operators/qwen_m3a1/qm3a1.cpp, symbol: 'static std::vector<WideRelation> relations('}
       - {file: research/operators/qwen_m3a1/qm3a1.cpp, symbol: 'static bool lin_check('}
     note: "does not bound the 3,287,040 matrix weights (rows 1 to 594 of the table); research harness, no security level"
+  - id: OP-R21
+    category: operator
+    scope: research
+    element: "Qwen M3a-1 weight table in WF units (research/operators/qwen_m3a1w, issue #237): every cell of the head's digit matrix a signed byte, and every two-digit number (the 3,287,040 in_proj and out_proj weights of one head, and the padding of their rows) in -4,096 .. 4,095"
+    relation: "experiments/20261129-237-qwen-wf-head-table; world() takes the two lookups from wf_shape_of_units() and wf_lines() for the units {rows 0..3, four digits} and {rows 4..1,191, two digits}; run() calls the unchanged one-time session of blocks/iop/tests/wf_world.h (WF, BATT, LIN under ONE_TIME), whose verifier side is wf_verify_view()"
+    enforcement: proof_constraint
+    sites:
+      - {file: research/operators/qwen_m3a1w/qm3a1w.cpp, symbol: 'const WfShape shape = wf_shape_of_units(KCOL, N_ROWS, N_ROWS, units());'}
+      - {file: research/operators/qwen_m3a1w/qm3a1w.cpp, symbol: 'accepted = wf_verify_view(W.w, c.key, view, v, &why);'}
+      - {file: blocks/iop/wf.h, symbol: '[[nodiscard]] inline bool wf_verify(VerifierContext &V'}
+    note: "no range on the four-digit unit's numbers (row 0 of the PR #231 table: taps, gains, cA, dt_bias) beyond four bytes each; the PR #231 tie is not run on this layout; no product; plans hand-made and unpriced (test-only macros), no security level; the hostile runs do not include a forged lookup on out-of-range keys"
   # ---------------------------------------------------------------- range and rounding rules
   - id: RR-01
     category: range_rounding
