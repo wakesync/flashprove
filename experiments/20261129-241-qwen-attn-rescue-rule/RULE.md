@@ -2,7 +2,7 @@
 
 Status: a rule on paper. It was chosen by the registered procedure of `PREREG.md` from PR #178's committed in-sample records. **It has not been run on any model.** No fidelity number exists for it, in sample or held out. Passing the arithmetic below is not admission of Qwen's attention and not a soundness argument.
 
-Every number in this file comes from a committed run file of this directory: `runs/describe.json` (the registered run), `runs/n4-report.json` (exact integers), `runs/headroom.json` (post hoc, Amendment A2). The tables were generated from those files, not typed.
+Every number in this file comes from a committed run file of this directory: `runs/describe.json` (the registered run), `runs/n4-report.json` (exact integers), `runs/headroom.json` (post hoc, Amendment A2), `runs/implied-clamps.json` (post hoc, Amendment A3). The tables were generated from those files, not typed.
 
 ## 1. The rule in one paragraph
 
@@ -54,6 +54,8 @@ Against PR #178's C2047 fit, the rule under the narrow layout gains one value bi
 
 Script: `n4_arith.py` (Python integers and `fractions` only; transcribed from `verifier/src/vf_attention_shape.h` `AFork::shape()` and `shd()` at main 02d62eb6). Its 29 unit tests pass and reproduce the constants already on main: PR #176 PREREG's N4 numbers, and the tables of DH256-ROTARY.md sections 2a, 2c and 2d (`runs/unit-tests-n4.json`, `test_n4_arith.py`). No constant on main failed to reproduce.
 
+The script transcribes the tests of `shape()` that depend on the numbers below (the list of PREREG Metric A). `shape()` has further tests on parameters that are not fixed here (for example `af-shape-lmS`); those were not evaluated.
+
 Parameters: ldh = 8 (dh = 256), Ty = 2^18, lt = 10, S = 12, rx = 8 (so u0 = 2,307), shifts 4 .. 12. Rows that depend on the shift are shown at sh = 4 and sh = 12; every shift 4 .. 12 was evaluated and holds (`runs/n4-report.json`, `layouts`, `all_ok`).
 
 ### 3a. The rule's layout: q and k clamp 1,665, value clamp 4,095, 32-bit digit, kFD = 16
@@ -77,7 +79,7 @@ Parameters: ldh = 8 (dh = 256), Ty = 2^18, lt = 10, S = 12, rx = 8 (so u0 = 2,30
 | af-no-wrap-N6 |  | 565,200,528,932,865 | < | 1,152,921,504,606,846,976 | yes |
 | af-no-wrap-N9 |  | 131,072 | < | 1,152,921,504,606,846,976 | yes |
 
-All conditions hold (`all_ok` true). At the largest admitted C (16,711,680) the no-overflow conditions N1 to N9 also hold for every one of the 182 pairs (lt, S) with lt in 2 .. 16, S in 1 .. 14 and lt + S + 1 <= 24 (`superset_failures` 0). This is a superset bound check, not 182 admitted parameter files, and it does not cover the kFD occupancy or C policy rows at those other shapes.
+All transcribed conditions hold (`all_ok` true). At the largest admitted C (16,711,680) the no-overflow conditions N1 to N9 also hold for every one of the 182 pairs (lt, S) with lt in 2 .. 16, S in 1 .. 14 and lt + S + 1 <= 24 (`superset_failures` 0). This is a superset bound check, not 182 admitted parameter files, and it does not cover the kFD occupancy or C policy rows at those other shapes.
 
 The only condition of `shape()` that moves when the value clamp goes from 2,047 to 4,095 is N6, whose first term is `2 TS b_v`: its left side goes from 565,183,349,063,681 to 565,200,528,932,865, against a bound of 2^60 (`n6_left`; unit test `test_only_n6_moves_with_bv`).
 
@@ -139,7 +141,7 @@ The registered prediction (PREREG "Prediction") for the rule under the narrow la
 - Layer 43 gains no value bit, loses a query bit, and is predicted 6% under the bar.
 - It says nothing about the second half of the fidelity bar (max rel_y <= 0.05).
 
-**Known weakness of the margin (post hoc, Amendment A2; the rule was not adjusted).** At PR #206's layer 23 the held-out value entry is 2,317 against an in-sample maximum of 1,772 at the same exponent: a ratio of 1.3076, more than the registered value margin 5/4. It fits under the rule only because layer 23 happens to have a headroom of 2.31. At layers 47 and 51 the rule's value headroom is 1.2631 and 1.2995: an overshoot of the size already seen once would be clamped there. See `RESULTS.md` section 5.
+**Known weakness of the margin (post hoc, Amendment A2; the rule was not adjusted).** At PR #206's layer 23 the held-out value entry is 2,317 against an in-sample maximum of 1,772 at the same exponent: a ratio of 1.3076, more than the registered value margin 5/4. It fits under the rule only because layer 23 happens to have a headroom of 2.31. At layers 47 and 51 the rule's value headroom is 1.2631 and 1.2995: an overshoot of the size already seen once would be clamped there. See `RESULTS.md` section 5. A later run on PR #206's eight prompts cannot test this margin: committed numbers already imply the rule clamps nothing on them (`runs/implied-clamps.json`, `RESULTS.md` section 6).
 
 ## 6. The alternative: PKV (one value exponent per key-value head, 12-bit value cell)
 
@@ -152,4 +154,4 @@ Definition: for key-value head g in 0 .. 3, `E_v[g]` = the largest E with `m_v *
 
 ## 7. Not established by this file
 
-See `RESULTS.md` section 8. In one line: the rule's fidelity, its range transfer, the soundness of any of the listed changes, and the admission of Qwen's attention are all open.
+See `RESULTS.md` section 9. In one line: the rule's fidelity, its range transfer, the soundness of any of the listed changes, and the admission of Qwen's attention are all open.
