@@ -20,6 +20,8 @@
 //
 // Usage: qm3a1c.bin <M.i32> <a.i32> <ref.i64> honest <seed>
 //        qm3a1c.bin <M.i32> <a.i32> <ref.i64> case <name> <seed>
+// Case N6 (a prover that fits W to the caller's claim) was added by amendment A2, after the 16 runs
+// registered first; those were made with the program as it stood one commit earlier.
 // Prints one JSON line per proof.
 #define BLK_PLANS_BY_HAND_FOR_A_TEST
 #define BLK_TESTED_TABLE_FOR_A_TEST
@@ -260,7 +262,10 @@ static Row input_row(const Codes &codes, const LinShape &S, OracleId w, const st
     if (a[j].v != 0) r.add_unit(w, Part::MAIN, lay.index(j), E::from(a[j]));
   r.target = v; return r;
 }
-static LinView lin_prove(const LinWorld &w, IndexCpu &index, const std::vector<i64> &M, const std::vector<F> &a, const TieOut &tie, u64 seed) {
+// fit_w_at: COLS for the honest prover. Otherwise (amendment A2, case N6) a column j with a_j != 0: the prover
+// adds to W[j] whatever makes the caller's claim sum_j a_j W[j] = v true for the v of its trace, so W is no
+// longer g^T M. Its (Eval) target is then the true value of that W at the second point. Only (Dot) is false.
+static LinView lin_prove(const LinWorld &w, IndexCpu &index, const std::vector<i64> &M, const std::vector<F> &a, const TieOut &tie, u64 seed, u64 fit_w_at = COLS) {
   const LinShape &S = w.S; TestCoins coins(5000 + seed); EngineCpu engine; LinView view;
   const IndexName table{index.commitment(), index.record()};
   LinBinding binding(w.binding, w.configuration, coins);
@@ -276,6 +281,12 @@ static LinView lin_prove(const LinWorld &w, IndexCpu &index, const std::vector<i
   std::vector<E> wc(COLS, E::zero());  // W = g^T M, from the prover's own table
   for (u64 i = 0; i < NOUT; i++)
     for (u64 j = 0; j < COLS; j++) wc[j] += g[FIRST_ROW + i] * fi(M[(FIRST_ROW + i) * COLS + j]);
+  if (fit_w_at < COLS) {
+    need(fit_w_at < a.size() && a[fit_w_at].v != 0, "fit W at a column with a nonzero public input value");
+    E gap = tie.v;
+    for (u64 j = 0; j < a.size(); j++) gap = gap - wc[j] * a[j];
+    wc[fit_w_at] += gap * inv(a[fit_w_at]);
+  }
   claim.target = mle_eval(wc.data(), wc.size(), claim.psi.data(), KCOL);  // t: W at the second point
   claim.add_mask(P.st.masks(input).take(), E::zero());  // joins the request's mask message to its group; no weight
   ch.send(claim.target);
@@ -374,6 +385,7 @@ static void emit(const char *mode, const std::string &name, u64 seed, const Verd
 struct Case {
   std::vector<i64> pM, pa; Cells cells; VFrom vfrom = VFrom::TRACE; bool local = false;
   bool other_key = false; std::vector<i64> vM; u64 verify_coin = 0; std::vector<i64> va;
+  u64 fit_w_at = COLS;  // see lin_prove()
 };
 static void run_case(const World &W, const char *mode, const std::string &name, const Case &k, u64 seed, const char *ref) {
   auto t0 = std::chrono::steady_clock::now();
@@ -392,7 +404,7 @@ static void run_case(const World &W, const char *mode, const std::string &name, 
   TraceRun run = trace_size(W.set, W.L.log_len, W.rel, pname, pa);
   need(run.product.plan->holds(), "trace plan holds");
   TieOut tie; Writer tp_bytes = trace_prove(run, tab, u_field, k.vfrom, k.local, seed, tie);
-  LinView view = lin_prove(W.lw, *c.index, k.pM, pa, tie, seed);
+  LinView view = lin_prove(W.lw, *c.index, k.pM, pa, tie, seed, k.fit_w_at);
   const double prove_s = secs(tp);
   // The verifier: admission, then its own trace run bound to the key and the input it holds, then LIN.
   auto tv = std::chrono::steady_clock::now();
@@ -495,6 +507,9 @@ int main(int argc, char **argv) {
     run_case(W, "negative", name, k, seed, "null");
   } else if (name == "N5-input-out-of-class") {
     k.pa[j0] = A_MAX + 1, k.va = k.pa, k.cells = outputs(M, k.pa);
+    run_case(W, "negative", name, k, seed, "null");
+  } else if (name == "N6-output-off-by-one-W-fitted") {
+    k.cells.x[0] += 1, k.fit_w_at = j0;
     run_case(W, "negative", name, k, seed, "null");
   } else if (name == "C1-x-at-class-maximum") {
     k.pM = forced(X_OFFSET - 1), k.cells = outputs(k.pM, a);

@@ -6,6 +6,8 @@ public input, as prepare_input.py real wrote them.
 Each run's output goes to its own file under the runs directory, written once (refuses to overwrite), with its
 UTC start time. A run is stopped after 600 s (the registered limit).
 Usage: run_registered.py <qm3a1c.bin> <data_dir with M.i32, a.i32, ref.i64> <runs_dir> [cores, default 8-13]
+       run_registered.py <qm3a1c.bin> <data_dir> <runs_dir> <cores> a2
+           only the case that amendment A2 added after the 16 runs above (N6), prover seed 1
 """
 import json, subprocess, sys, time
 from pathlib import Path
@@ -14,6 +16,7 @@ CASES = ["N1a-output-off-by-one-v-from-trace", "N1b-output-off-by-one-v-from-tab
          "N2b-weight-changed-registered-key", "N3a-input-changed-after-the-proof", "N3b-proof-bound-to-changed-input",
          "N4a-x-out-of-class-claim-true", "N4b-rem-out-of-class-claim-true", "N5-input-out-of-class",
          "C1-x-at-class-maximum", "C2-x-at-class-minimum"]
+A2_CASES = ["N6-output-off-by-one-W-fitted"]
 
 
 def one(binary, data, cores, args, out):
@@ -40,6 +43,12 @@ def main():
     binary, data, runs = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
     cores = sys.argv[4] if len(sys.argv) > 4 else "8-13"
     runs.mkdir(parents=True, exist_ok=True)
+    if len(sys.argv) > 5:
+        if sys.argv[5] != "a2":
+            raise SystemExit("fifth argument: a2")
+        for c in A2_CASES:
+            one(binary, data, cores, ["case", c, "1"], runs / f"case-{c}.json")
+        return
     for s in range(1, 6):
         one(binary, data, cores, ["honest", str(s)], runs / f"honest-seed{s}.json")
     for c in CASES:

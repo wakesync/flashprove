@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Summary of the registered runs (runs/honest-*.json, runs/case-*.json, each written once by run_registered.py)
-into runs/summary.json. Refuses to overwrite.
-Usage: summarise.py <runs_dir>"""
+into runs/summary.json, or into runs/<name> if a name is given. Refuses to overwrite.
+Usage: summarise.py <runs_dir> [name, default summary.json]"""
 import json, statistics, sys
 from pathlib import Path
 
@@ -10,9 +10,9 @@ EXPECT = {"N": False, "C": True}
 
 def main():
     runs = Path(sys.argv[1])
-    out_path = runs / "summary.json"
+    out_path = runs / (sys.argv[2] if len(sys.argv) > 2 else "summary.json")
     if out_path.exists():
-        raise SystemExit("refusing to overwrite summary.json")
+        raise SystemExit(f"refusing to overwrite {out_path.name}")
     honest, cases = [], {}
     for p in sorted(runs.glob("*.json")):
         if not (p.name.startswith("honest-") or p.name.startswith("case-")):
