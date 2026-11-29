@@ -1,0 +1,319 @@
+{
+ "label": "measured, unreplicated, one shared host, cores 0-1, single-threaded runs",
+ "stock": {
+  "honest_accepted": 5,
+  "honest_n": 5,
+  "commit_s": {
+   "n": 5,
+   "median": 3.579,
+   "sd": 0.0238,
+   "min": 3.548,
+   "max": 3.609
+  },
+  "prove_s": {
+   "n": 5,
+   "median": 0.96,
+   "sd": 0.022,
+   "min": 0.957,
+   "max": 1.004
+  },
+  "verify_s": {
+   "n": 5,
+   "median": 0.109,
+   "sd": 0.0092,
+   "min": 0.106,
+   "max": 0.128
+  },
+  "peak_rss_kb": {
+   "n": 5,
+   "median": 453204,
+   "sd": 917.2367,
+   "min": 453204,
+   "max": 455256
+  },
+  "trace_proof_bytes": {
+   "n": 5,
+   "median": 420952,
+   "sd": 107.0925,
+   "min": 420888,
+   "max": 421144
+  },
+  "lin_proof_bytes": {
+   "n": 5,
+   "median": 224696,
+   "sd": 433.7151,
+   "min": 224024,
+   "max": 225240
+  },
+  "cases": {
+   "C1-dt-78848": {
+    "accepted": true,
+    "expected_accepted": true,
+    "trace_why": "accepted",
+    "lin_why": "accepted",
+    "exit": 0,
+    "peak_rss_kb": 493348
+   },
+   "C2-dt-minus-23424": {
+    "accepted": true,
+    "expected_accepted": true,
+    "trace_why": "accepted",
+    "lin_why": "accepted",
+    "exit": 0,
+    "peak_rss_kb": 491300
+   },
+   "C3-dt-2^17-minus-1": {
+    "accepted": true,
+    "expected_accepted": true,
+    "trace_why": "accepted",
+    "lin_why": "accepted",
+    "exit": 0,
+    "peak_rss_kb": 491304
+   },
+   "H1-other-root-one-tap": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "a nonce does not give the proof of work that its round asks for",
+    "lin_why": "not run: the trace chain was refused",
+    "exit": 0,
+    "peak_rss_kb": 818232
+   },
+   "H1b-other-root-same-weights": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "a nonce does not give the proof of work that its round asks for",
+    "lin_why": "not run: the trace chain was refused",
+    "exit": 0,
+    "peak_rss_kb": 780136
+   },
+   "H2a-tap-changed-v-from-trace": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "accepted",
+    "lin_why": "LIN second part: a proximity test",
+    "exit": 0,
+    "peak_rss_kb": 491304
+   },
+   "H2b-tap-changed-v-from-table": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "BASE: the masked message in the proof does not satisfy the linear claim",
+    "lin_why": "not run: the trace chain was refused",
+    "exit": 0,
+    "peak_rss_kb": 492712
+   },
+   "H3-gain-2^50-trace-and-table": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "BASE: the masked message in the proof does not satisfy the linear claim",
+    "lin_why": "not run: the trace chain was refused",
+    "exit": 0,
+    "peak_rss_kb": 491300
+   },
+   "H4-gain-in-class-not-the-tables": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "accepted",
+    "lin_why": "LIN second part: a proximity test",
+    "exit": 0,
+    "peak_rss_kb": 492708
+   },
+   "H5-dt-2^17": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "BASE: the masked message in the proof does not satisfy the linear claim",
+    "lin_why": "not run: the trace chain was refused",
+    "exit": 0,
+    "peak_rss_kb": 491304
+   },
+   "H6-table-row0-pad-nonzero": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "accepted",
+    "lin_why": "LIN second part: a proximity test",
+    "exit": 0,
+    "peak_rss_kb": 491292
+   }
+  },
+  "cases_as_expected": 11,
+  "cases_n": 11
+ },
+ "abl": {
+  "honest_accepted": 5,
+  "honest_n": 5,
+  "commit_s": {
+   "n": 5,
+   "median": 3.604,
+   "sd": 0.0257,
+   "min": 3.551,
+   "max": 3.61
+  },
+  "prove_s": {
+   "n": 5,
+   "median": 0.969,
+   "sd": 0.0238,
+   "min": 0.956,
+   "max": 1.014
+  },
+  "verify_s": {
+   "n": 5,
+   "median": 0.109,
+   "sd": 0.0034,
+   "min": 0.108,
+   "max": 0.115
+  },
+  "peak_rss_kb": {
+   "n": 5,
+   "median": 453204,
+   "sd": 1058.1319,
+   "min": 452640,
+   "max": 455384
+  },
+  "trace_proof_bytes": {
+   "n": 5,
+   "median": 420856,
+   "sd": 164.1073,
+   "min": 420600,
+   "max": 420952
+  },
+  "lin_proof_bytes": {
+   "n": 5,
+   "median": 224216,
+   "sd": 832.1846,
+   "min": 222744,
+   "max": 225048
+  },
+  "cases": {
+   "C1-dt-78848": {
+    "accepted": true,
+    "expected_accepted": true,
+    "trace_why": "accepted",
+    "lin_why": "accepted",
+    "exit": 0,
+    "peak_rss_kb": 490732
+   },
+   "C2-dt-minus-23424": {
+    "accepted": true,
+    "expected_accepted": true,
+    "trace_why": "accepted",
+    "lin_why": "accepted",
+    "exit": 0,
+    "peak_rss_kb": 491300
+   },
+   "C3-dt-2^17-minus-1": {
+    "accepted": true,
+    "expected_accepted": true,
+    "trace_why": "accepted",
+    "lin_why": "accepted",
+    "exit": 0,
+    "peak_rss_kb": 493348
+   },
+   "H1-other-root-one-tap": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "a nonce does not give the proof of work that its round asks for",
+    "lin_why": "not run: the trace chain was refused",
+    "exit": 0,
+    "peak_rss_kb": 818236
+   },
+   "H1b-other-root-same-weights": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "a nonce does not give the proof of work that its round asks for",
+    "lin_why": "not run: the trace chain was refused",
+    "exit": 0,
+    "peak_rss_kb": 780132
+   },
+   "H2a-tap-changed-v-from-trace": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "accepted",
+    "lin_why": "LIN second part: a proximity test",
+    "exit": 0,
+    "peak_rss_kb": 491300
+   },
+   "H2b-tap-changed-v-from-table": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "BASE: the masked message in the proof does not satisfy the linear claim",
+    "lin_why": "not run: the trace chain was refused",
+    "exit": 0,
+    "peak_rss_kb": 490736
+   },
+   "H3-gain-2^50-trace-and-table": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "BASE: the masked message in the proof does not satisfy the linear claim",
+    "lin_why": "not run: the trace chain was refused",
+    "exit": 0,
+    "peak_rss_kb": 491300
+   },
+   "H4-gain-in-class-not-the-tables": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "accepted",
+    "lin_why": "LIN second part: a proximity test",
+    "exit": 0,
+    "peak_rss_kb": 491304
+   },
+   "H5-dt-2^17": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "BASE: the masked message in the proof does not satisfy the linear claim",
+    "lin_why": "not run: the trace chain was refused",
+    "exit": 0,
+    "peak_rss_kb": 491300
+   },
+   "H6-table-row0-pad-nonzero": {
+    "accepted": false,
+    "expected_accepted": false,
+    "trace_why": "accepted",
+    "lin_why": "LIN second part: a proximity test",
+    "exit": 0,
+    "peak_rss_kb": 491288
+   }
+  },
+  "cases_as_expected": 11,
+  "cases_n": 11
+ },
+ "cross": {
+  "X1-abl-proof-stock-key": {
+   "accepted": false,
+   "trace_accepted": false,
+   "trace_why": "a nonce does not give the proof of work that its round asks for",
+   "lin_accepted": false,
+   "lin_why": "not run: the trace chain was refused",
+   "exit": 0,
+   "peak_rss_kb": 808308
+  },
+  "X2-abl-cells-bound-to-stock-name": {
+   "accepted": false,
+   "trace_accepted": true,
+   "trace_why": "accepted",
+   "lin_accepted": false,
+   "lin_why": "LIN shared part",
+   "exit": 0,
+   "peak_rss_kb": 808308
+  },
+  "X3-stock-proof-abl-key": {
+   "accepted": false,
+   "trace_accepted": false,
+   "trace_why": "a nonce does not give the proof of work that its round asks for",
+   "lin_accepted": false,
+   "lin_why": "not run: the trace chain was refused",
+   "exit": 0,
+   "peak_rss_kb": 808312
+  }
+ },
+ "keys": {
+  "K0-stock-twice-coin4242": {
+   "roots_equal": true,
+   "exit": 0
+  },
+  "K1-stock-vs-abl-coin4242": {
+   "roots_equal": false,
+   "exit": 0
+  }
+ },
+ "all_as_expected": true
+}

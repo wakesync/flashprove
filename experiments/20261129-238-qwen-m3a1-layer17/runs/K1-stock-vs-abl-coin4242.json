@@ -1,0 +1,17 @@
+{
+ "start_utc": "2026-11-29T02:29:01Z",
+ "args": [
+  "ql17.bin",
+  "keys",
+  "M.i32",
+  "M.i32",
+  "4242"
+ ],
+ "exit": 0,
+ "wall_s": 7.271,
+ "stdout": [
+  "{\"mode\":\"keys\",\"coin\":4242,\"root_A\":\"4c47e27cc447ad50b30c4ea5b2425582559b838219c2c301a1e65eb3850f05d9\",\"root_B\":\"baec7eea66bf9e05492996bf16757a44176218208a2f2238b7ddd75b0e9e0210\",\"roots_equal\":false,\"peak_rss_kb\":779500}"
+ ],
+ "max_rss_kb_time": 779500,
+ "stderr_tail": []
+}
