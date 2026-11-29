@@ -70,7 +70,36 @@ static LinView lin_prove_named(const LinWorld &w, IndexCpu &index, const IndexNa
   return view;
 }
 
-static void regrind(const World &W, const std::string &name_of_case, const std::vector<i64> &A, const std::vector<i64> &B, u64 seed) {
+// Diagnostic only (amendment A2): qm3a1.cpp's lin_check up to the end of LIN's shared part, the same
+// steps in the same order, but it returns the shared chain's own first reason (VerifierRounds::why())
+// instead of the coarse "LIN shared part". It decides nothing that lin_check does not.
+static std::string lin_shared_why(const LinWorld &w, const IndexKey &key, const TieOut &tie, const LinView &view) {
+  const IndexName table{key.commitment(), key.rec};
+  const TableRead read(key);
+  Reader fb(view.first.data(), view.first.size());
+  Binder b(1, w.first); const FirstBound x = bind_first(b, w, table, tie.psi, tie.v);
+  VerifierSession session; VerifierRounds ch(b, fb, session); VerifierContext V(x.lin.codes, ch);
+  std::vector<OracleId> ids;
+  if (!send_verify(V, std::vector<OracleNotice>{ch.get(x.input)}, ids)) return "first part: the input message";
+  LinClaim claim; claim.g.push_back(row0_weight(w.S)); claim.psi = ch.get(x.psi);
+  if (!ch.recv(claim.target)) return "first part: the target";
+  if (claim.target != ch.get(x.v)) return "first part: target";
+  claim.add_mask(V.st.masks(ids[0]).take(), E::zero());
+  LinFirst first;
+  if (!lin_first_verify(V, x.lin, std::move(claim), first)) return std::string("first part: ") + (ch.why() ? ch.why() : "?");
+  Sealed seal; if (!ch.seal(R_SEAL, seal) || !ch.finish()) return "first part: its end";
+  Reader path(view.path.data(), view.path.size()); LinBindingRoot root;
+  if (!lin_binding_root(path, ch.get(x.binding), ch.configuration(), seal.digest(), root) || !path.at_end()) return "path";
+  Reader sbytes(view.shared.data(), view.shared.size());
+  Binder sb(LIN_LABEL_SHARED, w.shared); sb.configuration(w.configuration);
+  const LinPublic sx = lin_bind_shared(sb, w.codes, w.S, table, root);
+  VerifierRounds sch(sb, sbytes, session); VerifierContext SV(sx.codes, sch); LinShared shared;
+  if (!lin_shared_verify(SV, sx, w.test, read, shared)) return std::string("shared part: ") + (sch.why() ? sch.why() : "(no reason recorded)");
+  if (!lin_shared_tests_verify(SV, sx, shared)) return std::string("shared part, proximity test: ") + (sch.why() ? sch.why() : "(no reason recorded)");
+  return "shared part passed";
+}
+
+static void regrind(const World &W, const std::string &name_of_case, const std::vector<i64> &A, const std::vector<i64> &B, u64 seed, bool diagnose = false) {
   auto t0 = std::chrono::steady_clock::now();
   Committed ca = commit(W, A, 77 + seed);
   Committed cb = commit(W, B, 991);
@@ -94,10 +123,11 @@ static void regrind(const World &W, const std::string &name_of_case, const std::
   const double verify_s = secs(tv);
   const size_t lin_bytes = view.first.size() + view.path.size() + view.shared.size() + view.second.size();
   emit("hostile", name_of_case, tok, twhy, lok, lwhy, W, tp_bytes.size(), lin_bytes, commit_s, prove_s, verify_s);
+  if (diagnose && tok) std::printf("{\"mode\":\"diagnostic\",\"case\":\"%s\",\"lin_shared_why\":\"%s\"}\n", name_of_case.c_str(), lin_shared_why(W.lw, cb.key, vt, view).c_str());
 }
 
 int main(int argc, char **argv) {
-  if (argc >= 2 && (std::string(argv[1]) == "keys" || std::string(argv[1]) == "cross" || std::string(argv[1]) == "regrind")) {
+  if (argc >= 2 && (std::string(argv[1]) == "keys" || std::string(argv[1]) == "cross" || std::string(argv[1]) == "regrind" || std::string(argv[1]) == "regrind-why")) {
     need(argc == 5, "usage: ql17.bin keys|cross|regrind <A.i32> <B.i32> <coin|name>");
     const std::string mode = argv[1];
     const std::vector<i64> A = load_M(argv[2]), B = load_M(argv[3]);
@@ -112,7 +142,7 @@ int main(int argc, char **argv) {
     }
     std::vector<i64> cells(A.begin(), A.begin() + NCELLS);
     if (mode == "cross") run_case(W, "hostile", argv[4], cells, A, VFrom::TRACE, false, 1, &B, 991);
-    else regrind(W, argv[4], A, B, 1);
+    else regrind(W, argv[4], A, B, 1, mode == "regrind-why");
     return 0;
   }
   return qm3a1_main(argc, argv);
