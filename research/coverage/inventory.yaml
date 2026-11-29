@@ -378,6 +378,17 @@ rows:
       - {file: research/operators/qwen_m3a1/qm3a1.cpp, symbol: 'static std::vector<WideRelation> relations('}
       - {file: research/operators/qwen_m3a1/qm3a1.cpp, symbol: 'static bool lin_check('}
     note: "does not bound the 3,287,040 matrix weights (rows 1 to 594 of the table); research harness, no security level"
+  - id: OP-R21
+    category: operator
+    scope: research
+    element: "Qwen M3a-1 in_proj (research/operators/qwen_m3a1c, issue #229 sub-step c): for one token and a public normed input a, the 514 in_proj outputs of one head as committed cells x_r, rem_r in exact classes, with sum_j a_j M[r][j] + 2^(s_r - 1) = 2^(s_r) x_r + rem_r in the field against the committed weight table"
+    relation: "experiments/20261129-229-qwen-m3a1-inproj; relations() builds the class relations (exact bits, b^2 = b), tie_row() the claim on the output cells at a transcript point rho, and input_row() the caller's claim sum_j a_j W[j] = v on LIN's message W = g^T M, checked in lin_check(); admit() is the verifier's class check on a"
+    enforcement: proof_constraint
+    sites:
+      - {file: research/operators/qwen_m3a1c/qm3a1c.cpp, symbol: 'static std::vector<WideRelation> relations('}
+      - {file: research/operators/qwen_m3a1c/qm3a1c.cpp, symbol: 'static Row input_row('}
+      - {file: research/operators/qwen_m3a1c/qm3a1c.cpp, symbol: 'static bool lin_check('}
+    note: "an equation in the field only: it does not bound the matrix weights (no Qwen layout of the WF range proof), so it is the integer rounding only for a table of small integers; no head computation after in_proj; one token; LIN on hand-made unpriced plans, research harness, no security level"
   # ---------------------------------------------------------------- range and rounding rules
   - id: RR-01
     category: range_rounding

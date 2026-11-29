@@ -90,4 +90,16 @@ Everything of M3a-1 after in_proj: the convolution, the q/k norm, the gates (sof
 
 ## Amendments
 
-(empty at registration)
+### A1 (2026-11-29 02:36 UTC, after code and synthetic debug, BEFORE any registered run)
+
+Concrete choices the code makes that the registration did not fix. None changes the statement, a threshold, a case or a stop rule.
+
+- **Trace chain.** Transcript label 0x46504d43, run text `research-qwen-m3a1c-inproj-cells-v1`. rho (10 elements) and the second point (13 elements) are drawn in one round named JOIN (23 draws), after the product oracle's root and PSC; v is one scalar sent after it; one tie row. Columns: x_r at column r - 1, rem_r at column 513 + r, then the bits. Counted by the layout (the same for every input): 20,178 product columns, log length 15, 39,328 relations.
+- **LIN.** `LinCase` as PR #231 (2^7 table rows, 2^6 matrix columns per table row, 1 record answer, 24 drawn columns, rate at most 1/4, message lengths 4,096, rows high, one request, 12 draws per stage). The row weights are one Tensor written out over the 2^10 row indices (eq(rho, r) at rows 1..514, 0 elsewhere). The (Eval) claim's target t is sent on LIN's first chain; the request's mask entry is joined with coefficient 0, so t and v are not masked. The caller's claim is added to `LinFirst::own` right after `lin_first_prove` / `lin_first_verify`, before the seal, on both sides. It reads W at the 5,120 public-input columns only, through `vector_lay` of W's shape; columns where a_j = 0 get no term.
+- **The one plan of this lane's own.** The request's second chain is laid by `second_plan()` in the new file: `toy_plan_iopp` with 6 batched claims ((Eval), the caller's claim, (Dot), three sample claims) where `lin_world.h` has 5. It replaces `LinWorld::second` in this program's own object. No existing file is changed. Like the plans of `lin_world.h`, every round of it is unpriced.
+- **j0, j1.** j0 is the first column with a_j0 nonzero; j1 the first later column with a_j1 nonzero and gcd(a_j0, a_j1) = 1.
+- **Prover forms.** N1b, N4a, N4b set every trace claim's target to its local value on the tampered trace. N1a, N2b, N3b run the honest prover code on tampered inputs. N2a and N3a prove honestly and are checked under another key or another input. N5 proves honestly for the out-of-class vector.
+- **Registered check 4.** The program computes the 514 (x_r, rem_r) in 128-bit integers and compares them with `ref.i64` from `prepare_input.py` (numpy int64) before it proves anything; a difference ends the process with exit 1 and no proof. An honest run's record says `outputs_match_reference: true` only after that comparison passed. Both are computations of the same formula from the same M and a by two programs; neither is a float reference.
+- **Run limit.** `run_registered.py` stops a run at 600 s. Each record carries its UTC start time and is written once.
+- **Inputs.** Prepared at 2026-11-29T02:31Z by `prepare_input.py real`: the 9 tensor files and M.i32 equal the merged `weights-head0.json`; the embedding row of token 760 (10,240 bytes) and `input_layernorm.weight` (10,240 bytes) were fetched and equal the merged `fetch-stock.json` hashes; the class check on a passed. The summary (hashes, counts, no values) is committed as `runs/inputs-head0.json`.
+- **Debug.** The honest path and all 11 cases were run on the synthetic fixture only (table seed 9101, input seed 9102, prover seed 9). Outputs not kept as evidence. No proof has been made on the registered inputs before this amendment's commit.
