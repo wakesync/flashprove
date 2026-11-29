@@ -2,6 +2,10 @@
 
 Registration and results: [`experiments/20261129-237-qwen-wf-head-table`](../../../experiments/20261129-237-qwen-wf-head-table/). CPU research harness, not a serving protocol. No existing file is changed: the code includes `blocks/` as it is on main.
 
+## Result in one paragraph
+
+Measured, unreplicated, one shared CPU host ([RESULTS.md](../../../experiments/20261129-237-qwen-wf-head-table/RESULTS.md)): the layout below needs no change to `blocks/`; 5 of 5 honest proofs on the real head-0 table verified; the honest prover code served none of the 5 hostile tables; the 5 complete proofs that spoke of the honest matrix against a hostile table's key were rejected; 4 of 4 completeness cases were accepted, one of them the control that shows a four-digit number has no range. **Not shown: that the verifier rejects a proof whose range lookup is false.** No run puts such a proof in front of it (see "What is not covered"). The batch of completeness runs was interrupted from outside after its first run and finished later; RESULTS says how.
+
 ## What is proved
 
 For V head 0 of layer 0 of the pinned stock Qwen3.8-27B, the 3,288,706 integer weights of [`research/operators/qwen_m3a1`](../qwen_m3a1/README.md) (matrix M, 595 x 8,192) are stored digit by digit, as signed bytes, in a matrix N of 1,192 x 8,192 cells, and N is one committed table (`blocks/iop/index_cpu.h`):
@@ -39,6 +43,7 @@ A LIN claim on M, `<g (x) eq(psi, .), M> = t`, is the claim `<g' (x) eq(psi, .),
 
 - `qm3a1w.cpp`: the layout, `relay()` (M to N, with the recomposition check), `world()` (LIN's case, WF's parameters from the units, the first chain's plan), the runs. `MixedHeavy` is the prover side of hostile form (c) only.
 - `run_registered.py`: the registered runs on the real table, each to its own file, never overwritten, after checking M's SHA-256 against the merged `experiments/20261121-229-qwen-m3a1-weight-side/runs/weights-head0.json`.
+- `run_continuation.py`: finishes a batch that was cut from outside. `run_registered.py` stops at the first run file that exists, so it cannot. This file runs only the cases that have no file, in the batch's order, by calling `run_registered.one()` unchanged, and writes one record (`continuation-<batch>.json`, file names and SHA-256 values) next to the runs directory. It refuses unless the files that exist are exactly the first cases of the batch. Used once, for C2, C3, C4 (PREREG amendment A2).
 - `summarise.py`: `runs/summary.json`. Hostile outcomes are kept in three separate lists (not served, rejected by the verifier, prover stopped) and never added together.
 
 ## Reproduce
@@ -56,3 +61,7 @@ python3 research/operators/qwen_m3a1w/summarise.py <fresh runs dir>
 ```
 
 The hostile form (c) runs end with signal 6 by design (the prover's own check); `run_registered.py` records the exit code and the last lines of stderr.
+
+If a batch is cut before it ends, do not delete its files: `python3 research/operators/qwen_m3a1w/run_continuation.py <data_dir>/qm3a1w.bin <data_dir>/M.i32 <runs dir> <batch> 6-7 --plan` prints what it would keep and run; without `--plan` it runs the rest.
+
+The committed runs used a binary with SHA-256 `72701131f204de14433a9af84269948a62d1d0028e388b5d0054fb75ccb89142` (g++ 13.3.0, the command above, source at commit c6a708df); compiling that source twice on the lane's host gave the same bytes. Another compiler version need not.
