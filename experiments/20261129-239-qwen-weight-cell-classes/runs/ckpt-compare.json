@@ -1,0 +1,29 @@
+{
+ "run": "compare",
+ "started_utc": "2026-11-29T02:22:53Z",
+ "tensors": 192,
+ "equal": 192,
+ "differ": [],
+ "by_kind": {
+  "A_log": {
+   "tensors": 48,
+   "equal": 48
+  },
+  "conv1d.weight": {
+   "tensors": 48,
+   "equal": 48
+  },
+  "dt_bias": {
+   "tensors": 48,
+   "equal": 48
+  },
+  "norm.weight": {
+   "tensors": 48,
+   "equal": 48
+  }
+ },
+ "source": [
+  "runs/fetch-stock.json",
+  "runs/fetch-abl.json"
+ ]
+}
