@@ -316,3 +316,18 @@ candidates, a toy relation format with two 6-bit limbs); that output is committe
    R1 or R2 and not from a stale s.
 5. Threshold item 2 is reported in two parts: the copied and new lowering rows, and the h class
    rows. Both must hold for item 2.
+
+### Note, 2026-11-29T03:44Z, after the registered computation (time correction only)
+Appended after the registered runs were committed. It changes no registered text, no threshold
+and no number.
+
+The header of Amendment 3 says 2026-11-29T03:00Z. That time was written ahead of the clock and is
+later than the run the amendment says it precedes. The order, from the commits: Amendment 3 is in
+commit 9322248, committer time 02:55:58Z, pushed 02:56:19Z; the registered runs are in commit
+6e25a70, committer time 02:58:47Z. By the lane's file times run 1 started at about 02:56:34Z and
+run 2 ended at about 02:57:14Z. Amendment 3 was therefore committed and pushed before the
+registered computation started, as its text says. The header above is left as committed.
+
+The lane was interrupted at about 03:09Z by a restart of the host service that runs lanes; this
+note, ENV.json, RESULTS.md and README.md were written by a continuation of the same lane from the
+committed run files. No computation was rerun.
