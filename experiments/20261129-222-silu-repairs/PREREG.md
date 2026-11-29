@@ -266,3 +266,25 @@ toy format, and the argument in the note.
 **7. Unit tests decide T only at their registered points** (|gw| <= 4,096, the 4,096 grid points,
 g = 2^k). They run the enclosure recurrence up to g = 2^20, which decides nothing by itself.
 Python standard library only; numpy is not used.
+
+### Amendment 2, 2026-11-29T02:42Z, after the first unit-test run, before the registered computation
+The unit tests were run once (12.7 s). U1, U2, U3, U4 and U6 passed. U5 failed. Its registered
+comparison (each copied row against `bounds.ROWS` at S = 32,741, as exact integers) had 0
+mismatches. What failed is a second condition that this lane's test code added and that the
+PREREG does not register: "no row of `bounds.py` that names the SiLU table is left uncopied". It
+was written as a text search on the rows' `bounds_from` strings, and the search string `x: table`
+also occurs inside `idx: table key` of the softplus key row, which has no SiLU term. A wrong test,
+not a wrong row. The output of that run is kept and committed unchanged as
+`unit_tests.run1-failed.json`.
+
+Change, registered here before the rerun: the completeness condition stays in U5 but is decided
+by arithmetic instead of by text. The test reads the source of `bounds.py`, evaluates it in memory
+once as it is and once with the one line `SILU = 32741` replaced by `SILU = 32742` (the file on
+disk is not written), and takes the rows whose exact bound differs: those are the rows that
+contain the SiLU image bound. Every such row must be among the copied rows. The `SiLU key` row
+does not contain the image bound (it contains the table shape) and is copied as well. No other
+test changes. No number of the registered computation exists yet; the unit tests decided T only at
+their registered points.
+
+Also recorded: between the PREREG and this run, one call was made to a helper file name that
+does not exist (the interpreter exited with "No such file"); nothing ran.
