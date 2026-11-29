@@ -12,14 +12,14 @@ What was not shown: that the verifier refuses a proof whose lookup is false. The
 
 ## The interruption
 
-The registered batches `shape`, `honest` and `hostile` ran to the end (02:57:08 to 03:06:37 UTC, start times in the run files). The batch `complete` (C1, C2, C3, C4) started at 03:08:00 UTC. At about 03:09 UTC the host service that runs the lane was restarted, which ended the lane's session and the batch. Nothing in the batch caused it. C1's file had been written (03:08:41 UTC) and is complete and well-formed; it is committed as it was left and was not run again. C2, C3 and C4 had no file. By the batch's order C2 would have been the case running at the cut (inferred, not observed); it left no output.
+The registered batches `shape`, `honest` and `hostile` ran to the end (first start 02:57:08 UTC, last start 03:06:24 UTC, `start_utc` in the run files). The batch `complete` (C1, C2, C3, C4) started at 03:08:00 UTC. At about 03:09 UTC the host service that runs the lane was restarted, which ended the lane's session and the batch. The time and the cause are as the lane's coordinator reported them to the continuation instance; the continuation instance saw only their effect (a batch with one file of four and no process alive). Amendment A2's sentence "Nothing in the batch caused it" rests on that report too. C1's file had been written (its start 03:08:00 UTC plus its 41.1 s, `runs/complete-C1.json`) and is complete and well-formed; it is committed as it was left and was not run again. C2, C3 and C4 had no file. By the batch's order C2 would have been the case running at the cut (inferred, not observed); it left no output.
 
 A continuation instance of the same lane registered what it would do in amendment A2, pushed it (commit 6e895598), and then ran C2, C3 and C4 (03:33:30 to 03:35:38 UTC) in the registered order, with the same binary file, the same input and the same cores. No run file was rerun, edited or overwritten. [`continuation-complete.json`](continuation-complete.json) records which file was kept (its SHA-256 before and after: unchanged), which were run, and the SHA-256 of the binary and of the input.
 
 What this does and does not change:
 - Each run is its own process with its own committed table and a fixed seed; nothing is carried from one run to the next. The verdicts of C2 to C4 do not depend on C1.
 - The four completeness runs are not one uninterrupted batch. C2 to C4 ran 25 minutes later on a shared host. Their timings are not compared with anything.
-- The first instance did not record the binary's hash. The continuation compiled the committed source (c6a708df) again, to a separate path, with the same command and compiler, and got a byte-identical file (SHA-256 `72701131f204de14433a9af84269948a62d1d0028e388b5d0054fb75ccb89142`, in `ENV.json` and `continuation-complete.json`). That the first 22 runs used this file is therefore supported by the file's modification time (02:48:47 UTC, before the first registered run) and by the rebuild, not by a hash taken at the time.
+- The first instance did not record the binary's hash. The continuation compiled the committed source (c6a708df) again, to a separate path, with the same command and compiler, and got a byte-identical file (SHA-256 `72701131f204de14433a9af84269948a62d1d0028e388b5d0054fb75ccb89142`, in `ENV.json` and `continuation-complete.json`). That the first 22 runs used this file is therefore supported by the file's modification time (02:48:47 UTC, before the first registered run; seen on the host by the continuation instance, not held in a committed file) and by the rebuild, not by a hash taken at the time.
 - `run_registered.py` cannot finish a batch: it stops at the first run file that exists. It was not changed and not called again. `run_continuation.py` is new code written after the registration; it runs only the cases without a file by calling `run_registered.one()` unchanged. This is a deviation from "the registered driver runs the registered batches" and is listed under Deviations.
 
 ## The statement (as built)
@@ -78,7 +78,7 @@ All from `runs/summary.json` (`honest`, n = 5, seeds 1..5) unless a file is name
 | prove (WF, BATT, LIN), s | median 33.368, sd 0.212, min 33.145, max 33.719 |
 | verify, s | median 0.097, sd 0.002, min 0.096, max 0.100 |
 | whole run, wall s | median 41.111, min 40.871, max 41.393 |
-| peak RSS, kB (getrusage, whole process) | median 1,945,196, min 1,945,196, max 1,945,200; hostile form (b) and completeness runs 2,059,508 to 2,059,512 (two matrices in memory) |
+| peak RSS, KiB (getrusage `ru_maxrss`, whole process; the run files' field is named `peak_rss_kb`) | median 1,945,196, min 1,945,196, max 1,945,200 (1.86 GiB); hostile form (b) and completeness runs 2,059,508 to 2,059,512 (1.96 GiB; these modes build a second matrix, which is the likely cause, not measured) |
 | proof bytes, all parts | median 2,359,976, min 2,359,176, max 2,360,136; first chain median 2,136,712 |
 
 What varies between the 5 honest runs: the committer's and the prover's private randomness (seed), so root and record, masks, challenges and proof bytes. The verdict did not vary. The peak RSS of `runs/shape.json` is not used (the run is 0.08 s and the figure is the process floor).
@@ -86,8 +86,8 @@ What varies between the 5 honest runs: the committer's and the prover's private 
 ## Where the issue's estimate landed
 
 - "2^23 positions or fewer after encoding": the code length is 2^19 positions for each of 128 table rows, 2^26 stored field elements (`runs/shape.json`: `table_rows`, `table_log_n`).
-- "under 4 GB": peak RSS 1.95 to 2.06 GB (`runs/summary.json`).
-- "each run seconds to a minute": 41 to 44 s for a full run.
+- "under 4 GB": peak RSS 1.86 to 1.96 GiB, which is 1.99 to 2.11 GB (`runs/summary.json`).
+- "each run seconds to a minute": 41 to 44 s for a run that commits, proves and verifies (`wall_s` of the honest, form (b) and completeness runs); 8 s for form (a) and 13 s for form (c), which end early.
 - "one table of about 6.6M byte cells": 6,580,744 cells hold weight digits; WF ranges all 9,764,864 cells of the padded matrix.
 - The issue's wording is "WF + member + LIN". What runs is the session of `blocks/iop/tests/wf_world.h` as it is: index-mask message, WF, then the claims WF leaves joined on the table's rows (that file calls the step BATT; its calls are `member_first_prove` and `member_first_verify`, lines 210 and 266), then LIN under the one-time table test. So the issue's "member" is that step; no separate membership claim is run.
 
