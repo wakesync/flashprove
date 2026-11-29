@@ -1,0 +1,18 @@
+{
+ "start_utc": "2026-11-29T03:02:16Z",
+ "args": [
+  "hostile",
+  "H1",
+  "c"
+ ],
+ "input_M_i32_sha256": "ac11d7b74075bcd804bdacd8f5a6d871ac86a4f21d798483f755b3661d7c050d",
+ "cores": "6-7",
+ "exit": 134,
+ "wall_s": 12.898,
+ "stdout": [],
+ "max_rss_kb_time": 1887340,
+ "stderr_tail": [
+  "blocks/iop/psc.h:246: psc: the round polynomial does not sum to the running claim",
+  "Command terminated by signal 6"
+ ]
+}
