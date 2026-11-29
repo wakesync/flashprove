@@ -25,7 +25,7 @@ As in PR #231: the relations, psi, and the LIN claim, from public data and the k
 ## Files
 
 - `prepare_layer.py`: fetch one layer's 9 `linear_attn` tensors of the stock or abliterated pinned revision by HTTP range (merged `fetch.py` `get()`), check SHA-256 and size against the merged `runs/stream-<ckpt>.json`, convert and write M.i32 outside the repository. `synthetic` mode: the debug pair (seeds 9101, 9102).
-- `compare.py`: per-tensor and head-slice SHA-256 equality, differing M entries per row band, out_proj floats that moved by less than one integer step, row-0 class.
+- `compare.py`: per-tensor and head-slice SHA-256 equality, differing M entries per row band, out_proj floats that differ and keep the same integer after conversion (at exponent 12 here; this is not the count of floats that moved by less than one integer step), row-0 class.
 - `ql17.cpp`: the `keys`, `cross`, `regrind` modes (and `regrind-why`, diagnostic D1 of amendment A2); any other arguments go to qm3a1.cpp's `main`.
 - `run_registered.py`, `run_diagnostic.py`, `summarise.py`: the registered runs (each to its own file, written once, with its UTC start time), the diagnostic, `runs/summary.json`.
 

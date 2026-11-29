@@ -7,7 +7,8 @@ ranges of row 0 and the conversion exponents):
   - per tensor: SHA-256 of the whole tensor and of the head-0 slice that enters M, equal or not;
   - per band of M (row 0, rows 1..514, rows 515..594): number of entries that differ;
   - out_proj head slice: floats that differ, and how many of those keep the same integer after
-    conversion (moved by less than one integer step at the chosen exponent);
+    conversion at the chosen exponent (this is not the count of floats that moved by less than
+    one integer step: a float can move by less and still cross a rounding boundary);
   - row 0: every cell's DESIGN 6.2 class ([-4096, 4095] for taps, gains, cA; [-2^17, 2^17) for dt).
 Usage: compare.py <layer> <stock_dir> <abl_dir> <out.json>   (refuses to overwrite out.json)
 """
