@@ -4,7 +4,7 @@ Issue #214 (CPU part). Base `cdf78449d390a1f62dc77d28c5cf6cb8c0bb1b02`. Runs at 
 
 ## In plain words
 
-The two numbers that fold a norm's gains into the next matrix were typed into `weight_sums` as literals that are right only for width 5,120 and head size 128. Both programs (`weight_sums.py` and `bin/weight_sums`) now compute them with `fold_constants(width, head)` from the rule in `scales/README.md`. The rule gives exactly the old literals at (5,120, 128), and every sums file of the existing test suite is byte-for-byte the same as before. At Qwen's shape (5,120, 256) the norm constant stays 0x3F8F1BBD and the query constant becomes 0x3D8F1BBD. The shapes the programs accept did not change, and the GPU side still uses the literals and refuses every other shape.
+The two numbers that fold a norm's gains into the next matrix were typed into `weight_sums` as literals that are right only for width 5,120 and head size 128. Both programs (`weight_sums.py` and `bin/weight_sums`) now compute them with `fold_constants(width, head)`. For widths from 4,096 to 16,383 the function gives the constant the documents state, sqrt(d) / 64; for other widths it uses a rule chosen in this PR, which no document on main states (see "The answer to the issue's first question"). The function gives exactly the old literals at (5,120, 128), and every sums file of the existing test suite is byte-for-byte the same as before. At Qwen's shape (5,120, 256) the norm constant stays 0x3F8F1BBD and the query constant becomes 0x3D8F1BBD. The shapes the programs accept did not change, and the GPU side still uses the literals and refuses every other shape.
 
 ## Verdicts (PREREG "Acceptance threshold")
 
@@ -19,7 +19,11 @@ The registered negative result (the rule does not reproduce the literals, or a b
 
 ## The answer to the issue's first question
 
-`scales/README.md` line 542 states the norm constant as sqrt(d) / 64, and lines 594 to 600 define t and c = sqrt(d / 4^t) = sqrt(d) / 2^t. sqrt(d) / 64 equals c exactly when t = 6, that is for 4,096 <= d < 16,384, and the README itself says the constant cancels c only there. So `sqrt(d) / 64` is the t = 6 case of c, and the general rule is c_0 = RN32(c), c_q = RN32(c / sqrt(dh)), each one rounding of the exact real.
+What the documents state: `docs/model.md`, section 11.3, gives the two constants as RN32(sqrt(d)/64) and, for the query matrix, RN32(sqrt(d)/64/sqrt(dh)), and says they are right for d = 5,120 and dh = 128 only. `scales/README.md` line 542 gives the conversion's constant as sqrt(d) / 64 too. Its lines 594 to 600 define t and c = sqrt(d / 4^t) = sqrt(d) / 2^t for the exponents of the fit's norm sites, not as the conversion's constant, and say that sqrt(d) / 64 cancels c only where t = 6.
+
+sqrt(d) / 64 equals c exactly when t = 6, that is for 4,096 <= d < 16,384. So `sqrt(d) / 64` is the t = 6 case of c, and at every width in that range, Qwen's 5,120 included, `fold_constants` returns what the documents state.
+
+For t != 6 the function uses c_0 = RN32(c) and c_q = RN32(c / sqrt(dh)) with c = sqrt(d) / 2^t, each one rounding of the exact real. That is a choice made in this PR, argued in PREREG ("The rule, quoted from main"). `docs/model.md` section 11.3 does not state it, no document on main does, and it is not tested against the scales of `scales/`. For those widths the function does not return RN32(sqrt(d) / 64). The review's example (PR comment 7249850873): at d = 2,048 and dh = 64 the function gives 0x3FB504F3 for c_0 (c = sqrt(2), pinned in `weight_sums/tests/unit_test.cpp`), while sqrt(2,048) / 64 is half of that and rounds to 0x3F3504F3. Which of the two is right for a width outside 4,096 to 16,383 is open. No such width is admitted by any gate. The tests of this PR check the arithmetic of the formula (two programs and a second exact computation of the same formula give the same words); they do not test the choice of c.
 
 ## Values (from `values.json`)
 
@@ -60,3 +64,7 @@ This host has no GPU, so none of this was edited or built. What a GPU lane would
 ## Deviations
 
 None from the registered thresholds. Implementation choices are listed in PREREG Amendment A1, committed before the runs.
+
+## Changed after review (PREREG Amendment A2, 2026-11-29; text only)
+
+A review of head 111b104d (PR comment 7249850873) found that this file and the code comments presented c = sqrt(d) / 2^t as a rule stated by `scales/README.md` and `docs/model.md` section 11.3. They state sqrt(d) / 64. Reworded for that reason: one sentence of "In plain words" and the section "The answer to the issue's first question" here, the `fold_constants` docstring in `weight_sums/weight_sums.py`, the matching comment in `weight_sums/weight_sums.cpp`, one passage of `weight_sums/README.md` and the ledger row's summary. No code line, test, run file, verdict, count or threshold changed, no run was repeated, and nothing was built for this step.

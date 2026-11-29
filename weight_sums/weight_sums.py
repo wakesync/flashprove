@@ -178,13 +178,27 @@ def rn32_sqrt_word(numerator, denominator):
 
 
 def fold_constants(width, head):
-    """Return (c_0, c_q), the binary32 bit patterns of the two constants of the rule for a width and a head size.
+    """Return (c_0, c_q), the binary32 bit patterns of the two fold constants for a width and a head size.
 
-    The rule is stated in scales/README.md ("The exponent of each cell", step 2) and docs/model.md,
-    section 11.3: t is the largest integer with 4^t <= width, c = sqrt(width) / 2^t (so 1 <= c < 2),
-    c_0 = RN32(c) is multiplied in with the gains of a norm, and c_q = RN32(c / sqrt(head)), which also
-    holds the attention scale, with the gains of the norm that the query matrix reads. Each word is
-    one rounding of the exact real value. For 4,096 <= width < 16,384, t = 6 and c = sqrt(width) / 64.
+    What this function computes: t is the largest integer with 4^t <= width, c = sqrt(width) / 2^t (so
+    1 <= c < 2), c_0 = RN32(c) is multiplied in with the gains of a norm, and c_q = RN32(c / sqrt(head)),
+    which also holds the attention scale, with the gains of the norm that the query matrix reads. Each
+    word is one rounding of the exact real value.
+    What the documents state: docs/model.md, section 11.3, gives the constants as RN32(sqrt(d) / 64) and,
+    for the query matrix, RN32(sqrt(d) / 64 / sqrt(dh)), and says they are right for d = 5,120 and
+    dh = 128 only. scales/README.md gives the conversion's constant as sqrt(d) / 64 too. Neither states
+    sqrt(d) / 2^t as the conversion's constant. For 4,096 <= width < 16,384, t = 6 and c =
+    sqrt(width) / 64, the documented constant; at (5120, 128) the words are the documented bit patterns.
+    For every other width (t != 6), using c is a choice made with this function, not a rule that those
+    documents state. c is what scales/README.md ("The exponent of each cell", step 2) defines for the
+    exponents of the fit's norm sites, and that README says sqrt(d) / 64 cancels c only where t = 6. For
+    t != 6 the words differ from the documented form: at (2048, 64), c_0 is 0x3FB504F3 (sqrt(2)), while
+    sqrt(2048) / 64 is half of that, 0x3F3504F3. The choice is argued in
+    experiments/20261129-214-fold-constants/PREREG.md and is not tested against the scales of scales/.
+    What is tested is the arithmetic, not the choice: weight_sums/tests/fold_constants_test.py compares
+    the words with a second exact computation of the same formula at a fixed list of shapes, (2048, 64)
+    among them, and weight_sums/tests/unit_test.cpp pins words of bin/weight_sums. The shape gates
+    below accept (5120, 128) only, so no other shape reaches a sums file.
     Width and head size are whole numbers from 1 to 2^32 - 1 (bin/weight_sums has the same limits).
     """
     for what, value in (("width", width), ("head size", head)):

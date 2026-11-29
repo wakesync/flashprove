@@ -721,11 +721,24 @@ constexpr std::uint32_t rn32_sqrt_word(std::uint64_t n, std::uint64_t d) {
   return (static_cast<std::uint32_t>(exponent + 127) << 23) | static_cast<std::uint32_t>(m - (U(1) << 23));
 }
 
-// The two constants of the rule for a width d and a head size dh, both from 1 to 2^32 - 1, as binary32
-// bit patterns (scales/README.md, "The exponent of each cell", step 2; docs/model.md, section 11.3):
-// t is the largest integer with 4^t <= d, c = sqrt(d) / 2^t, norm = RN32(c) and query =
-// RN32(c / sqrt(dh)), each one rounding of the exact real. For 4,096 <= d < 16,384, c = sqrt(d) / 64.
-// weight_sums.py's fold_constants() computes the same words.
+// The two fold constants for a width d and a head size dh, both from 1 to 2^32 - 1, as binary32 bit
+// patterns: t is the largest integer with 4^t <= d, c = sqrt(d) / 2^t, norm = RN32(c) and query =
+// RN32(c / sqrt(dh)), each one rounding of the exact real.
+// What the documents state: docs/model.md, section 11.3, gives the constants as RN32(sqrt(d) / 64) and,
+// for the query matrix, RN32(sqrt(d) / 64 / sqrt(dh)), and says they are right for d = 5,120 and
+// dh = 128 only. scales/README.md gives the conversion's constant as sqrt(d) / 64 too. Neither states
+// sqrt(d) / 2^t as the conversion's constant. For 4,096 <= d < 16,384, t = 6 and c = sqrt(d) / 64, the
+// documented constant. For every other width (t != 6), using c is a choice made with this function,
+// not a rule that those documents state. c is what scales/README.md ("The exponent of each cell",
+// step 2) defines for the exponents of the fit's norm sites, and that README says sqrt(d) / 64 cancels
+// c only where t = 6. For t != 6 the words differ from the documented form: at (2048, 64), norm is
+// 0x3FB504F3 (sqrt(2)), while sqrt(2048) / 64 is half of that, 0x3F3504F3. The choice is argued in
+// experiments/20261129-214-fold-constants/PREREG.md and is not tested against the scales of scales/.
+// What is tested is the arithmetic, not the choice: tests/unit_test.cpp (test_fold_constants) pins the
+// words at seven shapes, (2048, 64) among them, and tests/fold_constants_test.py compares
+// weight_sums.py's words with a second exact computation of the same formula. plan() accepts
+// (5120, 128) only, so no other shape reaches a sums file. weight_sums.py's fold_constants() computes
+// the same words.
 struct FoldConstants {
   std::uint32_t norm;
   std::uint32_t query;
