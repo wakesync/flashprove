@@ -63,4 +63,10 @@ No head computation (no in_proj, conv, gates, norms, recurrence, out_proj produc
 
 ## Amendments
 
-(empty at registration)
+### A1 (2026-11-29 02:29 UTC, after code, synthetic debug and the two fetches, BEFORE any registered run)
+Concrete choices the code makes that the registration did not fix. None changes the statement, a threshold or a case.
+- Fetches done (02:21 to 02:25 UTC): all 9 tensors of each checkpoint matched the merged stream SHA-256 and byte count. The two M.i32 files were written by `prepare_layer.py real`; only their SHA-256 and the summary (exponents, ranges) were looked at before this amendment. No proof, key or comparison has been run on them.
+- `ql17.cpp` modes: `keys A B coin` commits A then B with the same `TestCoins(coin)` seed each and prints both roots. `cross A B name` is `qm3a1.cpp`'s `run_case` with cells and table from A, verifier key from B committed with coin 991 (exactly how H1 is built). `regrind A B name` (X2): table A committed with coin 78 (as `run_case` at seed 1), table B with coin 991; the trace is sized and proved with B's name (root and record) in its first query, cells from A's row 0, v from A's row 0 (`VFrom::TABLE`) and local targets; LIN is proved on A's index with B's name in all three chains, calling `lin_shared_prove_on_shape` directly (the wrapper `lin_shared_prove` refuses a keeper whose root differs from the named one; that is a prover-side guard). The verifier is `qm3a1.cpp`'s, holding B's key.
+- Synthetic debug (seed 9101 pair, never registered, outputs not kept): keys with equal tables gave equal roots and with different rows 515 to 594 different roots; cross was refused by the trace transcript; regrind was accepted by the trace and refused by "LIN shared part"; an honest proof verified.
+- Runner `research/operators/qwen_m3a1l17/run_registered.py`, two groups through the heavy-job gate on cores 0-1: group stock (K0, K1, stock honest 1..5, stock H1 to C3), then group abl (abl honest 1..5, abl H1 to C3, X1, X2, X3). `compare.py` runs once after them.
+- qm3a1.bin is built from `research/operators/qwen_m3a1/qm3a1.cpp` with the flags of its README; ql17.bin from `ql17.cpp` with the same flags.
