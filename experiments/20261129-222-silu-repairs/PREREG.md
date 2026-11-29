@@ -199,3 +199,70 @@ passes the token bar, no choice between candidates by measured tokens, nothing a
 
 ## Amendments
 (empty at registration)
+
+### Amendment 1, 2026-11-29T02:22Z, before any code exists and before any computation
+Nothing has been computed. This amendment fixes the lowering that item 3 of the threshold is
+judged on, adds two candidates, and shrinks the toy format of U6. The registered text above is
+unchanged.
+
+**1. The lowering (one form for clip, excess and branch).** Per hidden unit, for a table (H, w)
+with N rows, index offset off (0 for floor, w/2 for midpoint), cmin = -H, cmax = H - 1:
+
+    cells    gw          range cell, |gw| < 2^23 (as now)
+             (idx, y)    one pair of the public table, so 0 <= idx < N and y = Tab[idx] (as now)
+             r           index remainder, 0 <= r < w by two keys (as now)
+             p0, p1      12-bit keys; n0, n1 12-bit keys          (new: 4 keys)
+             bh, bl      branch only: each in {0, 1} by a key and its complement key
+    derived  c = w (idx - N/2) + r, so cmin <= c <= cmax by the classes above
+             p = p0 + 2^12 p1 + bh,  n = n0 + 2^12 n1 + bl       (bh = bl = 0 without the branch)
+    R1       gw + off = c + p - n
+    R2       (cmax - c + 1 - bh) p + (c - cmin + 1 - bl) n = 0   branch (two gates)
+             (cmax - c) p + (c - cmin) n = 0                     clip, excess (one gate, (n - p) c)
+    R5       s = y                                               clip
+             s = y + p                                           excess
+             s = y + p + Khi bh + Klo bl                         branch(C),
+             Khi = H - 1 - off - Tab[N - 1],  Klo = C - Tab[0]
+
+Every product in R2 is non-negative by the classes, so R2 forces each product to zero. The note
+has to show that R1, R2 and the classes leave one (c, p, n, bh, bl) for each gw of the class, and
+that R5 then equals the registered function: branch(C) gives s = gw above the table range and C
+below it; excess is e5's form; clip is the clip. "Bound" in threshold item 3 means exactly this.
+The statement on main rejects a key outside the domain, so a clip candidate carried by a
+statement costs the same new cells as the excess form.
+"Selector not bound" is reported for three removals, as accepted sets: R2 removed; the two
+(1 - b) terms removed from R2; and, in words only, the plain multiplexer form the issue
+describes (s chosen among table, gw and C by a selector that no relation ties to gw).
+
+**2. Two more candidates, registered before any number exists.**
+
+| name | H | w | rows | index | outside | issue item |
+|---|---|---|---|---|---|---|
+| e6 | 2^15 | 16 | 4,096 | midpoint | excess form | (e), no selector bit |
+| e7 | 2^16 | 16 | 8,192 | midpoint | excess form | (e), no selector bit |
+
+Excess form with offset: c = min(max(gw + off, cmin), cmax), s = Tab[floor(c / w) + N/2] +
+max(gw + off - c, 0). e5 is this with off = 0.
+
+**3. h.** Next to the row as it is (h a range cell), the note computes the s u row and the down
+projection with h in an exact class [-2^B, 2^B) for B = 23 (h + 2^23 = lo + 2^12 hi, two 12-bit
+keys, no range cell), and the largest B for which the down projection stays below 2^63.
+
+**4. Image bound used in the ledger.** For clip candidates S is the table image. For excess and
+branch candidates the verdicts use the class-edge bound S_edge = max |Tab| + 2^24 + |Khi| + |Klo|
+(every cell of R5 at its class edge, nothing implied); Q5's exact image is reported beside it.
+
+**5. Toy format of U6 (changed, smaller).** Registered: class 2^10, threshold 2^6, 4-bit keys. An
+exhaustive search over every witness there is about 10^9 assignments per variant. U6 uses instead:
+class |gw| < 2^6, H = 2^3, w = 4 (4 rows, synthetic values), two 3-bit limbs for p and for n. The
+search stays exhaustive over every (idx, r, p0, p1, n0, n1, bh, bl) of that format: it enumerates
+every (idx, r, p0, p1, bh, bl) and takes n from R1, which is present in every variant, so an
+assignment that fails R1 or whose n has no limbs in class is refused in every variant.
+
+**6. Hostile and completeness cases** are evaluated on the lowering of d0 and of e5 at the real
+format, each as one explicit cell assignment with the list of checks that refuse it. That is an
+evaluation of a predicate on given cells, not a search; the exhaustive statement is U6's, on the
+toy format, and the argument in the note.
+
+**7. Unit tests decide T only at their registered points** (|gw| <= 4,096, the 4,096 grid points,
+g = 2^k). They run the enclosure recurrence up to g = 2^20, which decides nothing by itself.
+Python standard library only; numpy is not used.
