@@ -1,0 +1,15 @@
+{
+ "start_utc": "2026-11-29T02:35:57Z",
+ "args": [
+  "case",
+  "N2b-weight-changed-registered-key",
+  "1"
+ ],
+ "exit": 0,
+ "wall_s": 4.914,
+ "stdout": [
+  "{\"mode\":\"negative\",\"case\":\"N2b-weight-changed-registered-key\",\"prover_seed\":1,\"accepted\":false,\"admitted\":true,\"admit_why\":\"admitted\",\"trace_accepted\":true,\"trace_why\":\"accepted\",\"lin_accepted\":false,\"lin_why\":\"LIN second part: the proximity test on the request's own group (Eval, the public input on W, Dot)\",\"outputs_match_reference\":null,\"rows_covered\":514,\"output_cells\":1028,\"product_columns_used\":20178,\"log_length\":15,\"relations\":39328,\"table_matrix\":[595,8192],\"input_length\":5120,\"lin_own_test_claims\":6,\"trace_proof_bytes\":420920,\"lin_proof_bytes\":224312,\"commit_s\":3.686,\"prove_s\":0.995,\"verify_s\":0.105,\"peak_rss_kb\":526636}"
+ ],
+ "max_rss_kb_time": 526636,
+ "stderr_tail": []
+}
