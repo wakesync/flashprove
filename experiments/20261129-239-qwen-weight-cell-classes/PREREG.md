@@ -84,3 +84,19 @@ Implementation choices the registration did not fix. None changes the hypothesis
 
 ### A2 (2026-11-29 02:26 UTC, after runs U, F, A1..A5 and summary, BEFORE the run it covers)
 The Metric's last item (stock vs abliterated SHA-256 equal per tensor) was registered but not written into A1's code. It is computed by a new script `compare_ckpts.py` from the committed `runs/fetch-stock.json` and `runs/fetch-abl.json` only (hashes already matched against the merged manifests), one run, written to `runs/ckpt-compare.json`. It is descriptive and has no bar; nothing in the threshold, the cases or the runs already made changes.
+
+### A3 (written 2026-11-29 about 02:58 UTC, after all runs and after review of head abdd689; correction of times only)
+The times typed into the header of this file and into A1 and A2 were wrong: none of them equals the time of the commit that carries the text. The header and the entries A1 and A2 are left as written; this entry is the correction. The record is the git commit order on this branch (committer times, `git log --format='%h %cI'`), read against the `started_utc` fields of the committed run files:
+
+| text | time typed in it | commit | commit time (UTC) |
+|---|---|---|---|
+| registration (header) | 02:20 | 5ba43d8 | 2026-11-29T02:17:11Z |
+| A1 | 02:35 | d37c97f | 2026-11-29T02:19:55Z |
+| A2 | 02:26 | ec2d02e | 2026-11-29T02:22:45Z |
+
+- The registration was committed first and alone (5ba43d8), before any code.
+- A1 was committed (d37c97f, 02:19:55Z) before the first run file was made: run U, `runs/unit-test.json`, `started_utc` 02:20:07Z. The typed 02:35 would put A1 after every run; the commit order shows the opposite.
+- A2 was committed (ec2d02e, 02:22:45Z, in the same commit as the run files of U, F, A1..A5 and the summary) before the compare run it covers: `runs/ckpt-compare.json`, `started_utc` 02:22:53Z, committed in acd0e4b (02:24:45Z). The typed 02:26 would put A2 after that run; the commit order shows the opposite.
+- Both kinds of time are local clock readings (the committer's clock for commits, the run host's clock for `started_utc`), and the margins are small: 12 s for A1 and 8 s for A2. No outside clock is cited here. The time typed into this entry's own heading is approximate; its commit time is the record.
+
+A3 changes no threshold, no case, no run and no number.
