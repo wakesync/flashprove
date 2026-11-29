@@ -325,9 +325,37 @@ void test_which_error_counts(const std::filesystem::path &folder) {
   }
 }
 
+// fold_constants(): main's literals at (5120, 128), the words recorded in
+// experiments/20261129-214-fold-constants/values.json at (5120, 256), and, at further shapes, the
+// words of weight_sums/tests/fold_constants_test.py, which checks weight_sums.py against an
+// independent bisection over the binary32 numbers (the two programs must give the same words).
+void test_fold_constants() {
+  const struct {
+    std::uint32_t width, head, norm, query;
+  } expected[] = {
+      {5120, 128, 0x3F8F1BBDu, 0x3DCA62C2u}, // main's literals
+      {5120, 256, 0x3F8F1BBDu, 0x3D8F1BBDu}, // values.json
+      {2048, 64, 0x3FB504F3u, 0x3E3504F3u},  // c = sqrt(2), c / 8
+      {4096, 128, 0x3F800000u, 0x3DB504F3u}, // c = 1, 1 / sqrt(128)
+      {1, 1, 0x3F800000u, 0x3F800000u},
+      {4, 1, 0x3F800000u, 0x3F800000u},
+      {2, 1, 0x3FB504F3u, 0x3FB504F3u},
+  };
+  for (const auto &e : expected) {
+    const FoldConstants found = fold_constants(e.width, e.head);
+    check(found.norm == e.norm && found.query == e.query, [&] {
+      char text[160];
+      std::snprintf(text, sizeof text, "fold_constants(%u, %u) gives 0x%08X, 0x%08X, expected 0x%08X, 0x%08X",
+                    e.width, e.head, found.norm, found.query, e.norm, e.query);
+      return std::string(text);
+    });
+  }
+}
+
 } // namespace
 
 int main(int, char **argv) {
+  test_fold_constants();
   test_sha256_published();
   test_sha256_padding();
   test_widening();

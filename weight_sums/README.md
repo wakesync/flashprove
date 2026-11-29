@@ -226,7 +226,11 @@ decodes it (Q8_0, F16 and BF16: as gguf-py does); in a matrix that reads a norma
 by that normalization's weight and a constant; each matrix gets the largest exponent e for which
 every value times 2^e rounds to at most 4,095 in absolute value; and each integer is the value times
 2^e, rounded to nearest, ties to even. The embedding's exponent is e_res, and its integers must stay
-below 2^30 in absolute value. The scaling steps are common in the quantization of neural networks
+below 2^30 in absolute value. The two constants are computed by `fold_constants(width, head)` in
+both programs (t the largest integer with 4^t <= d, c = sqrt(d) / 2^t, c_0 = RN32(c), c_q =
+RN32(c / sqrt(dh)), each one rounding of the exact value); at d = 5,120 and dh = 128 they are the bit
+patterns 0x3F8F1BBD and 0x3DCA62C2, which `tests/fold_constants_test.py` and the unit test check.
+The programs still accept only that width and head dimension. The scaling steps are common in the quantization of neural networks
 (in the table, the gains of a norm are the normalization's weights, and d is the model's width):
 
 | method | publication |
