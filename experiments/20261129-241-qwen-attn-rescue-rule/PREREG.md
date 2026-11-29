@@ -82,3 +82,13 @@ The rule is not run on any model: no fidelity number for it exists after this st
 ## Amendments
 
 (empty at registration)
+
+### A1, 2026-11-29T02:52Z, before the registered run of `describe.py` on the committed records and before `n4_arith.py report` (implementation choices; no threshold, formula or procedure changes)
+
+Written after the code and its tests exist and before either script has touched a committed record. Nothing below was chosen with a result in view: `describe.py` has run only on the synthetic records of `test_describe.py`.
+
+- **Which layout B is judged on.** Decision procedure step 4 states the primary rule under the narrow fallback and reports wide33 as a second table. Criterion B's verdict is therefore the narrow-fallback table's (q and k clamp 1,665, value clamp 4,095). The wide33 table's prediction is reported next to it and does not enter the verdict.
+- **Prediction baseline.** The formula's E are arm C2047's exponents and its median is arm C2047's, for both layouts. Under the narrow layout a layer whose q or k exponent is lower than C2047's is charged rho_q_max or rho_k_max per lost bit, as registered. If a needed one-bit ratio does not exist (no t-only layer for that tensor), the layer's prediction is reported as not available and counts as over the bar.
+- **The check against PR #206's five clamp locations.** The committed record is the integer RNE(x 2^E) at the arm's exponent, not x. So the entry's size at the rule's exponent is known only to within half a unit of the arm's grid, scaled. The check reports `fits` only if the whole interval is inside the rule's clamp and `undecided` if the clamp falls inside the interval. It is a check; step 5 stands (no adjustment).
+- **Where the value clamp enters outside `shape()`.** Metric A's "layer-side sites" is implemented as the site "o" of `cp_verify.cpp` (`q9`: A = dq x BC x BWw, where BC bounds a cell of o), evaluated for BC = 2,048 and 4,096 at every shift the KL range test admits, for each digit form and for 4 and 5 residual-stream limbs, with dq = 6,144. The clamp table's row size (FC shape with a 13-bit output) is reported as a number, not as a condition of the verifier.
+- **Run files.** `runs/describe.json` (the registered run), `runs/n4-report.json`, `runs/unit-tests-n4.json`, `runs/unit-tests-describe.json`. Each is written once; the scripts refuse to overwrite.
