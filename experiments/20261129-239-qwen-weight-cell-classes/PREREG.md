@@ -75,4 +75,9 @@ The matrix weights (in_proj, out_proj; the WF question) are not fetched or check
 
 ## Amendments
 
-(none)
+### A1 (2026-11-29 02:35 UTC, after code, BEFORE any registered run and before any fetch)
+Implementation choices the registration did not fix. None changes the hypothesis, a threshold or a case.
+- Code: `classes.py` (conversion and class checks, imports `wb_int.exponent_of`), `test_classes.py` (run U), `analyse.py` (runs F and A1..A5). The unit test also covers a whole synthetic layer (numpy seed 23900) with a planted dt_bias above the class, a planted tap of 4,096 and a planted exponent of 25, so the negative path is exercised; and the BF16 decode.
+- While writing the code, `test_classes.py` may be run to a file outside the repository, on its synthetic values only (no weights). Those runs are debug runs, not kept. The registered U run is the one committed under `runs/`, made once, after this amendment is pushed.
+- F and A are one script: `analyse.py fetch` caches the bytes (run F, writes `runs/fetch-<ckpt>.json` with per-tensor hash match and byte count); `analyse.py analyse` re-checks every hash on the cached bytes and writes `runs/analysis-A<k>.json`. Out-of-class positions are recorded as (layer, index) only, at most 20 per class per layer.
+- `summarise.py` reads A1..A5, checks they are equal apart from their start times, and writes `runs/summary.json` (totals and the per-layer table).
