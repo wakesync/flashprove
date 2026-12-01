@@ -1,0 +1,57 @@
+{
+ "utc_start": "2026-11-29T02:55:17Z",
+ "controls": {
+  "32639@2": {
+   "in_class": true,
+   "expected": true,
+   "ok": true
+  },
+  "-32896@2": {
+   "in_class": true,
+   "expected": true,
+   "ok": true
+  },
+  "32640@2": {
+   "in_class": false,
+   "expected": false,
+   "ok": true
+  },
+  "-32897@2": {
+   "in_class": false,
+   "expected": false,
+   "ok": true
+  },
+  "8355711@3": {
+   "in_class": true,
+   "expected": true,
+   "ok": true
+  },
+  "8355712@3": {
+   "in_class": false,
+   "expected": false,
+   "ok": true
+  },
+  "-8421504@3": {
+   "in_class": true,
+   "expected": true,
+   "ok": true
+  },
+  "-8421505@3": {
+   "in_class": false,
+   "expected": false,
+   "ok": true
+  },
+  "remainder_eq_divisor": {
+   "out_of_exact_class": true,
+   "ok": true
+  },
+  "changed_limb": {
+   "recomposes_equal": false,
+   "ok": true
+  },
+  "unchanged_limb": {
+   "ok": true
+  },
+  "all_ok": true
+ }
+}

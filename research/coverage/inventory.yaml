@@ -1022,6 +1022,8 @@ excluded:
     reason: "Qwen DeltaNet M1, superseded by the M1b lookup prototype (OP-R4); its M1 verdict is FAIL as registered; not inventoried"
   - path: research/operators/qwen_m3
     reason: "counting and cost model, no proof and no relation that enforces anything"
+  - path: research/operators/qwen_packed_ref
+    reason: "CPU layout with preassigned limb counts and fixture checks (issue #240); M2 replay passes, packed y differs at 69/512 coordinates; no proof, no relation, no verifier: it constrains no prover and enforces nothing"
   - path: research/operators/qwen_deltanet_m2_build
     reason: "reached main after this inventory's base (PR #73, main 0bdf8326); its two-lookup relations are not inventoried here (follow-up)"
   - path: research/operators/qwen_handoff
