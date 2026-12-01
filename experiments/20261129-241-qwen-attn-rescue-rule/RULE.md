@@ -79,7 +79,7 @@ Parameters: ldh = 8 (dh = 256), Ty = 2^18, lt = 10, S = 12, rx = 8 (so u0 = 2,30
 | af-no-wrap-N6 |  | 565,200,528,932,865 | < | 1,152,921,504,606,846,976 | yes |
 | af-no-wrap-N9 |  | 131,072 | < | 1,152,921,504,606,846,976 | yes |
 
-All transcribed conditions hold (`all_ok` true). At the largest admitted C (16,711,680) the no-overflow conditions N1 to N9 also hold for every one of the 182 pairs (lt, S) with lt in 2 .. 16, S in 1 .. 14 and lt + S + 1 <= 24 (`superset_failures` 0). This is a superset bound check, not 182 admitted parameter files, and it does not cover the kFD occupancy or C policy rows at those other shapes.
+At (lt, S) = (10, 12), all transcribed conditions hold (`all_ok` true). At the largest admitted C (16,711,680) the no-overflow conditions N1 to N9 also hold for every one of the 182 pairs (lt, S) with lt in 2 .. 16, S in 1 .. 14 and lt + S + 1 <= 24 (`superset_failures` 0). This is a superset bound check, not 182 admitted parameter files, and A2 is partly met: the kFD occupancy and C policy rows were not evaluated at the other 181 shapes.
 
 The only condition of `shape()` that moves when the value clamp goes from 2,047 to 4,095 is N6, whose first term is `2 TS b_v`: its left side goes from 565,183,349,063,681 to 565,200,528,932,865, against a bound of 2^60 (`n6_left`; unit test `test_only_n6_moves_with_bv`).
 
@@ -141,7 +141,7 @@ The registered prediction (PREREG "Prediction") for the rule under the narrow la
 - Layer 43 gains no value bit, loses a query bit, and is predicted 6% under the bar.
 - It says nothing about the second half of the fidelity bar (max rel_y <= 0.05).
 
-**Known weakness of the margin (post hoc, Amendment A2; the rule was not adjusted).** At PR #206's layer 23 the held-out value entry is 2,317 against an in-sample maximum of 1,772 at the same exponent: a ratio of 1.3076, more than the registered value margin 5/4. It fits under the rule only because layer 23 happens to have a headroom of 2.31. At layers 47 and 51 the rule's value headroom is 1.2631 and 1.2995: an overshoot of the size already seen once would be clamped there. See `RESULTS.md` section 5. A later run on PR #206's eight prompts cannot test this margin: committed numbers already imply the rule clamps nothing on them (`runs/implied-clamps.json`, `RESULTS.md` section 6).
+**B PASS is a prediction only; layer 23 is a known miss, as registered in step 5.** Step 5 requires reporting, not adjustment. Only the headroom computation for this finding was post hoc (Amendment A2). At PR #206's layer 23 the held-out value entry is 2,317 against an in-sample maximum of 1,772 at the same exponent: a ratio of 1.3076, more than the registered value margin 5/4. It fits under the rule only because layer 23 happens to have a headroom of 2.31. At layers 47 and 51 the rule's value headroom is 1.2631 and 1.2995: an overshoot of the size already seen once would be clamped there. See `RESULTS.md` section 5. A later run on PR #206's eight prompts cannot test this margin: committed numbers already imply the rule clamps nothing on them (`runs/implied-clamps.json`, `RESULTS.md` section 6).
 
 ## 6. The alternative: PKV (one value exponent per key-value head, 12-bit value cell)
 

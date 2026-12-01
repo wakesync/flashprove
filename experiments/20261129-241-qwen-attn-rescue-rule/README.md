@@ -5,15 +5,15 @@ Issue #241: which single scale rule would fix the three attention layers (31, 35
 ## What this directory is, in plain language
 
 - **A rule on paper** (`RULE.md`): one extra bit on the value cell, q and k at the narrow 1,665 clamp, a headroom margin on every exponent. It was selected by a procedure registered before any number was computed (`PREREG.md`), from PR #178's committed in-sample records.
-- **Exact arithmetic** (`n4_arith.py`, tested): every no-overflow and policy condition of the attention sub-proof, redone in Python integers at head size 256 for the rule's layout.
+- **Exact arithmetic** (`n4_arith.py`, tested): at head size 256 the no-overflow checks pass for all 182 shapes at the largest admitted C. A2 is partly met: the kFD occupancy and C policy rows were checked at (lt, S) = (10, 12), not at the other 181 shapes.
 - **The text of the one run that would test it** (`FUTURE-PREREG.md`).
-- **What it is not.** Nothing here proves anything, and the verifier recomputes nothing here: no proof, no verifier, prover or parameter-file change. **The rule has not been run on any model.** No fidelity number exists for it. Read `RESULTS.md` sections 5, 6 and 9 before quoting the PASS: the rule's headroom margin is thinner than a held-out overshoot already on main, and a run on PR #206's prompts cannot test that margin.
+- **What it is not.** Nothing here proves anything, and the verifier recomputes nothing here: no proof, no verifier, prover or parameter-file change. **The rule has not been run on any model.** No fidelity number exists for it. Read `RESULTS.md` sections 5, 6 and 9 before quoting B PASS (prediction only): layer 23 exceeds the value margin but fits the clamp, a known miss as registered in step 5. Only the headroom computation for this finding was post hoc. A run on PR #206's prompts cannot test the margin.
 
 ## Files
 
 | file | what |
 |---|---|
-| `PREREG.md` | registration (first commit, alone) and amendments A1, A2, A3 |
+| `PREREG.md` | registration (first commit, alone) and amendments A1 through A4 |
 | `RULE.md` | the rule: integer definition, frozen exponent table, admission arithmetic, what would change for the verifier, the alternative |
 | `FUTURE-PREREG.md` | draft registration text for the one run that would test the rule |
 | `RESULTS.md` | verdict per registered item, the description of the failing layers, the prediction, the headroom finding, what is not established |
@@ -54,4 +54,4 @@ Inputs read (all on main, none modified): PR #178's `runs/layers.jsonl`, `runs/c
 
 ## Limits, stated once more
 
-Counted and predicted, not built and not measured. Passing the arithmetic is not admission: Qwen's attention is still refused elsewhere (dq != d, partial rotary, theta0, dh > 128). The prediction for layers 31, 35 and 39 is an extrapolation from other layers. The full list is `RESULTS.md` section 9.
+Counted and predicted, not built and not measured. Passing the evaluated arithmetic checks is not admission: Qwen's attention is still refused elsewhere (dq != d, partial rotary, theta0, dh > 128). The prediction for layers 31, 35 and 39 is an extrapolation from other layers. The full list is `RESULTS.md` section 9.

@@ -2,15 +2,15 @@
 
 Issue #241 (part of #8). Desk work plus small CPU scripts on committed files. **No model was run, no weights were fetched, no proof was built, and the rule this step writes down has not been run.** Every number below is exact arithmetic on constants, or a statistic of PR #178's committed in-sample records, or a prediction computed from them by a registered formula. Predictions are labelled predicted. Nothing here is replicated.
 
-Base: main 02d62eb63760fcaf68f47099c70f42aba04a7707. Registration: `PREREG.md` (first commit, alone), amendments A1 (before the registered run), A2 and A3 (post hoc, after it).
+Base: main 02d62eb63760fcaf68f47099c70f42aba04a7707. Registration: `PREREG.md` (first commit, alone), amendments A1 (before the registered run), A2 and A3 (post hoc computations), and A4 (text corrections after review).
 
 ## 1. Plain summary
 
 - Layers 31, 35 and 39 miss the per-head median bar under upstream's integer attention. The registered procedure, applied to PR #178's in-sample records only, picks the value side as the bottleneck: on the layers where only the value exponent differs between PR #178's two arms, the arm with one value bit fewer has a per-cell error 1.76 to 1.92 times as large (median cell ratio per layer); for one query bit the ratio is 1.00 to 1.03, for one key bit 1.03.
 - The rule it selects is **V13**: one extra bit on the value cell (clamp 4,095), q and k at the narrow fallback clamp 1,665 with the legacy 32-bit score digit, and a headroom margin of 9/8, 9/8, 5/4 on q, k, v. `RULE.md` has the integer definition and the frozen exponent table. The alternative is one value exponent per key-value head; it is defined but cannot be tabulated from the committed records.
-- **Arithmetic: PASS.** Every condition of the registered list (the kFD, shift and C policies and the no-overflow conditions N1 to N6 and N9 of `AFork::shape()`) holds at dh = 256 for the rule's layout, in exact integers, at every shift 4 to 12. The value clamp enters `shape()` only through N6, which is nowhere near binding. N4 limits q and k to 1,665 and does not see the value cell at all.
+- **A2 partly met: the kFD occupancy and C policy rows were not evaluated at the other 181 shapes.** All listed conditions hold at (lt, S) = (10, 12), dh = 256, rx = 8, shifts 4 to 12. The no-overflow checks cover all 182 shapes at the largest admitted C. The value clamp enters `shape()` only through N6, which is nowhere near binding. N4 limits q and k to 1,665 and does not see the value cell at all.
 - **Prediction: PASS as registered, and it is only a prediction.** The registered heuristic puts every layer's in-sample median at or under 0.01 (largest 0.00939 at layer 43; layers 31, 35, 39 at 0.00631, 0.00627, 0.00756). For the three failing layers it is an extrapolation from other layers.
-- **The margin is thinner than an overshoot already seen (post hoc).** One held-out value entry that PR #206 reports is 1.3076 times the in-sample maximum; the registered value margin is 1.25. That entry fits under the rule only because of power-of-two slack at its layer. The rule was not adjusted. Section 5 says what this does to the meaning of the PASS.
+- **Layer 23 is a known miss, as registered in step 5.** One held-out value entry that PR #206 reports is 1.3076 times the in-sample maximum; the registered value margin is 1.25. That entry fits under the rule only because of power-of-two slack at its layer. Step 5 requires reporting the miss, not adjusting the rule or changing B PASS. Only the headroom computation for this finding was post hoc (section 5).
 - **A later run on PR #206's eight prompts cannot test the margin (post hoc).** Committed numbers already imply that the rule clamps nothing on those prompts. Section 6.
 
 ## 2. Verdict against the registration
@@ -18,11 +18,11 @@ Base: main 02d62eb63760fcaf68f47099c70f42aba04a7707. Registration: `PREREG.md` (
 | item | registered criterion | verdict | evidence |
 |---|---|---|---|
 | A1 | the arithmetic script's unit tests pass and reproduce the constants already on main | **PASS** | `runs/unit-tests-n4.json`: 29 tests, 0 failures, 0 errors. `test_n4_arith.py` class `MainConstants`: PR #176 PREREG's N4 numbers, DH256-ROTARY.md sections 2a, 2c (eight rows), 2d. No constant on main failed to reproduce |
-| A2 | the primary rule passes every condition of Metric A at dh = 256, sh 4 to 12, lt = 10, S = 12, rx = 8, narrow layout; and every (lt, S) pair at the largest admitted C | **PASS**, with the scope of Amendment A1 (see below) | `runs/n4-report.json`, `layouts`, entry narrow-1665 with value clamp 4,095: `all_ok` true, `superset_failures` 0 of 182 |
+| A2 | the primary rule passes every condition of Metric A at dh = 256, sh 4 to 12, lt = 10, S = 12, rx = 8, narrow layout; and every (lt, S) pair at the largest admitted C | **Partly met:** the kFD occupancy and C policy rows were not evaluated at the other 181 shapes | `runs/n4-report.json`, `layouts`, entry narrow-1665 with value clamp 4,095: `all_ok` true, `superset_failures` 0 of 182 |
 | B | the procedure selects a primary rule and the registered prediction is <= 0.01 on all 16 layers | **PASS** (predicted, not measured) | `runs/describe.json`: `decision` (bottleneck v, primary V13, alternative PKV), `B` (narrow-1665: no layer over the bar, largest 0.009393) |
 | C | the rule's integer definition, its admission consequences and the future run's PREREG text are committed as files | **PASS** | `RULE.md`, `FUTURE-PREREG.md` |
 
-Hypothesis H (desk) is not falsified: a candidate satisfies (i) and the prediction for the selected rule does not exceed 0.01 on any layer. The issue's registered negative ("no candidate keeps N4 at dh = 256 with a cell wide enough") did not occur.
+No evaluated condition falsified hypothesis H (desk), but the incomplete policy checks leave (i) open. The prediction for the selected rule does not exceed 0.01 on any layer. The issue's registered negative ("no candidate keeps N4 at dh = 256 with a cell wide enough") did not occur.
 
 Scope of A2, two limits. First, the check over the 182 (lt, S) pairs is `superset_ok`: it evaluates the no-overflow conditions N1 to N9 at the largest admitted C with rx = 8, and it does not evaluate the kFD occupancy policy or the C policy for those pairs (both depend on each pair's own u0). Those policy conditions were evaluated at lt = 10, S = 12, rx = 8 only. The criterion's words "every condition ... every (lt, S) pair" are therefore met for N1 to N9 and not shown for the policy rows. Second, Metric A names "the layer-side sites of `cp_verify.cpp` whose bound uses the value clamp". Amendment A1, written before the run, implemented that as the one site "o". For that site no verdict changes when its cell bound goes from 2,048 to 4,096, for any digit form, any shift the range test admits, and 4 or 5 residual-stream limbs (`runs/n4-report.json`, `site_o`, `differs` empty). That is "no verdict changes", not "the site passes for Qwen": which shift a Qwen parameter file would use there is not known. Reading the code for `RULE.md` showed other uses of the same constant `CLAMPED_CELL_BOUND` (`cp_verify.cpp` lines 1450, 1501, 1859) that this step did not evaluate. They are listed in `RULE.md` section 4 and in section 9 below.
 
@@ -91,7 +91,7 @@ How to read it, and how not to:
 - The formula predicts medians on the 10 fit prompts. It says nothing about the second half of the bar (max rel_y <= 0.05) and nothing about held-out prompts.
 - The operation itself (q and k at 1,665, v at 4,095) has never been run. PR #178's C1665 arm narrowed v to 1,665 too.
 
-## 5. Headroom: what the PASS printed by the registered run does and does not mean (post hoc, Amendment A2)
+## 5. The registered step-5 known miss and the post hoc headroom computation (Amendment A2)
 
 The registered run printed `decision V13 B PASS`, and its check against PR #206's five clamp locations reports that all five fit under the rule:
 
@@ -113,9 +113,9 @@ Both statements are true and stand as registered. Read against PR #178's table t
 What this means for the PASS:
 
 1. **B PASS is a statement about the fidelity prediction only**: the procedure selected a rule and the heuristic predicts in-sample medians under the bar. It was never a statement that the rule's range policy is adequate, and it should not be read as one.
-2. **The margin component of the rule is known, before any run, to be thinner than a held-out overshoot that was already on main.** PREREG decision step 5 says the rule is not adjusted after the check and that a location the margin does not cover is reported as a known miss. No location is literally missed (all five fit). The margin is nevertheless exceeded at one of them, and this is reported in that spirit: as a known weakness, with the rule unchanged.
+2. **Layer 23 is a known miss, as registered in step 5.** Step 5 compares the overshoot to the margin (1.3076 > 1.25), not to the clamp. The entry fits the clamp but exceeds the margin. Reporting the miss is required; it is not an acceptance condition and the rule is not adjusted. Only the headroom computation for this finding was post hoc.
 3. **Nothing was tuned.** Raising the value margin to 3/2 would cover 1.3076 on paper. It would also be a choice made after seeing a held-out number, it would change the exponent table, and it could cost a value bit on some layers (not computed here). It was not done. It belongs to a new registration.
-4. With one seen overshoot per tensor class as the only held-out evidence, no margin on this grid can be called validated. The honest reading of the whole step is: the arithmetic admits the rule, the in-sample records predict it would fix the three layers, and its headroom policy is unproven and already looks thin on the value side.
+4. With one seen overshoot per tensor class as the only held-out evidence, no margin on this grid can be called validated. The honest reading of the whole step is: the evaluated arithmetic checks pass, the in-sample records predict the rule would fix the three layers, and its headroom policy is unproven and already looks thin on the value side.
 
 ## 6. The rule's clamp count on PR #206's eight prompts is already implied (post hoc, Amendment A3)
 
@@ -146,7 +146,7 @@ Consequence for the run the issue asks for: evaluated on PR #206's eight prompts
 - No variance runs: every script is deterministic arithmetic on committed files (registered as a deviation from the five-run standard).
 - Two post hoc scripts after the registered run was read: `headroom.py` (A2) and `implied_clamps.py` (A3). Each was committed with its amendment before its one run. Neither has a unit test. No verdict depends on either. For A3 the answer had been seen first through read-only helper scripts outside the repository, one of which also summed the clamp counts in PR #206's `runs/layers.jsonl` (totals 1 and 4, the figures PR #206 reports): a use of a PR #206 file beyond the five locations, disclosed in A3.
 - Reads of PR #206 beyond its five clamp locations, for the write-up only and with no statistic taken: its RESULTS.md, ENV.json and `heldout.py` source (to write `FUTURE-PREREG.md`), and the key names of the first record of its `runs/prompt-rows.jsonl`.
-- Amendment A1 narrowed Metric A's "layer-side sites" to the site "o" before the run, and the 182-pair check covers N1 to N9 only (section 2).
+- Amendment A1 narrowed Metric A's "layer-side sites" to the site "o" before the run. Separately, A2 was only partly met: the 182-pair check covers the no-overflow conditions, not the policy rows at the other 181 shapes (section 2).
 - The unit-test receipts under `runs/` were written by a rerun of the two test suites after the registered describe run; the suites had passed before it on synthetic records (PREREG "Runs").
 - The lane was cut by its run-time limit after `runs/headroom.json` was committed and was finished by a second instance of the same lane. One push of the first instance went out before the host-path guard and the scrub had been run on its new files; both were run right after and were clean.
 - The tables in `RULE.md`, `FUTURE-PREREG.md` and this file were generated from the committed run files by a helper outside the repository and pasted; the figures in running text were copied from the same files by hand.
