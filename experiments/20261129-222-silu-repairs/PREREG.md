@@ -331,3 +331,11 @@ registered computation started, as its text says. The header above is left as co
 The lane was interrupted at about 03:09Z by a restart of the host service that runs lanes; this
 note, ENV.json, RESULTS.md and README.md were written by a continuation of the same lane from the
 committed run files. No computation was rerun.
+
+### Amendment 4, 2026-12-01T10:33:14Z (text only, after review)
+
+Review found that the write-up treated four unrestricted lookup keys as an exact h class
+and presented the class-edge sizing bound as a requirement for honest h. This amendment
+records a text correction only. No run is added, repeated or changed; no threshold, class,
+case or count changes. The registered verdicts are unchanged: MLP use holds, shared use
+fails, and no clip candidate removes the high-side error.
