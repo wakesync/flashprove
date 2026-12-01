@@ -3,7 +3,7 @@
 A desk note for issue #222: which repairs of the SiLU stage of the Qwen M3 integer MLP a statement
 could carry, with the exact worst-case error of each against RNE(2^12 silu(gw / 2^12)) over the
 whole range-checked class |gw| < 2^23, and the ledger rows each one moves. The answer and the
-numbers are in `RESULTS.md`; the registered plan and its three amendments are in `PREREG.md`.
+numbers are in `RESULTS.md`; the registered plan and its amendments are in `PREREG.md`.
 
 ## What is proved here, and what is not
 
@@ -28,7 +28,7 @@ statement, the m class, gw outside the range-checked class. See "What is NOT est
 
 | file | what it is |
 |---|---|
-| `PREREG.md` | registered plan (first commit, alone), Amendments 1 to 3 and one dated note |
+| `PREREG.md` | registered plan (first commit, alone), three pre-run amendments, a dated note and a post-review text amendment |
 | `silu_core.py` | exact target, candidate definitions, the worst-case finder |
 | `ledger.py` | copied `bounds.py` rows with the image bound as a parameter, the new lowering rows, the h class rows |
 | `relation.py` | the relation model of the lowering (a predicate on cells) |
@@ -62,4 +62,6 @@ if any of U1 to U6 fails; its output holds a wall-time field, so its hash is not
 Where each number of `RESULTS.md` sits in `runs/run-1.json`: `target` (the exact target and the
 tail lemma), `candidates[*].windows`, `.own_ranges`, `.means`, `.at_largest_honest_gw` (errors),
 `candidates[*].ledger` and `.ledger_at_exact_image_descriptive` (rows), `relation_cases` and
-`unbound` (the selector), `statement_cost` (counts through `count_m3.py`).
+`unbound` (the selector), `statement_cost` (counts through `count_m3.py`). The 36 in `ledger.h`
+uses the class edges. The honest bound (B = 34) and the two rows that enforce B = 36 with five
+keys are derived under “Ledger rows” in `RESULTS.md`; the scripts do not implement that lowering.

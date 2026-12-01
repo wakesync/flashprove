@@ -1,7 +1,7 @@
 # RESULTS: 20261129-222-silu-repairs (issue #222)
 
 Computed, unreplicated. A desk note with exact integer and rational arithmetic. No model was run, no
-weights were read, no proof was built, no token was measured. Every number below is in
+weights were read, no proof was built, no token was measured. The run numbers below are in
 `runs/run-1.json` unless another file is named (`runs/run-2.json` is byte-identical, SHA-256
 `bdafccf5...b4e6`; `runs/table.md` is the 22-row table written by run 1).
 
@@ -30,10 +30,11 @@ not meet the standard and it is not a replication.
    (v1). A finer step or a midpoint index changes only the in-domain error. A wider table removes
    the error only up to its own edge; the widest one registered (c64, 32,768 rows, image 262,128)
    leaves the shared q row at 2^62.622, under 0.4 bits below the limit.
-4. **h needs its own class.** With |s| near 2^24 and |u| < 2^23, floor(s u / 2^12) needs 36 bits to
-   hold every value of the class (26 bits for v1). 36 is also the largest B for which the down
-   projection stays below 2^63 with h in [-2^B, 2^B) (2^62.098). So an exact class on h exists that
-   covers every value and keeps the row, with 0 bits to spare.
+4. **For honest branch or excess outputs, B = 34 suffices for h.** Here B denotes the exponent
+   in the signed class [-2^B, 2^B). At the independent cell edges the ledger gives B = 36;
+   using the exact image of the selector gives B = 34 (derivation below). The down projection
+   allows at most B = 36, two bits above the honest sizing bound. Its 2^62.098 row at B = 36
+   assumes the class is enforced, which four unrestricted 12-bit keys do not do.
 
 What this does and does not say: the threshold was registered on the MLP use, so item 1 above is the
 registered verdict. Item 2 is a registered computation (the shared-use rows are in the PREREG) that
@@ -136,12 +137,39 @@ registered in Amendment 3 before it was computed, descriptive): S5 and S6 2^53.0
 not change the verdict. For the clip candidates the q row is 2^60.271 (2^15 tables), 2^60.936,
 2^61.735, 2^62.622 (c16, c32, c64) and no shared row fails.
 
-h (`ledger.h`): bits needed for every floor(s u / 2^12) of the class: 26 (v1 and the b tables), 27,
-28, 29 (c16, c32, c64), 36 (branch and excess). With h in an exact class [-2^23, 2^23) (two 12-bit
-keys in place of the range cell) the s u row is 2^47.003 and the down projection 2^55.024. With
-h in [-2^36, 2^36) (four 12-bit keys) the s u row is 2^48.586, the down projection 2^62.098 and
-the h class row 2^48.001. An honest h above 2^23 has no proof under the 23-bit class; the note does
-not say how often that happens for any candidate (not measured here).
+**Sizing h.** `ledger.h.bits_needed_for_every_floor_s_u` uses `S_edge_used_in_ledger`, not
+`image_bound_exact`: B is 26 for v1 and the b tables, 27, 28, 29 for c16, c32, c64, and 36 for
+branch and excess. These widths cover independent cell edges. For honest branch or excess h,
+R1, R2 and R5 force the registered s. The largest `candidates[*].image_bound_exact` among those
+nine candidates is 8,388,607 in `runs/run-1.json`; `ledger.py` gives |u| <= RNG = 2^23 - 1.
+Thus for either sign of the product,
+
+    |floor(s u / 2^12)| <= ceil((2^23 - 1)^2 / 2^12) = 2^34 - 4095 < 2^34.
+
+B = 34 therefore suffices for completeness, two bits below the down projection's limit of B = 36.
+This does not replace S_edge in the no-wrap check: the `s u - 2^12 h - r` row still sums its terms
+at S_edge and the chosen h edge. With the exact 23-bit class (two 12-bit keys in place of the
+range cell), d0's s u row is 2^47.003 and its down projection 2^55.024. An h outside that class
+has no proof there; its frequency was not measured.
+
+**Enforcing B = 36.** `ledger.py:h_rows` uses the requested edge 2^36 in the s u and down rows,
+then sums four free 12-bit limbs in its `h class` row (`rows_h_exact_23_and_needed`). Those limbs
+let h + 2^36 range over [0, 2^48), not [0, 2^37). The recorded 2^48.001 is the term sum of that
+four-limb row, not evidence that it enforces B = 36. Without a high-limb restriction the down
+projection's 2^62.098 bound does not apply.
+
+Use three 12-bit keys k0, k1, k2 and two more 12-bit keys b, c for the high bit and its
+complement, as in the weight-cell class in `research/operators/qwen_m3/bounds.py`. The two
+class rows below are derived here, not output by the runs:
+
+- `1 - b - c = 0`: the absolute term sum at the key edges is at most 1 + 2(4095) = 8191.
+  The keys are nonnegative, so b is 0 or 1 and c = 1 - b.
+- `h + 2^36 - k0 - 2^12 k1 - 2^24 k2 - 2^36 b = 0`: the low three limbs cover [0, 2^36)
+  and b selects the lower or upper half. This represents exactly h in [-2^36, 2^36).
+  On these representatives the absolute term sum is at most 2^36 + 2^36 + (2^37 - 1) < 2^38.
+
+With that exact edge, d0's s u row is 2^48.586 and the down projection is 2^62.098, both below
+2^63. This lowering needs five keys per unit versus two at B = 23; its layout cost was not counted.
 
 ## The selector (issue item 1 d, threshold item 3)
 
@@ -247,8 +275,9 @@ these was run here.
    not the one at -2^15 (first key inside, selector claiming below). That case is covered only by
    the argument and by U6 on the toy format.
 6. Statement cost: the rows of the public table are listed per candidate and are not in the
-   layout count; the exact h class is counted for 23 bits only, not for the 36 bits the branch and
-   excess candidates need (four limbs); added relations are counted at 3 terms each.
+   layout count. Only the two-key, B = 23 h class was counted. The corrected B = 36 class needs
+   five keys per unit (three limbs, a bit and its complement); it is not in the count. Added
+   relations are counted at 3 terms each.
 7. The unbound-selector sets were computed for d0, d1, e1 and e5 at 7 probe keys, not for every
    candidate and key. The real-format cases cover d0 and e5 (as Amendment 1 registered).
 8. Two runs, not five (registered exception, see the top).
