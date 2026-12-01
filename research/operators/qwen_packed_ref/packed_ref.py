@@ -4,7 +4,7 @@
 What it does, per token: takes the harness head's integer values (PR #68 `real_head.py` IntHead, the M2 contract,
 F = 12, imported unchanged), lays out every array that DESIGN 7.3 / `research/operators/qwen_m3/count_m3.py`
 `deltanet_limbs('per_token')` counts, as balanced signed-byte limbs, recomposes each value from its limbs and compares
-it with the harness value exactly, checks every limb's class, and counts limbs per V head per token. It also lays
+it with the integer laid out (not necessarily an M2 output), checks representability and counts fixed-width slots. It also lays
 out the scalars and the floor remainders that the head's relations need and the design does not list (PREREG B, C).
 
 Layout of one value with n limbs: l = ((x + 128) mod 256) - 128, x <- (x - l) / 256, n times. The value is in its
@@ -90,7 +90,7 @@ LAYOUT = [
     ("k_hat", "A", 2, D / 3, 2, None),
     ("a", "B", 2, 1, None, None), ("beta", "B", 2, 1, None, None),
     ("on_sigma", "B", 3, 1, None, None), ("on_Rc", "B", 5, 1, None, None), ("on_e1", "B", 3, 1, None, None),
-    ("on_e2", "B", 3, 1, None, None), ("on_rr", "B", 3, 1, None, None), ("on_gap", "B", 3, 1, None, None),
+    ("on_e2", "B", 3, 1, None, None), ("on_rr", "B", 3, 1, None, "on_sigma"), ("on_gap", "B", 3, 1, None, None),
     ("qn_sigma", "B", 3, 1, None, None), ("qn_e1", "B", 3, 1, None, None), ("qn_e2", "B", 3, 1, None, None),
     ("kn_sigma", "B", 3, 1, None, None), ("kn_e1", "B", 3, 1, None, None), ("kn_e2", "B", 3, 1, None, None),
     ("rM", "C", 4, D, None, 1 << 24), ("rdelta", "C", 2, D, None, ONE), ("ro", "C", 2, D, None, ONE),
@@ -145,6 +145,14 @@ def isqrt_parts(n2, eps):
     return s, n - s * s, s * s + 2 * s - n
 
 
+def compare_y(actual, target):
+    if actual.shape != target.shape:
+        raise ValueError("output shape mismatch")
+    delta = actual - target
+    return dict(mismatches=int(np.count_nonzero(delta)), max_abs_difference=int(np.abs(delta).max()),
+                coordinates=int(delta.size))
+
+
 def trace(inp):
     ih = RH.IntHead(F, 12, H=1)
     Wi = np.rint(inp["Wc"] * (1 << ih.TAP)).astype(np.int64)            # (3, 1, D, 4)
@@ -188,8 +196,6 @@ def trace(inp):
         tt = (sg * w) // ONE; rt = sg * w - tt * ONE
         y = (gi[None, :] * tt) >> GAIN_EXP; ry = gi[None, :] * tt - (y << GAIN_EXP)
         Sr, orr, yr = ref[t]
-        checks.append(dict(token=t, S_equal_run_int=bool(np.array_equal(Sn, Sr)), o_equal_run_int=bool(np.array_equal(o, orr)),
-                           y_harness_equal_run_int=bool(np.array_equal(y_h, yr))))
         sc = lambda v_: np.array([int(v_)], dtype=np.int64)
         vals = dict(S=Sn[0], rS=rS[0], conv_v=cv[2][0], v=v[0], M=M[0], delta=delta[0], o=o[0], w=w[0], s_gate=sg[0], t=tt[0],
                     y=y[0], conv_q=cv[0][0], conv_k=cv[1][0], silu_q=sl[0][0], silu_k=sl[1][0], q_hat=qh[0], k_hat=kh[0],
@@ -198,6 +204,8 @@ def trace(inp):
                     qn_sigma=sc(qs), qn_e1=sc(qe1), qn_e2=sc(qe2), kn_sigma=sc(ks), kn_e1=sc(ke1), kn_e2=sc(ke2),
                     rM=rM[0], rdelta=rd[0], ro=ro[0], rconv_v=rc[2][0], rw=ex["rw"][0], rt=rt[0], ry=ry[0],
                     rconv_q=rc[0][0], rconv_k=rc[1][0], rem_qhat=rq[0], rem_khat=rk[0])
+        checks.append(dict(token=t, S_equal_run_int=bool(np.array_equal(Sn, Sr)), o_equal_run_int=bool(np.array_equal(o, orr)),
+                           m2_replay_y=compare_y(y_h, yr), packed_y=compare_y(vals['y'], yr[0])))
         divs = {"rem_qhat": 2 * qsd, "rem_khat": 2 * ksd}
         toks.append((vals, divs))
     return toks, checks
@@ -207,17 +215,25 @@ def trace(inp):
 def layout(toks):
     rows = []
     for name, grp, n, mult, dl, div in LAYOUT:
-        mx_v, lo_v, hi_v, mx_l, out_cls, out_rem, rec_bad, nvals = 0, 0, 0, 0, 0, 0, 0, 0
+        mx_v = mx_l = out_cls = out_rem = rec_bad = nvals = 0
+        lo_v = hi_v = None
         for vals, divs in toks:
             x = np.asarray(vals[name], dtype=np.int64).reshape(-1)
             ds, res = limbs(x, n)
             nvals += x.size
-            rec_bad += int(((res == 0) & (recompose(ds) != x)).sum())   # an in-class value must recompose exactly
+            rec_bad += int(np.count_nonzero(recompose(ds) != x))
             out_cls += int((res != 0).sum())
             mx_l = max(mx_l, int(np.abs(ds).max())); mx_v = max(mx_v, int(np.abs(x).max()))
-            lo_v = min(lo_v, int(x.min())); hi_v = max(hi_v, int(x.max()))
+            low, high = int(x.min()), int(x.max())
+            lo_v = low if lo_v is None else min(lo_v, low)
+            hi_v = high if hi_v is None else max(hi_v, high)
             if div is not None:
-                dv = divs[name] if isinstance(div, str) else div
+                if div == '2s':
+                    dv = divs[name]
+                elif isinstance(div, str):
+                    dv = vals[div]  # reciprocal remainder: use this token's stored on_sigma
+                else:
+                    dv = div
                 out_rem += int(((x < 0) | (x >= dv)).sum())
         exp_vals = int(round(mult * 3)) if mult != int(mult) else int(mult)
         exp_vals = exp_vals * T
@@ -253,8 +269,12 @@ def summarise(rows, checks, mode):
                         scalars=B, remainders_not_in_design=C)
     all_in_class = all(r["values_out_of_class"] == 0 for r in rows)
     rem_ok = all((r["remainders_out_of_exact_class"] or 0) == 0 for r in rows)
-    rec_ok = all(r["recomposition_mismatches"] == 0 for r in rows) and all(r["values_laid"] == r["values_expected"] for r in rows)
-    harness_ok = all(c["S_equal_run_int"] and c["o_equal_run_int"] and c["y_harness_equal_run_int"] for c in checks)
+    rec_ok = all(r["recomposition_mismatches"] == 0 for r in rows)
+    shapes_ok = all(r["values_laid"] == r["values_expected"] for r in rows)
+    state_o_ok = all(c['S_equal_run_int'] and c['o_equal_run_int'] for c in checks)
+    replay_ok = all(c['m2_replay_y']['mismatches'] == 0 for c in checks)
+    packed_ok = all(c['packed_y']['mismatches'] == 0 for c in checks)
+    common = all_in_class and rem_ok and rec_ok and shapes_ok and state_o_ok
     ratio = built / design
     return dict(mode=mode, T=T, design_limbs_per_v_head_per_token=design, design_groups=groups_design,
                 built_limbs_per_v_head_per_token=built, built_groups=groups_built, built_A_only=A,
@@ -264,9 +284,11 @@ def summarise(rows, checks, mode):
                 overhead_factor_from_design=ov,
                 out_of_class_arrays=[r["array"] for r in rows if r["values_out_of_class"]],
                 criterion1_count_within_10pct=0.9 <= ratio <= 1.1,
-                criterion2_limbs_in_class=all_in_class and rem_ok and rec_ok and harness_ok,
+                criterion2_m2_replay_reading=common and replay_ok,
+                criterion2_packed_output_reading=common and packed_ok,
                 detail=dict(all_limbs_in_class=all_in_class, remainders_in_exact_class=rem_ok, recomposition_exact=rec_ok,
-                            harness_equal=harness_ok))
+                            shapes_ok=shapes_ok, state_o_equal_run_int=state_o_ok, m2_replay_y_equal_run_int=replay_ok,
+                            packed_y_equal_run_int=packed_ok))
 
 
 def controls():
