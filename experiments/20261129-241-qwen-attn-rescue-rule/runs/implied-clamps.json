@@ -1,0 +1,170 @@
+{
+ "t_start": "2026-11-29T03:45:35Z",
+ "note": "post hoc, descriptive; exact fractions of committed numbers; nothing measured; holds for the same inputs only (the same eight prompts through the same reference forward); relies on PR #206's statements that its clamp list is complete and its exponents were PR #178's",
+ "pr206_clamped_entries_listed": {
+  "C2047": 1,
+  "C1665": 4
+ },
+ "layouts": {
+  "narrow-1665": {
+   "C2047": {
+    "layers_where_rule_threshold_is_below_arm": {
+     "q": [
+      3,
+      7,
+      15,
+      19,
+      27
+     ],
+     "k": [
+      15,
+      19,
+      23,
+      27,
+      31,
+      35,
+      39,
+      43,
+      47,
+      51
+     ],
+     "v": []
+    },
+    "rule_clamp_implies_arm_clamp_on_every_layer_and_tensor": false,
+    "arm_clamped_entries": [
+     {
+      "layer": 23,
+      "prompt": "h07-code-sql",
+      "tensor": "v",
+      "head": 2,
+      "count": 1,
+      "fits_rule": true,
+      "undecided": false
+     }
+    ],
+    "implied_rule_clamp_count_on_pr206_prompts": null
+   },
+   "C1665": {
+    "layers_where_rule_threshold_is_below_arm": {
+     "q": [],
+     "k": [],
+     "v": []
+    },
+    "rule_clamp_implies_arm_clamp_on_every_layer_and_tensor": true,
+    "arm_clamped_entries": [
+     {
+      "layer": 11,
+      "prompt": "h03-code-js",
+      "tensor": "q",
+      "head": 5,
+      "count": 1,
+      "fits_rule": true,
+      "undecided": false
+     },
+     {
+      "layer": 59,
+      "prompt": "h02-prose-paragraph",
+      "tensor": "v",
+      "head": 1,
+      "count": 1,
+      "fits_rule": true,
+      "undecided": false
+     },
+     {
+      "layer": 59,
+      "prompt": "h07-code-sql",
+      "tensor": "v",
+      "head": 1,
+      "count": 1,
+      "fits_rule": true,
+      "undecided": false
+     },
+     {
+      "layer": 63,
+      "prompt": "h03-code-js",
+      "tensor": "k",
+      "head": 3,
+      "count": 1,
+      "fits_rule": true,
+      "undecided": false
+     }
+    ],
+    "implied_rule_clamp_count_on_pr206_prompts": 0
+   }
+  },
+  "wide33": {
+   "C2047": {
+    "layers_where_rule_threshold_is_below_arm": {
+     "q": [],
+     "k": [],
+     "v": []
+    },
+    "rule_clamp_implies_arm_clamp_on_every_layer_and_tensor": true,
+    "arm_clamped_entries": [
+     {
+      "layer": 23,
+      "prompt": "h07-code-sql",
+      "tensor": "v",
+      "head": 2,
+      "count": 1,
+      "fits_rule": true,
+      "undecided": false
+     }
+    ],
+    "implied_rule_clamp_count_on_pr206_prompts": 0
+   },
+   "C1665": {
+    "layers_where_rule_threshold_is_below_arm": {
+     "q": [
+      23,
+      43,
+      47,
+      51
+     ],
+     "k": [],
+     "v": []
+    },
+    "rule_clamp_implies_arm_clamp_on_every_layer_and_tensor": false,
+    "arm_clamped_entries": [
+     {
+      "layer": 11,
+      "prompt": "h03-code-js",
+      "tensor": "q",
+      "head": 5,
+      "count": 1,
+      "fits_rule": true,
+      "undecided": false
+     },
+     {
+      "layer": 59,
+      "prompt": "h02-prose-paragraph",
+      "tensor": "v",
+      "head": 1,
+      "count": 1,
+      "fits_rule": true,
+      "undecided": false
+     },
+     {
+      "layer": 59,
+      "prompt": "h07-code-sql",
+      "tensor": "v",
+      "head": 1,
+      "count": 1,
+      "fits_rule": true,
+      "undecided": false
+     },
+     {
+      "layer": 63,
+      "prompt": "h03-code-js",
+      "tensor": "k",
+      "head": 3,
+      "count": 1,
+      "fits_rule": true,
+      "undecided": false
+     }
+    ],
+    "implied_rule_clamp_count_on_pr206_prompts": null
+   }
+  }
+ }
+}
