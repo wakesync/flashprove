@@ -1,0 +1,15 @@
+{
+ "start_utc": "2026-11-29T02:36:02Z",
+ "args": [
+  "case",
+  "N3a-input-changed-after-the-proof",
+  "1"
+ ],
+ "exit": 0,
+ "wall_s": 5.121,
+ "stdout": [
+  "{\"mode\":\"negative\",\"case\":\"N3a-input-changed-after-the-proof\",\"prover_seed\":1,\"accepted\":false,\"admitted\":true,\"admit_why\":\"admitted\",\"trace_accepted\":false,\"trace_why\":\"a nonce does not give the proof of work that its round asks for\",\"lin_accepted\":false,\"lin_why\":\"not run: the trace chain was refused\",\"outputs_match_reference\":null,\"rows_covered\":514,\"output_cells\":1028,\"product_columns_used\":20178,\"log_length\":15,\"relations\":39328,\"table_matrix\":[595,8192],\"input_length\":5120,\"lin_own_test_claims\":6,\"trace_proof_bytes\":420856,\"lin_proof_bytes\":225208,\"commit_s\":3.724,\"prove_s\":1.216,\"verify_s\":0.076,\"peak_rss_kb\":488420}"
+ ],
+ "max_rss_kb_time": 488420,
+ "stderr_tail": []
+}

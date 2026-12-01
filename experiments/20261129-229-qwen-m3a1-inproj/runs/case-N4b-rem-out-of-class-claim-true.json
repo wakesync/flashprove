@@ -1,0 +1,15 @@
+{
+ "start_utc": "2026-11-29T02:36:16Z",
+ "args": [
+  "case",
+  "N4b-rem-out-of-class-claim-true",
+  "1"
+ ],
+ "exit": 0,
+ "wall_s": 4.878,
+ "stdout": [
+  "{\"mode\":\"negative\",\"case\":\"N4b-rem-out-of-class-claim-true\",\"prover_seed\":1,\"accepted\":false,\"admitted\":true,\"admit_why\":\"admitted\",\"trace_accepted\":false,\"trace_why\":\"BASE: the masked message in the proof does not satisfy the linear claim\",\"lin_accepted\":false,\"lin_why\":\"not run: the trace chain was refused\",\"outputs_match_reference\":null,\"rows_covered\":514,\"output_cells\":1028,\"product_columns_used\":20178,\"log_length\":15,\"relations\":39328,\"table_matrix\":[595,8192],\"input_length\":5120,\"lin_own_test_claims\":6,\"trace_proof_bytes\":420600,\"lin_proof_bytes\":223960,\"commit_s\":3.644,\"prove_s\":1.025,\"verify_s\":0.093,\"peak_rss_kb\":488424}"
+ ],
+ "max_rss_kb_time": 488424,
+ "stderr_tail": []
+}
