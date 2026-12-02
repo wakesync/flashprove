@@ -1,0 +1,482 @@
+{
+ "t_start": "2026-11-29T03:01:09Z",
+ "note": "post hoc, descriptive; PR #206's five reported clamp locations were seen before registration",
+ "seen_overshoots": [
+  {
+   "arm": "C1665",
+   "layer": 11,
+   "tensor": "q",
+   "prompt": "h03-code-js",
+   "heldout_rne": 1685,
+   "insample_rne": 1665,
+   "ratio": 1.012012012012012,
+   "ratio_exact": [
+    1685,
+    1665
+   ]
+  },
+  {
+   "arm": "C2047",
+   "layer": 23,
+   "tensor": "v",
+   "prompt": "h07-code-sql",
+   "heldout_rne": 2317,
+   "insample_rne": 1772,
+   "ratio": 1.3075620767494356,
+   "ratio_exact": [
+    2317,
+    1772
+   ]
+  },
+  {
+   "arm": "C1665",
+   "layer": 59,
+   "tensor": "v",
+   "prompt": "h02-prose-paragraph",
+   "heldout_rne": 1696,
+   "insample_rne": 1512,
+   "ratio": 1.1216931216931216,
+   "ratio_exact": [
+    1696,
+    1512
+   ]
+  },
+  {
+   "arm": "C1665",
+   "layer": 59,
+   "tensor": "v",
+   "prompt": "h07-code-sql",
+   "heldout_rne": 1679,
+   "insample_rne": 1512,
+   "ratio": 1.1104497354497354,
+   "ratio_exact": [
+    1679,
+    1512
+   ]
+  },
+  {
+   "arm": "C1665",
+   "layer": 63,
+   "tensor": "k",
+   "prompt": "h03-code-js",
+   "heldout_rne": 1667,
+   "insample_rne": 1608,
+   "ratio": 1.0366915422885572,
+   "ratio_exact": [
+    1667,
+    1608
+   ]
+  }
+ ],
+ "worst_seen_overshoot": {
+  "q": 1.012012012012012,
+  "k": 1.0366915422885572,
+  "v": 1.3075620767494356
+ },
+ "margin": {
+  "q": 1.125,
+  "k": 1.125,
+  "v": 1.25
+ },
+ "margin_covers_worst_seen": {
+  "q": true,
+  "k": true,
+  "v": false
+ },
+ "layouts": {
+  "narrow-1665": {
+   "per_layer": {
+    "3": {
+     "headroom": {
+      "q": 1.2169771170343457,
+      "k": 2.1210791383922145,
+      "v": 2.2673309156654597
+     },
+     "v_bits_gained_vs_C2047": 0,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 1
+    },
+    "7": {
+     "headroom": {
+      "q": 1.2275873637403034,
+      "k": 1.8254706800561482,
+      "v": 1.8910676282125825
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 1
+    },
+    "11": {
+     "headroom": {
+      "q": 2.0004810532081945,
+      "k": 1.7879787320207459,
+      "v": 1.692650572338795
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 1,
+     "k_bits_lost_vs_C2047": 1
+    },
+    "15": {
+     "headroom": {
+      "q": 1.2279924382924188,
+      "k": 1.452093879545849,
+      "v": 2.368984561082654
+     },
+     "v_bits_gained_vs_C2047": 0,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "19": {
+     "headroom": {
+      "q": 1.4152943218589449,
+      "k": 1.4344395481019123,
+      "v": 1.6034536464878557
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "23": {
+     "headroom": {
+      "q": 1.9422780817589356,
+      "k": 1.2845245317744132,
+      "v": 2.310628860876736
+     },
+     "v_bits_gained_vs_C2047": 0,
+     "q_bits_lost_vs_C2047": 1,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "27": {
+     "headroom": {
+      "q": 1.1843393738249905,
+      "k": 1.201041635835013,
+      "v": 2.3099578026240684
+     },
+     "v_bits_gained_vs_C2047": 0,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "31": {
+     "headroom": {
+      "q": 2.2248756746011136,
+      "k": 1.1292720729580965,
+      "v": 1.4951003120709367
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 1,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "35": {
+     "headroom": {
+      "q": 2.2053558289010304,
+      "k": 1.3157398630512664,
+      "v": 1.6705741829427356
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 1,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "39": {
+     "headroom": {
+      "q": 2.044336343004841,
+      "k": 1.2481667043447222,
+      "v": 1.9888990221523708
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 1,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "43": {
+     "headroom": {
+      "q": 1.886390028540137,
+      "k": 1.29623104540693,
+      "v": 2.319950721032939
+     },
+     "v_bits_gained_vs_C2047": 0,
+     "q_bits_lost_vs_C2047": 1,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "47": {
+     "headroom": {
+      "q": 1.9307820062140393,
+      "k": 1.423483199406649,
+      "v": 1.2630807532246056
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 1,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "51": {
+     "headroom": {
+      "q": 1.9411299709619116,
+      "k": 1.5293200613647053,
+      "v": 1.2994932557921346
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 1,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "55": {
+     "headroom": {
+      "q": 1.7961476453969316,
+      "k": 1.7181338438906109,
+      "v": 1.8336001141384415
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 1,
+     "k_bits_lost_vs_C2047": 1
+    },
+    "59": {
+     "headroom": {
+      "q": 1.7101066525101742,
+      "k": 1.7788815289642157,
+      "v": 1.3539812168047247
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 1,
+     "k_bits_lost_vs_C2047": 1
+    },
+    "63": {
+     "headroom": {
+      "q": 1.8292335603285736,
+      "k": 2.070633565636181,
+      "v": 1.9188046913717278
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 1,
+     "k_bits_lost_vs_C2047": 1
+    }
+   },
+   "layers_with_headroom_below_worst_seen": {
+    "q": [],
+    "k": [],
+    "v": [
+     47,
+     51
+    ]
+   },
+   "v_bits_gained_layers": [
+    7,
+    11,
+    19,
+    31,
+    35,
+    39,
+    47,
+    51,
+    55,
+    59,
+    63
+   ],
+   "v_bits_not_gained_layers": [
+    3,
+    15,
+    23,
+    27,
+    43
+   ],
+   "min_headroom": {
+    "q": 1.1843393738249905,
+    "k": 1.1292720729580965,
+    "v": 1.2630807532246056
+   }
+  },
+  "wide33": {
+   "per_layer": {
+    "3": {
+     "headroom": {
+      "q": 1.4961874826242076,
+      "k": 1.303858557444103,
+      "v": 2.2673309156654597
+     },
+     "v_bits_gained_vs_C2047": 0,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "7": {
+     "headroom": {
+      "q": 1.5092320321780188,
+      "k": 2.2442873766215827,
+      "v": 1.8910676282125825
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 1
+    },
+    "11": {
+     "headroom": {
+      "q": 1.2297251399150673,
+      "k": 2.1981936723402202,
+      "v": 1.692650572338795
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 1
+    },
+    "15": {
+     "headroom": {
+      "q": 1.5097300427535023,
+      "k": 1.7852469498080197,
+      "v": 2.368984561082654
+     },
+     "v_bits_gained_vs_C2047": 0,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "19": {
+     "headroom": {
+      "q": 1.7400044905977536,
+      "k": 1.7635421951739427,
+      "v": 1.6034536464878557
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "23": {
+     "headroom": {
+      "q": 1.1939469169250874,
+      "k": 1.5792322621875217,
+      "v": 2.310628860876736
+     },
+     "v_bits_gained_vs_C2047": 0,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "27": {
+     "headroom": {
+      "q": 1.456061680612466,
+      "k": 1.4765959330656286,
+      "v": 2.3099578026240684
+     },
+     "v_bits_gained_vs_C2047": 0,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "31": {
+     "headroom": {
+      "q": 1.367663815588132,
+      "k": 1.3883603203274617,
+      "v": 1.4951003120709367
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "35": {
+     "headroom": {
+      "q": 1.3556646792073301,
+      "k": 1.6176093091086743,
+      "v": 1.6705741829427356
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "39": {
+     "headroom": {
+      "q": 1.256683631871144,
+      "k": 1.5345328791553432,
+      "v": 1.9888990221523708
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "43": {
+     "headroom": {
+      "q": 1.159591708234733,
+      "k": 1.5936245945633547,
+      "v": 2.319950721032939
+     },
+     "v_bits_gained_vs_C2047": 0,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "47": {
+     "headroom": {
+      "q": 1.1868801101261677,
+      "k": 1.7500721376488952,
+      "v": 1.2630807532246056
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "51": {
+     "headroom": {
+      "q": 1.193241156324034,
+      "k": 1.8801910904585897,
+      "v": 1.2994932557921346
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 0,
+     "k_bits_lost_vs_C2047": 0
+    },
+    "55": {
+     "headroom": {
+      "q": 2.208236774851363,
+      "k": 2.112324311377826,
+      "v": 1.8336001141384415
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 1,
+     "k_bits_lost_vs_C2047": 1
+    },
+    "59": {
+     "headroom": {
+      "q": 2.102455446059055,
+      "k": 2.187009303177027,
+      "v": 1.3539812168047247
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 1,
+     "k_bits_lost_vs_C2047": 1
+    },
+    "63": {
+     "headroom": {
+      "q": 2.248913572367922,
+      "k": 1.2728489215787573,
+      "v": 1.9188046913717278
+     },
+     "v_bits_gained_vs_C2047": 1,
+     "q_bits_lost_vs_C2047": 1,
+     "k_bits_lost_vs_C2047": 0
+    }
+   },
+   "layers_with_headroom_below_worst_seen": {
+    "q": [],
+    "k": [],
+    "v": [
+     47,
+     51
+    ]
+   },
+   "v_bits_gained_layers": [
+    7,
+    11,
+    19,
+    31,
+    35,
+    39,
+    47,
+    51,
+    55,
+    59,
+    63
+   ],
+   "v_bits_not_gained_layers": [
+    3,
+    15,
+    23,
+    27,
+    43
+   ],
+   "min_headroom": {
+    "q": 1.159591708234733,
+    "k": 1.2728489215787573,
+    "v": 1.2630807532246056
+   }
+  }
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "utc_start": "2026-12-02T03:56:52+00:00",
+ "stage": "fixtures",
+ "status": "PASS",
+ "table_sha256": "d1ca68367cb9b7a8c7e71054aca7f6bad9fdba7dea5a274ab152b377c228ce74",
+ "fixtures": {
+  "exact_tie": "lowest eight",
+  "weak_margin": "ID 8 replaces 7, weights unchanged",
+  "valid_endpoints": [
+   -262144,
+   262143
+  ],
+  "rejections": [
+   {
+    "key": -262145,
+    "all_keys": false,
+    "site": "router key domain",
+    "token": 0,
+    "expert": 0,
+    "events": 1,
+    "denominator": 128
+   },
+   {
+    "key": 262144,
+    "all_keys": false,
+    "site": "router key domain",
+    "token": 0,
+    "expert": 0,
+    "events": 1,
+    "denominator": 128
+   },
+   {
+    "key": -262144,
+    "all_keys": true,
+    "site": "zero mass",
+    "token": 0,
+    "events": 1,
+    "denominator": 1
+   }
+  ]
+ },
+ "utc_end": "2026-12-02T03:57:05+00:00"
+}

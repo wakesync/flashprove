@@ -378,6 +378,27 @@ rows:
       - {file: research/operators/qwen_m3a1/qm3a1.cpp, symbol: 'static std::vector<WideRelation> relations('}
       - {file: research/operators/qwen_m3a1/qm3a1.cpp, symbol: 'static bool lin_check('}
     note: "does not bound the 3,287,040 matrix weights (rows 1 to 594 of the table); research harness, no security level"
+  - id: OP-R21
+    category: operator
+    scope: research
+    element: "Qwen M3a-1 weight side on layer 17, stock vs abliterated (research/operators/qwen_m3a1l17, issue #238): OP-R20's statement on a layer the abliteration changes, and a proof made over one checkpoint's table checked under the other's key"
+    relation: "experiments/20261129-238-qwen-m3a1-layer17; cross and regrind in ql17.cpp test inherited enforcement, not new constraints. The class relations and tie are OP-R20's. In qm3a1.cpp, trace_bind binds the table name into the trace transcript (line 91); lin_check calls the existing LIN verifier (line 241), whose table-opening check compares the opened columns to the verifier's root (blocks/iop/foldeq.h:778)"
+    enforcement: proof_constraint
+    sites:
+      - {file: research/operators/qwen_m3a1l17/ql17.cpp, symbol: 'static void regrind(const World &W'}
+      - {file: research/operators/qwen_m3a1/qm3a1.cpp, symbol: 'static bool lin_check('}
+    note: "the abliteration edit is in out_proj (table rows 515 to 594), which only the table root and LIN's proximity test constrain; no relation on those values, no range on any matrix weight; research harness, no security level"
+  - id: OP-R22
+    category: operator
+    scope: research
+    element: "Qwen M3a-1 in_proj (research/operators/qwen_m3a1c, issue #229 sub-step c): for one token and a public normed input a, the 514 in_proj outputs of one head as committed cells x_r, rem_r in exact classes, with sum_j a_j M[r][j] + 2^(s_r - 1) = 2^(s_r) x_r + rem_r in the field against the committed weight table"
+    relation: "experiments/20261129-229-qwen-m3a1-inproj; relations() builds the class relations (exact bits, b^2 = b), tie_row() the claim on the output cells at a transcript point rho, and input_row() the caller's claim sum_j a_j W[j] = v on LIN's message W = g^T M, checked in lin_check(); admit() is the verifier's class check on a"
+    enforcement: proof_constraint
+    sites:
+      - {file: research/operators/qwen_m3a1c/qm3a1c.cpp, symbol: 'static std::vector<WideRelation> relations('}
+      - {file: research/operators/qwen_m3a1c/qm3a1c.cpp, symbol: 'static Row input_row('}
+      - {file: research/operators/qwen_m3a1c/qm3a1c.cpp, symbol: 'static bool lin_check('}
+    note: "an equation in the field only: it does not bound the matrix weights (no Qwen layout of the WF range proof), so integer rounding is not guaranteed without a no-wrap bound; small weights suffice but are not necessary. C1 and C2 accepted out-of-class tables; N4a failed at trace BASE before LIN. Only nonzero input coefficients contribute to this token's products, not a restriction on LIN's table test or evaluations; no head computation after in_proj; one token; LIN on hand-made unpriced plans, research harness, no security level"
   - id: OP-R23
     category: operator
     scope: research
@@ -1022,6 +1043,10 @@ excluded:
     reason: "Qwen DeltaNet M1, superseded by the M1b lookup prototype (OP-R4); its M1 verdict is FAIL as registered; not inventoried"
   - path: research/operators/qwen_m3
     reason: "counting and cost model, no proof and no relation that enforces anything"
+  - path: research/operators/qwen_packed_ref
+    reason: "CPU layout with preassigned limb counts and fixture checks (issue #240); M2 replay passes, packed y differs at 69/512 coordinates; no proof, no relation, no verifier: it constrains no prover and enforces nothing"
+  - path: research/operators/inkling_contract
+    reason: "CPU reference fixtures for the Inkling 2 Mini text contract (#253): 88 cross-reader, 34 single-reader (25 self-consistency and 9 literal), 9 shared-tokenizer sites. One author, shared contract.py and fixtures.py; imported #230 Experts.get, rn32_gain and inkcore helpers, retyped arm/router glue. Six controls, 30 checks, 18 stale-cache (history half true by construction). No proof, relation or verifier; it constrains no prover."
   - path: research/operators/qwen_deltanet_m2_build
     reason: "reached main after this inventory's base (PR #73, main 0bdf8326); its two-lookup relations are not inventoried here (follow-up)"
   - path: research/operators/qwen_handoff

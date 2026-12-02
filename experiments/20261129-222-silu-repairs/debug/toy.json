@@ -1,0 +1,5064 @@
+{
+ "experiment": "20261129-222-silu-repairs",
+ "class_": "|gw| < 1024",
+ "target": {
+  "toy": true,
+  "note": "synthetic integer target, not SiLU"
+ },
+ "pinned_v1_rows_differing_from_exact": null,
+ "honest_gw_files": [],
+ "largest_honest_gw": 500,
+ "candidates": [
+  {
+   "candidate": {
+    "name": "toy-v1",
+    "H": 32,
+    "w": 4,
+    "rows": 16,
+    "index": "floor",
+    "offset": 0,
+    "outside": "clip",
+    "C": null,
+    "Khi": 0,
+    "Klo": 0,
+    "item": "",
+    "table_range": [
+     -32,
+     31
+    ]
+   },
+   "image_bound_exact": 26,
+   "table_max_abs": 26,
+   "S_edge_used_in_ledger": 26,
+   "ledger_at_exact_image_descriptive": {
+    "S": 26,
+    "mlp_use": {
+     "all_below_2_63": true,
+     "worst_relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+     "worst_log2": 55.023754,
+     "failing": [],
+     "controls_wrap": false
+    },
+    "shared_use": {
+     "all_below_2_63": true,
+     "worst_relation": "q: 362 Rc x - 2^36 q - r",
+     "worst_log2": 59.001618,
+     "failing": [],
+     "controls_wrap": true
+    },
+    "shared_rows": [
+     {
+      "relation": "SiLU key: c - step (idx - off) - r",
+      "log2": 23.000017,
+      "below_2_63": true
+     },
+     {
+      "relation": "q/k norm S5: sum x^2 + eps - sigma^2 - e1",
+      "log2": 48.0,
+      "below_2_63": true
+     },
+     {
+      "relation": "q/k norm S6: sigma^2 + 2 sigma - sum x^2 - eps - e2",
+      "log2": 48.0,
+      "below_2_63": true
+     },
+     {
+      "relation": "k: x Rc - 2^24 k - r",
+      "log2": 47.0182,
+      "below_2_63": true
+     },
+     {
+      "relation": "q: 362 Rc x - 2^36 q - r",
+      "log2": 59.001618,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence: 2^24 (v - M) + r - g5",
+      "log2": 54.011227,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence g6 = (v - M) beta",
+      "log2": 35.000004,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence: 2^12 delta + r - g6, delta = 2^18 hi + lo",
+      "log2": 53.000011,
+      "below_2_63": true
+     },
+     {
+      "relation": "gated norm: s w - 2^12 t - r",
+      "log2": 35.009129,
+      "below_2_63": true
+     }
+    ]
+   },
+   "tails_affine": {
+    "high": true,
+    "low": true
+   },
+   "windows": {
+    "[-32, 32)": {
+     "a": -32,
+     "b": 31,
+     "max_abs_err": 11,
+     "at_gw": 5,
+     "err_there": -11,
+     "decided_by": "enumeration"
+    },
+    "[32, 128)": {
+     "a": 32,
+     "b": 127,
+     "max_abs_err": 105,
+     "at_gw": 126,
+     "err_there": -105,
+     "decided_by": "enumeration"
+    },
+    "[128, 1024)": {
+     "a": 128,
+     "b": 1023,
+     "max_abs_err": 997,
+     "at_gw": 1023,
+     "err_there": -997,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "[-128, -32)": {
+     "a": -128,
+     "b": -33,
+     "max_abs_err": 6,
+     "at_gw": -39,
+     "err_there": -6,
+     "decided_by": "enumeration"
+    },
+    "(-1024, -128)": {
+     "a": -1023,
+     "b": -129,
+     "max_abs_err": 6,
+     "at_gw": -130,
+     "err_there": -6,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "[32, 1024)": {
+     "a": 32,
+     "b": 1023,
+     "max_abs_err": 997,
+     "at_gw": 1023,
+     "err_there": -997,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "whole class": {
+     "a": -1023,
+     "b": 1023,
+     "max_abs_err": 997,
+     "at_gw": 1023,
+     "err_there": -997,
+     "decided_by": "enumeration + tail ends (proof) + tail ends (proof)"
+    }
+   },
+   "own_ranges": {
+    "table_range": {
+     "a": -32,
+     "b": 31,
+     "max_abs_err": 11,
+     "at_gw": 5,
+     "err_there": -11,
+     "decided_by": "enumeration"
+    },
+    "above": {
+     "a": 32,
+     "b": 1023,
+     "max_abs_err": 997,
+     "at_gw": 1023,
+     "err_there": -997,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "below": {
+     "a": -1023,
+     "b": -33,
+     "max_abs_err": 6,
+     "at_gw": -39,
+     "err_there": -6,
+     "decided_by": "enumeration + tail ends (proof)"
+    }
+   },
+   "signed_extremes_in_domain": {
+    "max": 10,
+    "min": -11
+   },
+   "means": {
+    "in_domain": {
+     "a": -32,
+     "b": 31,
+     "sum": -39,
+     "count": 64,
+     "mean_exact": "-39/64",
+     "mean_display": "-0.6093"
+    },
+    "non_negative": {
+     "a": 0,
+     "b": 31,
+     "sum": -41,
+     "count": 32,
+     "mean_exact": "-41/32",
+     "mean_display": "-1.2812"
+    }
+   },
+   "at_largest_honest_gw": [
+    {
+     "gw": 500,
+     "s": 26,
+     "T": 500,
+     "err": -474
+    },
+    {
+     "gw": -500,
+     "s": -6,
+     "T": 0,
+     "err": -6
+    }
+   ],
+   "ledger": {
+    "mlp_use": {
+     "rows": [
+      {
+       "relation": "SiLU key: c - step (idx - off) - r",
+       "bound": 8388706,
+       "log2": 23.000017,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "M3a-MLP: s u - 2^12 h - r (r2)",
+       "bound": 34577842149,
+       "log2": 35.009129,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+       "bound": 36626931273170943,
+       "log2": 55.023754,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "CONTROL, r1 M3a-MLP down: sum_j (s u)_j Wd_jk (product unrounded)",
+       "bound": 51580287628345343,
+       "log2": 55.517669,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": true,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R1: gw + off - c - p + n",
+       "bound": 41943132,
+       "log2": 25.321931,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "R2 (clip, excess): (cmax - c) p + (c - cmin) n",
+       "bound": 4244635395,
+       "log2": 31.982993,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      },
+      {
+       "relation": "R5 (clip): s - y",
+       "bound": 52,
+       "log2": 5.70044,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      }
+     ],
+     "verdict": {
+      "all_below_2_63": true,
+      "worst_relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+      "worst_log2": 55.023754,
+      "failing": [],
+      "controls_wrap": false
+     }
+    },
+    "shared_use": {
+     "rows": [
+      {
+       "relation": "SiLU key: c - step (idx - off) - r",
+       "bound": 8388706,
+       "log2": 23.000017,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "q/k norm S5: sum x^2 + eps - sigma^2 - e1",
+       "bound": 281474960019985,
+       "log2": 48.0,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "q/k norm S6: sigma^2 + 2 sigma - sum x^2 - eps - e2",
+       "bound": 281474993574415,
+       "log2": 48.0,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "k: x Rc - 2^24 k - r",
+       "bound": 142524194750437,
+       "log2": 47.0182,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "q: 362 Rc x - 2^36 q - r",
+       "bound": 577107540018453307,
+       "log2": 59.001618,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "recurrence: 2^24 (v - M) + r - g5",
+       "bound": 18155134286561279,
+       "log2": 54.011227,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "recurrence g6 = (v - M) beta",
+       "bound": 34359840768,
+       "log2": 35.000004,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 1
+      },
+      {
+       "relation": "recurrence: 2^12 delta + r - g6, delta = 2^18 hi + lo",
+       "bound": 9007266900578303,
+       "log2": 53.000011,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "gated norm: s w - 2^12 t - r",
+       "bound": 34577842149,
+       "log2": 35.009129,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R1: gw + off - c - p + n",
+       "bound": 41943132,
+       "log2": 25.321931,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "R2 (clip, excess): (cmax - c) p + (c - cmin) n",
+       "bound": 4244635395,
+       "log2": 31.982993,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      },
+      {
+       "relation": "R5 (clip): s - y",
+       "bound": 52,
+       "log2": 5.70044,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      }
+     ],
+     "verdict": {
+      "all_below_2_63": true,
+      "worst_relation": "q: 362 Rc x - 2^36 q - r",
+      "worst_log2": 59.001618,
+      "failing": [],
+      "controls_wrap": true
+     }
+    },
+    "h": {
+     "bits_needed_for_every_floor_s_u": 16,
+     "largest_B_with_down_below_2_63": 36,
+     "rows_h_exact_23_and_needed": [
+      {
+       "relation": "s u - 2^12 h - r (h exact [-2^23, 2^23))",
+       "bound": 34577846245,
+       "log2": 35.009129,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "down: sum_j h_j Wd_jk - 2^s out - r (h exact [-2^23, 2^23))",
+       "bound": 36626931344474111,
+       "log2": 55.023754,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "h class: h + 2^23 - limbs (2 key12)",
+       "bound": 33554431,
+       "log2": 25.0,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "s u - 2^12 h - r (h exact [-2^16, 2^16))",
+       "bound": 486543333,
+       "log2": 28.857993,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "down: sum_j h_j Wd_jk - 2^s out - r (h exact [-2^16, 2^16))",
+       "bound": 36033469943382015,
+       "log2": 55.000187,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "h class: h + 2^16 - limbs (2 key12)",
+       "bound": 16908287,
+       "log2": 24.011227,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 4
+      }
+     ],
+     "note": "h as a range cell proves |h| < 2^23 only; honest h must then be below the range check's honest bound. An exact class of B bits has no such gap."
+    }
+   },
+   "lowering": "clip",
+   "threshold": {
+    "item1_high_side_max_le_32": false,
+    "high_side_max": 997,
+    "item2_mlp_rows_below_2_63": true,
+    "item2_copied_and_lowering_rows": true,
+    "item2_h_class_rows": true,
+    "item3_selector_bound": "no selector (clip)"
+   }
+  },
+  {
+   "candidate": {
+    "name": "toy-a",
+    "H": 32,
+    "w": 4,
+    "rows": 16,
+    "index": "mid",
+    "offset": 2,
+    "outside": "clip",
+    "C": null,
+    "Khi": 0,
+    "Klo": 0,
+    "item": "",
+    "table_range": [
+     -34,
+     29
+    ]
+   },
+   "image_bound_exact": 26,
+   "table_max_abs": 26,
+   "S_edge_used_in_ledger": 26,
+   "ledger_at_exact_image_descriptive": {
+    "S": 26,
+    "mlp_use": {
+     "all_below_2_63": true,
+     "worst_relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+     "worst_log2": 55.023754,
+     "failing": [],
+     "controls_wrap": false
+    },
+    "shared_use": {
+     "all_below_2_63": true,
+     "worst_relation": "q: 362 Rc x - 2^36 q - r",
+     "worst_log2": 59.001618,
+     "failing": [],
+     "controls_wrap": true
+    },
+    "shared_rows": [
+     {
+      "relation": "SiLU key: c - step (idx - off) - r",
+      "log2": 23.000017,
+      "below_2_63": true
+     },
+     {
+      "relation": "q/k norm S5: sum x^2 + eps - sigma^2 - e1",
+      "log2": 48.0,
+      "below_2_63": true
+     },
+     {
+      "relation": "q/k norm S6: sigma^2 + 2 sigma - sum x^2 - eps - e2",
+      "log2": 48.0,
+      "below_2_63": true
+     },
+     {
+      "relation": "k: x Rc - 2^24 k - r",
+      "log2": 47.0182,
+      "below_2_63": true
+     },
+     {
+      "relation": "q: 362 Rc x - 2^36 q - r",
+      "log2": 59.001618,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence: 2^24 (v - M) + r - g5",
+      "log2": 54.011227,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence g6 = (v - M) beta",
+      "log2": 35.000004,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence: 2^12 delta + r - g6, delta = 2^18 hi + lo",
+      "log2": 53.000011,
+      "below_2_63": true
+     },
+     {
+      "relation": "gated norm: s w - 2^12 t - r",
+      "log2": 35.009129,
+      "below_2_63": true
+     }
+    ]
+   },
+   "tails_affine": {
+    "high": true,
+    "low": true
+   },
+   "windows": {
+    "[-32, 32)": {
+     "a": -32,
+     "b": 31,
+     "max_abs_err": 14,
+     "at_gw": -1,
+     "err_there": 14,
+     "decided_by": "enumeration"
+    },
+    "[32, 128)": {
+     "a": 32,
+     "b": 127,
+     "max_abs_err": 105,
+     "at_gw": 126,
+     "err_there": -105,
+     "decided_by": "enumeration"
+    },
+    "[128, 1024)": {
+     "a": 128,
+     "b": 1023,
+     "max_abs_err": 997,
+     "at_gw": 1023,
+     "err_there": -997,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "[-128, -32)": {
+     "a": -128,
+     "b": -33,
+     "max_abs_err": 6,
+     "at_gw": -39,
+     "err_there": -6,
+     "decided_by": "enumeration"
+    },
+    "(-1024, -128)": {
+     "a": -1023,
+     "b": -129,
+     "max_abs_err": 6,
+     "at_gw": -130,
+     "err_there": -6,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "[32, 1024)": {
+     "a": 32,
+     "b": 1023,
+     "max_abs_err": 997,
+     "at_gw": 1023,
+     "err_there": -997,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "whole class": {
+     "a": -1023,
+     "b": 1023,
+     "max_abs_err": 997,
+     "at_gw": 1023,
+     "err_there": -997,
+     "decided_by": "enumeration + tail ends (proof) + tail ends (proof)"
+    }
+   },
+   "own_ranges": {
+    "table_range": {
+     "a": -34,
+     "b": 29,
+     "max_abs_err": 14,
+     "at_gw": -1,
+     "err_there": 14,
+     "decided_by": "enumeration"
+    },
+    "above": {
+     "a": 30,
+     "b": 1023,
+     "max_abs_err": 997,
+     "at_gw": 1023,
+     "err_there": -997,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "below": {
+     "a": -1023,
+     "b": -35,
+     "max_abs_err": 6,
+     "at_gw": -39,
+     "err_there": -6,
+     "decided_by": "enumeration + tail ends (proof)"
+    }
+   },
+   "signed_extremes_in_domain": {
+    "max": 14,
+    "min": -11
+   },
+   "means": {
+    "in_domain": {
+     "a": -32,
+     "b": 31,
+     "sum": 25,
+     "count": 64,
+     "mean_exact": "25/64",
+     "mean_display": "0.3906"
+    },
+    "non_negative": {
+     "a": 0,
+     "b": 31,
+     "sum": 1,
+     "count": 32,
+     "mean_exact": "1/32",
+     "mean_display": "0.0312"
+    }
+   },
+   "at_largest_honest_gw": [
+    {
+     "gw": 500,
+     "s": 26,
+     "T": 500,
+     "err": -474
+    },
+    {
+     "gw": -500,
+     "s": -6,
+     "T": 0,
+     "err": -6
+    }
+   ],
+   "ledger": {
+    "mlp_use": {
+     "rows": [
+      {
+       "relation": "SiLU key: c - step (idx - off) - r",
+       "bound": 8388706,
+       "log2": 23.000017,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "M3a-MLP: s u - 2^12 h - r (r2)",
+       "bound": 34577842149,
+       "log2": 35.009129,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+       "bound": 36626931273170943,
+       "log2": 55.023754,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "CONTROL, r1 M3a-MLP down: sum_j (s u)_j Wd_jk (product unrounded)",
+       "bound": 51580287628345343,
+       "log2": 55.517669,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": true,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R1: gw + off - c - p + n",
+       "bound": 41943134,
+       "log2": 25.321931,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "R2 (clip, excess): (cmax - c) p + (c - cmin) n",
+       "bound": 4244635395,
+       "log2": 31.982993,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      },
+      {
+       "relation": "R5 (clip): s - y",
+       "bound": 52,
+       "log2": 5.70044,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      }
+     ],
+     "verdict": {
+      "all_below_2_63": true,
+      "worst_relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+      "worst_log2": 55.023754,
+      "failing": [],
+      "controls_wrap": false
+     }
+    },
+    "shared_use": {
+     "rows": [
+      {
+       "relation": "SiLU key: c - step (idx - off) - r",
+       "bound": 8388706,
+       "log2": 23.000017,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "q/k norm S5: sum x^2 + eps - sigma^2 - e1",
+       "bound": 281474960019985,
+       "log2": 48.0,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "q/k norm S6: sigma^2 + 2 sigma - sum x^2 - eps - e2",
+       "bound": 281474993574415,
+       "log2": 48.0,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "k: x Rc - 2^24 k - r",
+       "bound": 142524194750437,
+       "log2": 47.0182,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "q: 362 Rc x - 2^36 q - r",
+       "bound": 577107540018453307,
+       "log2": 59.001618,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "recurrence: 2^24 (v - M) + r - g5",
+       "bound": 18155134286561279,
+       "log2": 54.011227,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "recurrence g6 = (v - M) beta",
+       "bound": 34359840768,
+       "log2": 35.000004,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 1
+      },
+      {
+       "relation": "recurrence: 2^12 delta + r - g6, delta = 2^18 hi + lo",
+       "bound": 9007266900578303,
+       "log2": 53.000011,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "gated norm: s w - 2^12 t - r",
+       "bound": 34577842149,
+       "log2": 35.009129,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R1: gw + off - c - p + n",
+       "bound": 41943134,
+       "log2": 25.321931,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "R2 (clip, excess): (cmax - c) p + (c - cmin) n",
+       "bound": 4244635395,
+       "log2": 31.982993,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      },
+      {
+       "relation": "R5 (clip): s - y",
+       "bound": 52,
+       "log2": 5.70044,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      }
+     ],
+     "verdict": {
+      "all_below_2_63": true,
+      "worst_relation": "q: 362 Rc x - 2^36 q - r",
+      "worst_log2": 59.001618,
+      "failing": [],
+      "controls_wrap": true
+     }
+    },
+    "h": {
+     "bits_needed_for_every_floor_s_u": 16,
+     "largest_B_with_down_below_2_63": 36,
+     "rows_h_exact_23_and_needed": [
+      {
+       "relation": "s u - 2^12 h - r (h exact [-2^23, 2^23))",
+       "bound": 34577846245,
+       "log2": 35.009129,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "down: sum_j h_j Wd_jk - 2^s out - r (h exact [-2^23, 2^23))",
+       "bound": 36626931344474111,
+       "log2": 55.023754,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "h class: h + 2^23 - limbs (2 key12)",
+       "bound": 33554431,
+       "log2": 25.0,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "s u - 2^12 h - r (h exact [-2^16, 2^16))",
+       "bound": 486543333,
+       "log2": 28.857993,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "down: sum_j h_j Wd_jk - 2^s out - r (h exact [-2^16, 2^16))",
+       "bound": 36033469943382015,
+       "log2": 55.000187,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "h class: h + 2^16 - limbs (2 key12)",
+       "bound": 16908287,
+       "log2": 24.011227,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 4
+      }
+     ],
+     "note": "h as a range cell proves |h| < 2^23 only; honest h must then be below the range check's honest bound. An exact class of B bits has no such gap."
+    }
+   },
+   "lowering": "clip",
+   "threshold": {
+    "item1_high_side_max_le_32": false,
+    "high_side_max": 997,
+    "item2_mlp_rows_below_2_63": true,
+    "item2_copied_and_lowering_rows": true,
+    "item2_h_class_rows": true,
+    "item3_selector_bound": "no selector (clip)"
+   }
+  },
+  {
+   "candidate": {
+    "name": "toy-c",
+    "H": 64,
+    "w": 4,
+    "rows": 32,
+    "index": "mid",
+    "offset": 2,
+    "outside": "clip",
+    "C": null,
+    "Khi": 0,
+    "Klo": 0,
+    "item": "",
+    "table_range": [
+     -66,
+     61
+    ]
+   },
+   "image_bound_exact": 65,
+   "table_max_abs": 65,
+   "S_edge_used_in_ledger": 65,
+   "ledger_at_exact_image_descriptive": {
+    "S": 65,
+    "mlp_use": {
+     "all_below_2_63": true,
+     "worst_relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+     "worst_log2": 55.023754,
+     "failing": [],
+     "controls_wrap": false
+    },
+    "shared_use": {
+     "all_below_2_63": true,
+     "worst_relation": "q: 362 Rc x - 2^36 q - r",
+     "worst_log2": 59.004041,
+     "failing": [],
+     "controls_wrap": true
+    },
+    "shared_rows": [
+     {
+      "relation": "SiLU key: c - step (idx - off) - r",
+      "log2": 23.000033,
+      "below_2_63": true
+     },
+     {
+      "relation": "q/k norm S5: sum x^2 + eps - sigma^2 - e1",
+      "log2": 48.0,
+      "below_2_63": true
+     },
+     {
+      "relation": "q/k norm S6: sigma^2 + 2 sigma - sum x^2 - eps - e2",
+      "log2": 48.0,
+      "below_2_63": true
+     },
+     {
+      "relation": "k: x Rc - 2^24 k - r",
+      "log2": 47.045077,
+      "below_2_63": true
+     },
+     {
+      "relation": "q: 362 Rc x - 2^36 q - r",
+      "log2": 59.004041,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence: 2^24 (v - M) + r - g5",
+      "log2": 54.011227,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence g6 = (v - M) beta",
+      "log2": 35.000011,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence: 2^12 delta + r - g6, delta = 2^18 hi + lo",
+      "log2": 53.000011,
+      "below_2_63": true
+     },
+     {
+      "relation": "gated norm: s w - 2^12 t - r",
+      "log2": 35.022715,
+      "below_2_63": true
+     }
+    ]
+   },
+   "tails_affine": {
+    "high": true,
+    "low": true
+   },
+   "windows": {
+    "[-32, 32)": {
+     "a": -32,
+     "b": 31,
+     "max_abs_err": 14,
+     "at_gw": -1,
+     "err_there": 14,
+     "decided_by": "enumeration"
+    },
+    "[32, 128)": {
+     "a": 32,
+     "b": 127,
+     "max_abs_err": 66,
+     "at_gw": 126,
+     "err_there": -66,
+     "decided_by": "enumeration"
+    },
+    "[128, 1024)": {
+     "a": 128,
+     "b": 1023,
+     "max_abs_err": 958,
+     "at_gw": 1023,
+     "err_there": -958,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "[-128, -32)": {
+     "a": -128,
+     "b": -33,
+     "max_abs_err": 10,
+     "at_gw": -37,
+     "err_there": -10,
+     "decided_by": "enumeration"
+    },
+    "(-1024, -128)": {
+     "a": -1023,
+     "b": -129,
+     "max_abs_err": 6,
+     "at_gw": -130,
+     "err_there": -6,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "[32, 1024)": {
+     "a": 32,
+     "b": 1023,
+     "max_abs_err": 958,
+     "at_gw": 1023,
+     "err_there": -958,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "whole class": {
+     "a": -1023,
+     "b": 1023,
+     "max_abs_err": 958,
+     "at_gw": 1023,
+     "err_there": -958,
+     "decided_by": "enumeration + tail ends (proof) + tail ends (proof)"
+    }
+   },
+   "own_ranges": {
+    "table_range": {
+     "a": -66,
+     "b": 61,
+     "max_abs_err": 14,
+     "at_gw": -1,
+     "err_there": 14,
+     "decided_by": "enumeration"
+    },
+    "above": {
+     "a": 62,
+     "b": 1023,
+     "max_abs_err": 958,
+     "at_gw": 1023,
+     "err_there": -958,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "below": {
+     "a": -1023,
+     "b": -67,
+     "max_abs_err": 6,
+     "at_gw": -70,
+     "err_there": -6,
+     "decided_by": "enumeration + tail ends (proof)"
+    }
+   },
+   "signed_extremes_in_domain": {
+    "max": 14,
+    "min": -11
+   },
+   "means": {
+    "in_domain": {
+     "a": -32,
+     "b": 31,
+     "sum": 33,
+     "count": 64,
+     "mean_exact": "33/64",
+     "mean_display": "0.5156"
+    },
+    "non_negative": {
+     "a": 0,
+     "b": 31,
+     "sum": 9,
+     "count": 32,
+     "mean_exact": "9/32",
+     "mean_display": "0.2812"
+    }
+   },
+   "at_largest_honest_gw": [
+    {
+     "gw": 500,
+     "s": 65,
+     "T": 500,
+     "err": -435
+    },
+    {
+     "gw": -500,
+     "s": -6,
+     "T": 0,
+     "err": -6
+    }
+   ],
+   "ledger": {
+    "mlp_use": {
+     "rows": [
+      {
+       "relation": "SiLU key: c - step (idx - off) - r",
+       "bound": 8388802,
+       "log2": 23.000033,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "M3a-MLP: s u - 2^12 h - r (r2)",
+       "bound": 34904997822,
+       "log2": 35.022715,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+       "bound": 36626931273170943,
+       "log2": 55.023754,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "CONTROL, r1 M3a-MLP down: sum_j (s u)_j Wd_jk (product unrounded)",
+       "bound": 74907523542417407,
+       "log2": 56.05596,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": true,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R1: gw + off - c - p + n",
+       "bound": 41943230,
+       "log2": 25.321935,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "R2 (clip, excess): (cmax - c) p + (c - cmin) n",
+       "bound": 8539602435,
+       "log2": 32.991522,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      },
+      {
+       "relation": "R5 (clip): s - y",
+       "bound": 130,
+       "log2": 7.022368,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      }
+     ],
+     "verdict": {
+      "all_below_2_63": true,
+      "worst_relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+      "worst_log2": 55.023754,
+      "failing": [],
+      "controls_wrap": false
+     }
+    },
+    "shared_use": {
+     "rows": [
+      {
+       "relation": "SiLU key: c - step (idx - off) - r",
+       "bound": 8388802,
+       "log2": 23.000033,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "q/k norm S5: sum x^2 + eps - sigma^2 - e1",
+       "bound": 281474960474257,
+       "log2": 48.0,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "q/k norm S6: sigma^2 + 2 sigma - sum x^2 - eps - e2",
+       "bound": 281474994028687,
+       "log2": 48.0,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "k: x Rc - 2^24 k - r",
+       "bound": 145204254343102,
+       "log2": 47.045077,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "q: 362 Rc x - 2^36 q - r",
+       "bound": 578077721590998037,
+       "log2": 59.004041,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "recurrence: 2^24 (v - M) + r - g5",
+       "bound": 18155134940872703,
+       "log2": 54.011227,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "recurrence g6 = (v - M) beta",
+       "bound": 34360000512,
+       "log2": 35.000011,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 1
+      },
+      {
+       "relation": "recurrence: 2^12 delta + r - g6, delta = 2^18 hi + lo",
+       "bound": 9007266900738047,
+       "log2": 53.000011,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "gated norm: s w - 2^12 t - r",
+       "bound": 34904997822,
+       "log2": 35.022715,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R1: gw + off - c - p + n",
+       "bound": 41943230,
+       "log2": 25.321935,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "R2 (clip, excess): (cmax - c) p + (c - cmin) n",
+       "bound": 8539602435,
+       "log2": 32.991522,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      },
+      {
+       "relation": "R5 (clip): s - y",
+       "bound": 130,
+       "log2": 7.022368,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      }
+     ],
+     "verdict": {
+      "all_below_2_63": true,
+      "worst_relation": "q: 362 Rc x - 2^36 q - r",
+      "worst_log2": 59.004041,
+      "failing": [],
+      "controls_wrap": true
+     }
+    },
+    "h": {
+     "bits_needed_for_every_floor_s_u": 18,
+     "largest_B_with_down_below_2_63": 36,
+     "rows_h_exact_23_and_needed": [
+      {
+       "relation": "s u - 2^12 h - r (h exact [-2^23, 2^23))",
+       "bound": 34905001918,
+       "log2": 35.022715,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "down: sum_j h_j Wd_jk - 2^s out - r (h exact [-2^23, 2^23))",
+       "bound": 36626931344474111,
+       "log2": 55.023754,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "h class: h + 2^23 - limbs (2 key12)",
+       "bound": 33554431,
+       "log2": 25.0,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "s u - 2^12 h - r (h exact [-2^18, 2^18))",
+       "bound": 1619005374,
+       "log2": 30.592461,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "down: sum_j h_j Wd_jk - 2^s out - r (h exact [-2^18, 2^18))",
+       "bound": 36047488716636159,
+       "log2": 55.000748,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "h class: h + 2^18 - limbs (2 key12)",
+       "bound": 17301503,
+       "log2": 24.044394,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 4
+      }
+     ],
+     "note": "h as a range cell proves |h| < 2^23 only; honest h must then be below the range check's honest bound. An exact class of B bits has no such gap."
+    }
+   },
+   "lowering": "clip",
+   "threshold": {
+    "item1_high_side_max_le_32": false,
+    "high_side_max": 958,
+    "item2_mlp_rows_below_2_63": true,
+    "item2_copied_and_lowering_rows": true,
+    "item2_h_class_rows": true,
+    "item3_selector_bound": "no selector (clip)"
+   }
+  },
+  {
+   "candidate": {
+    "name": "toy-d0",
+    "H": 32,
+    "w": 4,
+    "rows": 16,
+    "index": "floor",
+    "offset": 0,
+    "outside": "branch",
+    "C": 0,
+    "Khi": 5,
+    "Klo": 6,
+    "item": "",
+    "table_range": [
+     -32,
+     31
+    ]
+   },
+   "image_bound_exact": 1023,
+   "table_max_abs": 26,
+   "S_edge_used_in_ledger": 16777253,
+   "ledger_at_exact_image_descriptive": {
+    "S": 1023,
+    "mlp_use": {
+     "all_below_2_63": true,
+     "worst_relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+     "worst_log2": 55.023754,
+     "failing": [],
+     "controls_wrap": false
+    },
+    "shared_use": {
+     "all_below_2_63": true,
+     "worst_relation": "q: 362 Rc x - 2^36 q - r",
+     "worst_log2": 59.062324,
+     "failing": [],
+     "controls_wrap": true
+    },
+    "shared_rows": [
+     {
+      "relation": "SiLU key: c - step (idx - off) - r",
+      "log2": 23.000017,
+      "below_2_63": true
+     },
+     {
+      "relation": "q/k norm S5: sum x^2 + eps - sigma^2 - e1",
+      "log2": 48.000001,
+      "below_2_63": true
+     },
+     {
+      "relation": "q/k norm S6: sigma^2 + 2 sigma - sum x^2 - eps - e2",
+      "log2": 48.000001,
+      "below_2_63": true
+     },
+     {
+      "relation": "k: x Rc - 2^24 k - r",
+      "log2": 47.584493,
+      "below_2_63": true
+     },
+     {
+      "relation": "q: 362 Rc x - 2^36 q - r",
+      "log2": 59.062324,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence: 2^24 (v - M) + r - g5",
+      "log2": 54.011228,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence g6 = (v - M) beta",
+      "log2": 35.000176,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence: 2^12 delta + r - g6, delta = 2^18 hi + lo",
+      "log2": 53.000011,
+      "below_2_63": true
+     },
+     {
+      "relation": "gated norm: s w - 2^12 t - r",
+      "log2": 35.321646,
+      "below_2_63": true
+     }
+    ]
+   },
+   "tails_affine": {
+    "high": true,
+    "low": true
+   },
+   "windows": {
+    "[-32, 32)": {
+     "a": -32,
+     "b": 31,
+     "max_abs_err": 11,
+     "at_gw": 5,
+     "err_there": -11,
+     "decided_by": "enumeration"
+    },
+    "[32, 128)": {
+     "a": 32,
+     "b": 127,
+     "max_abs_err": 5,
+     "at_gw": 33,
+     "err_there": -5,
+     "decided_by": "enumeration"
+    },
+    "[128, 1024)": {
+     "a": 128,
+     "b": 1023,
+     "max_abs_err": 5,
+     "at_gw": 132,
+     "err_there": -5,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "[-128, -32)": {
+     "a": -128,
+     "b": -33,
+     "max_abs_err": 11,
+     "at_gw": -34,
+     "err_there": 11,
+     "decided_by": "enumeration"
+    },
+    "(-1024, -128)": {
+     "a": -1023,
+     "b": -129,
+     "max_abs_err": 11,
+     "at_gw": -138,
+     "err_there": 11,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "[32, 1024)": {
+     "a": 32,
+     "b": 1023,
+     "max_abs_err": 5,
+     "at_gw": 33,
+     "err_there": -5,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "whole class": {
+     "a": -1023,
+     "b": 1023,
+     "max_abs_err": 11,
+     "at_gw": 5,
+     "err_there": -11,
+     "decided_by": "enumeration + tail ends (proof) + tail ends (proof)"
+    }
+   },
+   "own_ranges": {
+    "table_range": {
+     "a": -32,
+     "b": 31,
+     "max_abs_err": 11,
+     "at_gw": 5,
+     "err_there": -11,
+     "decided_by": "enumeration"
+    },
+    "above": {
+     "a": 32,
+     "b": 1023,
+     "max_abs_err": 5,
+     "at_gw": 33,
+     "err_there": -5,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "below": {
+     "a": -1023,
+     "b": -33,
+     "max_abs_err": 11,
+     "at_gw": -34,
+     "err_there": 11,
+     "decided_by": "enumeration + tail ends (proof)"
+    }
+   },
+   "signed_extremes_in_domain": {
+    "max": 10,
+    "min": -11
+   },
+   "means": {
+    "in_domain": {
+     "a": -32,
+     "b": 31,
+     "sum": -39,
+     "count": 64,
+     "mean_exact": "-39/64",
+     "mean_display": "-0.6093"
+    },
+    "non_negative": {
+     "a": 0,
+     "b": 31,
+     "sum": -41,
+     "count": 32,
+     "mean_exact": "-41/32",
+     "mean_display": "-1.2812"
+    }
+   },
+   "at_largest_honest_gw": [
+    {
+     "gw": 500,
+     "s": 500,
+     "T": 500,
+     "err": 0
+    },
+    {
+     "gw": -500,
+     "s": 0,
+     "T": 0,
+     "err": 0
+    }
+   ],
+   "ledger": {
+    "mlp_use": {
+     "rows": [
+      {
+       "relation": "SiLU key: c - step (idx - off) - r",
+       "bound": 8388706,
+       "log2": 23.000017,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "M3a-MLP: s u - 2^12 h - r (r2)",
+       "bound": 140772141694938,
+       "log2": 47.000355,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+       "bound": 36626931273170943,
+       "log2": 55.023754,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "CONTROL, r1 M3a-MLP down: sum_j (s u)_j Wd_jk (product unrounded)",
+       "bound": 10035085739593769680895,
+       "log2": 73.087471,
+       "below_2_63": false,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": true,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R1: gw + off - c - p + n",
+       "bound": 41943134,
+       "log2": 25.321931,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "R2 (branch): (cmax - c + 1 - bh) p + (c - cmin + 1 - bl) n",
+       "bound": 4311744512,
+       "log2": 32.005625,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      },
+      {
+       "relation": "bit class: 1 - b - key",
+       "bound": 4097,
+       "log2": 12.000352,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R5 (branch): s - y - p - Khi bh - Klo bl",
+       "bound": 33554506,
+       "log2": 25.000003,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      }
+     ],
+     "verdict": {
+      "all_below_2_63": true,
+      "worst_relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+      "worst_log2": 55.023754,
+      "failing": [],
+      "controls_wrap": true
+     }
+    },
+    "shared_use": {
+     "rows": [
+      {
+       "relation": "SiLU key: c - step (idx - off) - r",
+       "bound": 8388706,
+       "log2": 23.000017,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "q/k norm S5: sum x^2 + eps - sigma^2 - e1",
+       "bound": 36310430892862609,
+       "log2": 55.011234,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "q/k norm S6: sigma^2 + 2 sigma - sum x^2 - eps - e2",
+       "bound": 36310430926417039,
+       "log2": 55.011234,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "k: x Rc - 2^24 k - r",
+       "bound": 1153064784699064282,
+       "log2": 60.000179,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "q: 362 Rc x - 2^36 q - r",
+       "bound": 417934965842580065197,
+       "log2": 68.50184,
+       "below_2_63": false,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "recurrence: 2^24 (v - M) + r - g5",
+       "bound": 18436609447821311,
+       "log2": 54.033423,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "recurrence g6 = (v - M) beta",
+       "bound": 103079362560,
+       "log2": 36.584965,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 1
+      },
+      {
+       "relation": "recurrence: 2^12 delta + r - g6, delta = 2^18 hi + lo",
+       "bound": 9007335620100095,
+       "log2": 53.000022,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "gated norm: s w - 2^12 t - r",
+       "bound": 140772141694938,
+       "log2": 47.000355,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R1: gw + off - c - p + n",
+       "bound": 41943134,
+       "log2": 25.321931,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "R2 (branch): (cmax - c + 1 - bh) p + (c - cmin + 1 - bl) n",
+       "bound": 4311744512,
+       "log2": 32.005625,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      },
+      {
+       "relation": "bit class: 1 - b - key",
+       "bound": 4097,
+       "log2": 12.000352,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R5 (branch): s - y - p - Khi bh - Klo bl",
+       "bound": 33554506,
+       "log2": 25.000003,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      }
+     ],
+     "verdict": {
+      "all_below_2_63": false,
+      "worst_relation": "q: 362 Rc x - 2^36 q - r",
+      "worst_log2": 68.50184,
+      "failing": [
+       "q: 362 Rc x - 2^36 q - r"
+      ],
+      "controls_wrap": true
+     }
+    },
+    "h": {
+     "bits_needed_for_every_floor_s_u": 36,
+     "largest_B_with_down_below_2_63": 36,
+     "rows_h_exact_23_and_needed": [
+      {
+       "relation": "s u - 2^12 h - r (h exact [-2^23, 2^23))",
+       "bound": 140772141699034,
+       "log2": 47.000355,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "down: sum_j h_j Wd_jk - 2^s out - r (h exact [-2^23, 2^23))",
+       "bound": 36626931344474111,
+       "log2": 55.023754,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "h class: h + 2^23 - limbs (2 key12)",
+       "bound": 33554431,
+       "log2": 25.0,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "s u - 2^12 h - r (h exact [-2^36, 2^36))",
+       "bound": 422212758671322,
+       "log2": 48.584964,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "down: sum_j h_j Wd_jk - 2^s out - r (h exact [-2^36, 2^36))",
+       "bound": 4935945191598063615,
+       "log2": 62.098032,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "h class: h + 2^36 - limbs (4 key12)",
+       "bound": 281612415664127,
+       "log2": 48.000704,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 6
+      }
+     ],
+     "note": "h as a range cell proves |h| < 2^23 only; honest h must then be below the range check's honest bound. An exact class of B bits has no such gap."
+    }
+   },
+   "lowering": "branch",
+   "threshold": {
+    "item1_high_side_max_le_32": true,
+    "high_side_max": 5,
+    "item2_mlp_rows_below_2_63": true,
+    "item2_copied_and_lowering_rows": true,
+    "item2_h_class_rows": true,
+    "item3_selector_bound": "by the argument in RESULTS.md, U6 and the relation cases"
+   }
+  },
+  {
+   "candidate": {
+    "name": "toy-d1",
+    "H": 32,
+    "w": 4,
+    "rows": 16,
+    "index": "floor",
+    "offset": 0,
+    "outside": "branch",
+    "C": -6,
+    "Khi": 5,
+    "Klo": 0,
+    "item": "",
+    "table_range": [
+     -32,
+     31
+    ]
+   },
+   "image_bound_exact": 1023,
+   "table_max_abs": 26,
+   "S_edge_used_in_ledger": 16777247,
+   "ledger_at_exact_image_descriptive": {
+    "S": 1023,
+    "mlp_use": {
+     "all_below_2_63": true,
+     "worst_relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+     "worst_log2": 55.023754,
+     "failing": [],
+     "controls_wrap": false
+    },
+    "shared_use": {
+     "all_below_2_63": true,
+     "worst_relation": "q: 362 Rc x - 2^36 q - r",
+     "worst_log2": 59.062324,
+     "failing": [],
+     "controls_wrap": true
+    },
+    "shared_rows": [
+     {
+      "relation": "SiLU key: c - step (idx - off) - r",
+      "log2": 23.000017,
+      "below_2_63": true
+     },
+     {
+      "relation": "q/k norm S5: sum x^2 + eps - sigma^2 - e1",
+      "log2": 48.000001,
+      "below_2_63": true
+     },
+     {
+      "relation": "q/k norm S6: sigma^2 + 2 sigma - sum x^2 - eps - e2",
+      "log2": 48.000001,
+      "below_2_63": true
+     },
+     {
+      "relation": "k: x Rc - 2^24 k - r",
+      "log2": 47.584493,
+      "below_2_63": true
+     },
+     {
+      "relation": "q: 362 Rc x - 2^36 q - r",
+      "log2": 59.062324,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence: 2^24 (v - M) + r - g5",
+      "log2": 54.011228,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence g6 = (v - M) beta",
+      "log2": 35.000176,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence: 2^12 delta + r - g6, delta = 2^18 hi + lo",
+      "log2": 53.000011,
+      "below_2_63": true
+     },
+     {
+      "relation": "gated norm: s w - 2^12 t - r",
+      "log2": 35.321646,
+      "below_2_63": true
+     }
+    ]
+   },
+   "tails_affine": {
+    "high": true,
+    "low": true
+   },
+   "windows": {
+    "[-32, 32)": {
+     "a": -32,
+     "b": 31,
+     "max_abs_err": 11,
+     "at_gw": 5,
+     "err_there": -11,
+     "decided_by": "enumeration"
+    },
+    "[32, 128)": {
+     "a": 32,
+     "b": 127,
+     "max_abs_err": 5,
+     "at_gw": 33,
+     "err_there": -5,
+     "decided_by": "enumeration"
+    },
+    "[128, 1024)": {
+     "a": 128,
+     "b": 1023,
+     "max_abs_err": 5,
+     "at_gw": 132,
+     "err_there": -5,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "[-128, -32)": {
+     "a": -128,
+     "b": -33,
+     "max_abs_err": 6,
+     "at_gw": -39,
+     "err_there": -6,
+     "decided_by": "enumeration"
+    },
+    "(-1024, -128)": {
+     "a": -1023,
+     "b": -129,
+     "max_abs_err": 6,
+     "at_gw": -130,
+     "err_there": -6,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "[32, 1024)": {
+     "a": 32,
+     "b": 1023,
+     "max_abs_err": 5,
+     "at_gw": 33,
+     "err_there": -5,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "whole class": {
+     "a": -1023,
+     "b": 1023,
+     "max_abs_err": 11,
+     "at_gw": 5,
+     "err_there": -11,
+     "decided_by": "enumeration + tail ends (proof) + tail ends (proof)"
+    }
+   },
+   "own_ranges": {
+    "table_range": {
+     "a": -32,
+     "b": 31,
+     "max_abs_err": 11,
+     "at_gw": 5,
+     "err_there": -11,
+     "decided_by": "enumeration"
+    },
+    "above": {
+     "a": 32,
+     "b": 1023,
+     "max_abs_err": 5,
+     "at_gw": 33,
+     "err_there": -5,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "below": {
+     "a": -1023,
+     "b": -33,
+     "max_abs_err": 6,
+     "at_gw": -39,
+     "err_there": -6,
+     "decided_by": "enumeration + tail ends (proof)"
+    }
+   },
+   "signed_extremes_in_domain": {
+    "max": 10,
+    "min": -11
+   },
+   "means": {
+    "in_domain": {
+     "a": -32,
+     "b": 31,
+     "sum": -39,
+     "count": 64,
+     "mean_exact": "-39/64",
+     "mean_display": "-0.6093"
+    },
+    "non_negative": {
+     "a": 0,
+     "b": 31,
+     "sum": -41,
+     "count": 32,
+     "mean_exact": "-41/32",
+     "mean_display": "-1.2812"
+    }
+   },
+   "at_largest_honest_gw": [
+    {
+     "gw": 500,
+     "s": 500,
+     "T": 500,
+     "err": 0
+    },
+    {
+     "gw": -500,
+     "s": -6,
+     "T": 0,
+     "err": -6
+    }
+   ],
+   "ledger": {
+    "mlp_use": {
+     "rows": [
+      {
+       "relation": "SiLU key: c - step (idx - off) - r",
+       "bound": 8388706,
+       "log2": 23.000017,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "M3a-MLP: s u - 2^12 h - r (r2)",
+       "bound": 140772091363296,
+       "log2": 47.000355,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+       "bound": 36626931273170943,
+       "log2": 55.023754,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "CONTROL, r1 M3a-MLP down: sum_j (s u)_j Wd_jk (product unrounded)",
+       "bound": 10035082150788244439039,
+       "log2": 73.087471,
+       "below_2_63": false,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": true,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R1: gw + off - c - p + n",
+       "bound": 41943134,
+       "log2": 25.321931,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "R2 (branch): (cmax - c + 1 - bh) p + (c - cmin + 1 - bl) n",
+       "bound": 4311744512,
+       "log2": 32.005625,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      },
+      {
+       "relation": "bit class: 1 - b - key",
+       "bound": 4097,
+       "log2": 12.000352,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R5 (branch): s - y - p - Khi bh - Klo bl",
+       "bound": 33554494,
+       "log2": 25.000003,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      }
+     ],
+     "verdict": {
+      "all_below_2_63": true,
+      "worst_relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+      "worst_log2": 55.023754,
+      "failing": [],
+      "controls_wrap": true
+     }
+    },
+    "shared_use": {
+     "rows": [
+      {
+       "relation": "SiLU key: c - step (idx - off) - r",
+       "bound": 8388706,
+       "log2": 23.000017,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "q/k norm S5: sum x^2 + eps - sigma^2 - e1",
+       "bound": 36310405123006609,
+       "log2": 55.011233,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "q/k norm S6: sigma^2 + 2 sigma - sum x^2 - eps - e2",
+       "bound": 36310405156561039,
+       "log2": 55.011233,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "k: x Rc - 2^24 k - r",
+       "bound": 1153064372382203872,
+       "log2": 60.000179,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "q: 362 Rc x - 2^36 q - r",
+       "bound": 417934816583876596777,
+       "log2": 68.50184,
+       "below_2_63": false,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "recurrence: 2^24 (v - M) + r - g5",
+       "bound": 18436609347158015,
+       "log2": 54.033423,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "recurrence g6 = (v - M) beta",
+       "bound": 103079337984,
+       "log2": 36.584964,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 1
+      },
+      {
+       "relation": "recurrence: 2^12 delta + r - g6, delta = 2^18 hi + lo",
+       "bound": 9007335620075519,
+       "log2": 53.000022,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "gated norm: s w - 2^12 t - r",
+       "bound": 140772091363296,
+       "log2": 47.000355,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R1: gw + off - c - p + n",
+       "bound": 41943134,
+       "log2": 25.321931,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "R2 (branch): (cmax - c + 1 - bh) p + (c - cmin + 1 - bl) n",
+       "bound": 4311744512,
+       "log2": 32.005625,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      },
+      {
+       "relation": "bit class: 1 - b - key",
+       "bound": 4097,
+       "log2": 12.000352,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R5 (branch): s - y - p - Khi bh - Klo bl",
+       "bound": 33554494,
+       "log2": 25.000003,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      }
+     ],
+     "verdict": {
+      "all_below_2_63": false,
+      "worst_relation": "q: 362 Rc x - 2^36 q - r",
+      "worst_log2": 68.50184,
+      "failing": [
+       "q: 362 Rc x - 2^36 q - r"
+      ],
+      "controls_wrap": true
+     }
+    },
+    "h": {
+     "bits_needed_for_every_floor_s_u": 36,
+     "largest_B_with_down_below_2_63": 36,
+     "rows_h_exact_23_and_needed": [
+      {
+       "relation": "s u - 2^12 h - r (h exact [-2^23, 2^23))",
+       "bound": 140772091367392,
+       "log2": 47.000355,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "down: sum_j h_j Wd_jk - 2^s out - r (h exact [-2^23, 2^23))",
+       "bound": 36626931344474111,
+       "log2": 55.023754,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "h class: h + 2^23 - limbs (2 key12)",
+       "bound": 33554431,
+       "log2": 25.0,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "s u - 2^12 h - r (h exact [-2^36, 2^36))",
+       "bound": 422212708339680,
+       "log2": 48.584963,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "down: sum_j h_j Wd_jk - 2^s out - r (h exact [-2^36, 2^36))",
+       "bound": 4935945191598063615,
+       "log2": 62.098032,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "h class: h + 2^36 - limbs (4 key12)",
+       "bound": 281612415664127,
+       "log2": 48.000704,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 6
+      }
+     ],
+     "note": "h as a range cell proves |h| < 2^23 only; honest h must then be below the range check's honest bound. An exact class of B bits has no such gap."
+    }
+   },
+   "lowering": "branch",
+   "threshold": {
+    "item1_high_side_max_le_32": true,
+    "high_side_max": 5,
+    "item2_mlp_rows_below_2_63": true,
+    "item2_copied_and_lowering_rows": true,
+    "item2_h_class_rows": true,
+    "item3_selector_bound": "by the argument in RESULTS.md, U6 and the relation cases"
+   }
+  },
+  {
+   "candidate": {
+    "name": "toy-e5",
+    "H": 32,
+    "w": 4,
+    "rows": 16,
+    "index": "floor",
+    "offset": 0,
+    "outside": "excess",
+    "C": null,
+    "Khi": 0,
+    "Klo": 0,
+    "item": "",
+    "table_range": [
+     -32,
+     31
+    ]
+   },
+   "image_bound_exact": 1018,
+   "table_max_abs": 26,
+   "S_edge_used_in_ledger": 16777241,
+   "ledger_at_exact_image_descriptive": {
+    "S": 1018,
+    "mlp_use": {
+     "all_below_2_63": true,
+     "worst_relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+     "worst_log2": 55.023754,
+     "failing": [],
+     "controls_wrap": false
+    },
+    "shared_use": {
+     "all_below_2_63": true,
+     "worst_relation": "q: 362 Rc x - 2^36 q - r",
+     "worst_log2": 59.062026,
+     "failing": [],
+     "controls_wrap": true
+    },
+    "shared_rows": [
+     {
+      "relation": "SiLU key: c - step (idx - off) - r",
+      "log2": 23.000017,
+      "below_2_63": true
+     },
+     {
+      "relation": "q/k norm S5: sum x^2 + eps - sigma^2 - e1",
+      "log2": 48.000001,
+      "below_2_63": true
+     },
+     {
+      "relation": "q/k norm S6: sigma^2 + 2 sigma - sum x^2 - eps - e2",
+      "log2": 48.000001,
+      "below_2_63": true
+     },
+     {
+      "relation": "k: x Rc - 2^24 k - r",
+      "log2": 47.582142,
+      "below_2_63": true
+     },
+     {
+      "relation": "q: 362 Rc x - 2^36 q - r",
+      "log2": 59.062026,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence: 2^24 (v - M) + r - g5",
+      "log2": 54.011228,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence g6 = (v - M) beta",
+      "log2": 35.000175,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence: 2^12 delta + r - g6, delta = 2^18 hi + lo",
+      "log2": 53.000011,
+      "below_2_63": true
+     },
+     {
+      "relation": "gated norm: s w - 2^12 t - r",
+      "log2": 35.320236,
+      "below_2_63": true
+     }
+    ]
+   },
+   "tails_affine": {
+    "high": true,
+    "low": true
+   },
+   "windows": {
+    "[-32, 32)": {
+     "a": -32,
+     "b": 31,
+     "max_abs_err": 11,
+     "at_gw": 5,
+     "err_there": -11,
+     "decided_by": "enumeration"
+    },
+    "[32, 128)": {
+     "a": 32,
+     "b": 127,
+     "max_abs_err": 10,
+     "at_gw": 33,
+     "err_there": -10,
+     "decided_by": "enumeration"
+    },
+    "[128, 1024)": {
+     "a": 128,
+     "b": 1023,
+     "max_abs_err": 10,
+     "at_gw": 132,
+     "err_there": -10,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "[-128, -32)": {
+     "a": -128,
+     "b": -33,
+     "max_abs_err": 6,
+     "at_gw": -39,
+     "err_there": -6,
+     "decided_by": "enumeration"
+    },
+    "(-1024, -128)": {
+     "a": -1023,
+     "b": -129,
+     "max_abs_err": 6,
+     "at_gw": -130,
+     "err_there": -6,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "[32, 1024)": {
+     "a": 32,
+     "b": 1023,
+     "max_abs_err": 10,
+     "at_gw": 33,
+     "err_there": -10,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "whole class": {
+     "a": -1023,
+     "b": 1023,
+     "max_abs_err": 11,
+     "at_gw": 5,
+     "err_there": -11,
+     "decided_by": "enumeration + tail ends (proof) + tail ends (proof)"
+    }
+   },
+   "own_ranges": {
+    "table_range": {
+     "a": -32,
+     "b": 31,
+     "max_abs_err": 11,
+     "at_gw": 5,
+     "err_there": -11,
+     "decided_by": "enumeration"
+    },
+    "above": {
+     "a": 32,
+     "b": 1023,
+     "max_abs_err": 10,
+     "at_gw": 33,
+     "err_there": -10,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "below": {
+     "a": -1023,
+     "b": -33,
+     "max_abs_err": 6,
+     "at_gw": -39,
+     "err_there": -6,
+     "decided_by": "enumeration + tail ends (proof)"
+    }
+   },
+   "signed_extremes_in_domain": {
+    "max": 10,
+    "min": -11
+   },
+   "means": {
+    "in_domain": {
+     "a": -32,
+     "b": 31,
+     "sum": -39,
+     "count": 64,
+     "mean_exact": "-39/64",
+     "mean_display": "-0.6093"
+    },
+    "non_negative": {
+     "a": 0,
+     "b": 31,
+     "sum": -41,
+     "count": 32,
+     "mean_exact": "-41/32",
+     "mean_display": "-1.2812"
+    }
+   },
+   "at_largest_honest_gw": [
+    {
+     "gw": 500,
+     "s": 495,
+     "T": 500,
+     "err": -5
+    },
+    {
+     "gw": -500,
+     "s": -6,
+     "T": 0,
+     "err": -6
+    }
+   ],
+   "ledger": {
+    "mlp_use": {
+     "rows": [
+      {
+       "relation": "SiLU key: c - step (idx - off) - r",
+       "bound": 8388706,
+       "log2": 23.000017,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "M3a-MLP: s u - 2^12 h - r (r2)",
+       "bound": 140772041031654,
+       "log2": 47.000354,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+       "bound": 36626931273170943,
+       "log2": 55.023754,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "CONTROL, r1 M3a-MLP down: sum_j (s u)_j Wd_jk (product unrounded)",
+       "bound": 10035078561982719197183,
+       "log2": 73.08747,
+       "below_2_63": false,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": true,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R1: gw + off - c - p + n",
+       "bound": 41943132,
+       "log2": 25.321931,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "R2 (clip, excess): (cmax - c) p + (c - cmin) n",
+       "bound": 4244635395,
+       "log2": 31.982993,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      },
+      {
+       "relation": "R5 (excess): s - y - p",
+       "bound": 33554482,
+       "log2": 25.000002,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      }
+     ],
+     "verdict": {
+      "all_below_2_63": true,
+      "worst_relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+      "worst_log2": 55.023754,
+      "failing": [],
+      "controls_wrap": true
+     }
+    },
+    "shared_use": {
+     "rows": [
+      {
+       "relation": "SiLU key: c - step (idx - off) - r",
+       "bound": 8388706,
+       "log2": 23.000017,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "q/k norm S5: sum x^2 + eps - sigma^2 - e1",
+       "bound": 36310379353159825,
+       "log2": 55.011232,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "q/k norm S6: sigma^2 + 2 sigma - sum x^2 - eps - e2",
+       "bound": 36310379386714255,
+       "log2": 55.011232,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "k: x Rc - 2^24 k - r",
+       "bound": 1153063960065343462,
+       "log2": 60.000178,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "q: 362 Rc x - 2^36 q - r",
+       "bound": 417934667325173128357,
+       "log2": 68.501839,
+       "below_2_63": false,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "recurrence: 2^24 (v - M) + r - g5",
+       "bound": 18436609246494719,
+       "log2": 54.033423,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "recurrence g6 = (v - M) beta",
+       "bound": 103079313408,
+       "log2": 36.584964,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 1
+      },
+      {
+       "relation": "recurrence: 2^12 delta + r - g6, delta = 2^18 hi + lo",
+       "bound": 9007335620050943,
+       "log2": 53.000022,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "gated norm: s w - 2^12 t - r",
+       "bound": 140772041031654,
+       "log2": 47.000354,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R1: gw + off - c - p + n",
+       "bound": 41943132,
+       "log2": 25.321931,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "R2 (clip, excess): (cmax - c) p + (c - cmin) n",
+       "bound": 4244635395,
+       "log2": 31.982993,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      },
+      {
+       "relation": "R5 (excess): s - y - p",
+       "bound": 33554482,
+       "log2": 25.000002,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      }
+     ],
+     "verdict": {
+      "all_below_2_63": false,
+      "worst_relation": "q: 362 Rc x - 2^36 q - r",
+      "worst_log2": 68.501839,
+      "failing": [
+       "q: 362 Rc x - 2^36 q - r"
+      ],
+      "controls_wrap": true
+     }
+    },
+    "h": {
+     "bits_needed_for_every_floor_s_u": 36,
+     "largest_B_with_down_below_2_63": 36,
+     "rows_h_exact_23_and_needed": [
+      {
+       "relation": "s u - 2^12 h - r (h exact [-2^23, 2^23))",
+       "bound": 140772041035750,
+       "log2": 47.000354,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "down: sum_j h_j Wd_jk - 2^s out - r (h exact [-2^23, 2^23))",
+       "bound": 36626931344474111,
+       "log2": 55.023754,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "h class: h + 2^23 - limbs (2 key12)",
+       "bound": 33554431,
+       "log2": 25.0,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "s u - 2^12 h - r (h exact [-2^36, 2^36))",
+       "bound": 422212658008038,
+       "log2": 48.584963,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "down: sum_j h_j Wd_jk - 2^s out - r (h exact [-2^36, 2^36))",
+       "bound": 4935945191598063615,
+       "log2": 62.098032,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "h class: h + 2^36 - limbs (4 key12)",
+       "bound": 281612415664127,
+       "log2": 48.000704,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 6
+      }
+     ],
+     "note": "h as a range cell proves |h| < 2^23 only; honest h must then be below the range check's honest bound. An exact class of B bits has no such gap."
+    }
+   },
+   "lowering": "excess",
+   "threshold": {
+    "item1_high_side_max_le_32": true,
+    "high_side_max": 10,
+    "item2_mlp_rows_below_2_63": true,
+    "item2_copied_and_lowering_rows": true,
+    "item2_h_class_rows": true,
+    "item3_selector_bound": "by the argument in RESULTS.md, U6 and the relation cases"
+   }
+  },
+  {
+   "candidate": {
+    "name": "toy-e6",
+    "H": 32,
+    "w": 4,
+    "rows": 16,
+    "index": "mid",
+    "offset": 2,
+    "outside": "excess",
+    "C": null,
+    "Khi": 0,
+    "Klo": 0,
+    "item": "",
+    "table_range": [
+     -34,
+     29
+    ]
+   },
+   "image_bound_exact": 1020,
+   "table_max_abs": 26,
+   "S_edge_used_in_ledger": 16777241,
+   "ledger_at_exact_image_descriptive": {
+    "S": 1020,
+    "mlp_use": {
+     "all_below_2_63": true,
+     "worst_relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+     "worst_log2": 55.023754,
+     "failing": [],
+     "controls_wrap": false
+    },
+    "shared_use": {
+     "all_below_2_63": true,
+     "worst_relation": "q: 362 Rc x - 2^36 q - r",
+     "worst_log2": 59.062145,
+     "failing": [],
+     "controls_wrap": true
+    },
+    "shared_rows": [
+     {
+      "relation": "SiLU key: c - step (idx - off) - r",
+      "log2": 23.000017,
+      "below_2_63": true
+     },
+     {
+      "relation": "q/k norm S5: sum x^2 + eps - sigma^2 - e1",
+      "log2": 48.000001,
+      "below_2_63": true
+     },
+     {
+      "relation": "q/k norm S6: sigma^2 + 2 sigma - sum x^2 - eps - e2",
+      "log2": 48.000001,
+      "below_2_63": true
+     },
+     {
+      "relation": "k: x Rc - 2^24 k - r",
+      "log2": 47.583083,
+      "below_2_63": true
+     },
+     {
+      "relation": "q: 362 Rc x - 2^36 q - r",
+      "log2": 59.062145,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence: 2^24 (v - M) + r - g5",
+      "log2": 54.011228,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence g6 = (v - M) beta",
+      "log2": 35.000175,
+      "below_2_63": true
+     },
+     {
+      "relation": "recurrence: 2^12 delta + r - g6, delta = 2^18 hi + lo",
+      "log2": 53.000011,
+      "below_2_63": true
+     },
+     {
+      "relation": "gated norm: s w - 2^12 t - r",
+      "log2": 35.320801,
+      "below_2_63": true
+     }
+    ]
+   },
+   "tails_affine": {
+    "high": true,
+    "low": true
+   },
+   "windows": {
+    "[-32, 32)": {
+     "a": -32,
+     "b": 31,
+     "max_abs_err": 14,
+     "at_gw": -1,
+     "err_there": 14,
+     "decided_by": "enumeration"
+    },
+    "[32, 128)": {
+     "a": 32,
+     "b": 127,
+     "max_abs_err": 8,
+     "at_gw": 33,
+     "err_there": -8,
+     "decided_by": "enumeration"
+    },
+    "[128, 1024)": {
+     "a": 128,
+     "b": 1023,
+     "max_abs_err": 8,
+     "at_gw": 132,
+     "err_there": -8,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "[-128, -32)": {
+     "a": -128,
+     "b": -33,
+     "max_abs_err": 6,
+     "at_gw": -39,
+     "err_there": -6,
+     "decided_by": "enumeration"
+    },
+    "(-1024, -128)": {
+     "a": -1023,
+     "b": -129,
+     "max_abs_err": 6,
+     "at_gw": -130,
+     "err_there": -6,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "[32, 1024)": {
+     "a": 32,
+     "b": 1023,
+     "max_abs_err": 8,
+     "at_gw": 33,
+     "err_there": -8,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "whole class": {
+     "a": -1023,
+     "b": 1023,
+     "max_abs_err": 14,
+     "at_gw": -1,
+     "err_there": 14,
+     "decided_by": "enumeration + tail ends (proof) + tail ends (proof)"
+    }
+   },
+   "own_ranges": {
+    "table_range": {
+     "a": -34,
+     "b": 29,
+     "max_abs_err": 14,
+     "at_gw": -1,
+     "err_there": 14,
+     "decided_by": "enumeration"
+    },
+    "above": {
+     "a": 30,
+     "b": 1023,
+     "max_abs_err": 8,
+     "at_gw": 33,
+     "err_there": -8,
+     "decided_by": "enumeration + tail ends (proof)"
+    },
+    "below": {
+     "a": -1023,
+     "b": -35,
+     "max_abs_err": 6,
+     "at_gw": -39,
+     "err_there": -6,
+     "decided_by": "enumeration + tail ends (proof)"
+    }
+   },
+   "signed_extremes_in_domain": {
+    "max": 14,
+    "min": -11
+   },
+   "means": {
+    "in_domain": {
+     "a": -32,
+     "b": 31,
+     "sum": 28,
+     "count": 64,
+     "mean_exact": "7/16",
+     "mean_display": "0.4375"
+    },
+    "non_negative": {
+     "a": 0,
+     "b": 31,
+     "sum": 4,
+     "count": 32,
+     "mean_exact": "1/8",
+     "mean_display": "0.1250"
+    }
+   },
+   "at_largest_honest_gw": [
+    {
+     "gw": 500,
+     "s": 497,
+     "T": 500,
+     "err": -3
+    },
+    {
+     "gw": -500,
+     "s": -6,
+     "T": 0,
+     "err": -6
+    }
+   ],
+   "ledger": {
+    "mlp_use": {
+     "rows": [
+      {
+       "relation": "SiLU key: c - step (idx - off) - r",
+       "bound": 8388706,
+       "log2": 23.000017,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "M3a-MLP: s u - 2^12 h - r (r2)",
+       "bound": 140772041031654,
+       "log2": 47.000354,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+       "bound": 36626931273170943,
+       "log2": 55.023754,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "CONTROL, r1 M3a-MLP down: sum_j (s u)_j Wd_jk (product unrounded)",
+       "bound": 10035078561982719197183,
+       "log2": 73.08747,
+       "below_2_63": false,
+       "use": "mlp",
+       "origin": "copied from bounds.py",
+       "control": true,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R1: gw + off - c - p + n",
+       "bound": 41943134,
+       "log2": 25.321931,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "R2 (clip, excess): (cmax - c) p + (c - cmin) n",
+       "bound": 4244635395,
+       "log2": 31.982993,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      },
+      {
+       "relation": "R5 (excess): s - y - p",
+       "bound": 33554482,
+       "log2": 25.000002,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      }
+     ],
+     "verdict": {
+      "all_below_2_63": true,
+      "worst_relation": "M3a-MLP down (r2): sum_j h_j Wd_jk - 2^s out - r",
+      "worst_log2": 55.023754,
+      "failing": [],
+      "controls_wrap": true
+     }
+    },
+    "shared_use": {
+     "rows": [
+      {
+       "relation": "SiLU key: c - step (idx - off) - r",
+       "bound": 8388706,
+       "log2": 23.000017,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "q/k norm S5: sum x^2 + eps - sigma^2 - e1",
+       "bound": 36310379353159825,
+       "log2": 55.011232,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "q/k norm S6: sigma^2 + 2 sigma - sum x^2 - eps - e2",
+       "bound": 36310379386714255,
+       "log2": 55.011232,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "k: x Rc - 2^24 k - r",
+       "bound": 1153063960065343462,
+       "log2": 60.000178,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "q: 362 Rc x - 2^36 q - r",
+       "bound": 417934667325173128357,
+       "log2": 68.501839,
+       "below_2_63": false,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "recurrence: 2^24 (v - M) + r - g5",
+       "bound": 18436609246494719,
+       "log2": 54.033423,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "recurrence g6 = (v - M) beta",
+       "bound": 103079313408,
+       "log2": 36.584964,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 1
+      },
+      {
+       "relation": "recurrence: 2^12 delta + r - g6, delta = 2^18 hi + lo",
+       "bound": 9007335620050943,
+       "log2": 53.000022,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "gated norm: s w - 2^12 t - r",
+       "bound": 140772041031654,
+       "log2": 47.000354,
+       "below_2_63": true,
+       "use": "shared",
+       "origin": "copied from bounds.py",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "R1: gw + off - c - p + n",
+       "bound": 41943134,
+       "log2": 25.321931,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 5
+      },
+      {
+       "relation": "R2 (clip, excess): (cmax - c) p + (c - cmin) n",
+       "bound": 4244635395,
+       "log2": 31.982993,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 2
+      },
+      {
+       "relation": "R5 (excess): s - y - p",
+       "bound": 33554482,
+       "log2": 25.000002,
+       "below_2_63": true,
+       "use": "mlp+shared",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      }
+     ],
+     "verdict": {
+      "all_below_2_63": false,
+      "worst_relation": "q: 362 Rc x - 2^36 q - r",
+      "worst_log2": 68.501839,
+      "failing": [
+       "q: 362 Rc x - 2^36 q - r"
+      ],
+      "controls_wrap": true
+     }
+    },
+    "h": {
+     "bits_needed_for_every_floor_s_u": 36,
+     "largest_B_with_down_below_2_63": 36,
+     "rows_h_exact_23_and_needed": [
+      {
+       "relation": "s u - 2^12 h - r (h exact [-2^23, 2^23))",
+       "bound": 140772041035750,
+       "log2": 47.000354,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "down: sum_j h_j Wd_jk - 2^s out - r (h exact [-2^23, 2^23))",
+       "bound": 36626931344474111,
+       "log2": 55.023754,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "h class: h + 2^23 - limbs (2 key12)",
+       "bound": 33554431,
+       "log2": 25.0,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 4
+      },
+      {
+       "relation": "s u - 2^12 h - r (h exact [-2^36, 2^36))",
+       "bound": 422212658008038,
+       "log2": 48.584963,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "down: sum_j h_j Wd_jk - 2^s out - r (h exact [-2^36, 2^36))",
+       "bound": 4935945191598063615,
+       "log2": 62.098032,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 3
+      },
+      {
+       "relation": "h class: h + 2^36 - limbs (4 key12)",
+       "bound": 281612415664127,
+       "log2": 48.000704,
+       "below_2_63": true,
+       "use": "mlp",
+       "origin": "new (this note)",
+       "control": false,
+       "n_terms_summed": 6
+      }
+     ],
+     "note": "h as a range cell proves |h| < 2^23 only; honest h must then be below the range check's honest bound. An exact class of B bits has no such gap."
+    }
+   },
+   "lowering": "excess",
+   "threshold": {
+    "item1_high_side_max_le_32": true,
+    "high_side_max": 8,
+    "item2_mlp_rows_below_2_63": true,
+    "item2_copied_and_lowering_rows": true,
+    "item2_h_class_rows": true,
+    "item3_selector_bound": "by the argument in RESULTS.md, U6 and the relation cases"
+   }
+  }
+ ],
+ "relation_cases": [
+  {
+   "candidate": "toy-d0",
+   "outside": "branch",
+   "cases": [
+    {
+     "case": "honest: last key inside the table range",
+     "cells": {
+      "gw": 31,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 26
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": 26,
+     "ok": true
+    },
+    {
+     "case": "honest: first key above the table range",
+     "cells": {
+      "gw": 32,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 1,
+      "bl": 0,
+      "s": 32
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": 32,
+     "ok": true
+    },
+    {
+     "case": "honest: first key inside the table range",
+     "cells": {
+      "gw": -32,
+      "idx": 0,
+      "y": -6,
+      "r": 0,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": -6
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": -6,
+     "ok": true
+    },
+    {
+     "case": "honest: first key below the table range",
+     "cells": {
+      "gw": -33,
+      "idx": 0,
+      "y": -6,
+      "r": 0,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 1,
+      "s": 0
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": 0,
+     "ok": true
+    },
+    {
+     "case": "honest: largest gw of the committed range files, positive",
+     "cells": {
+      "gw": 500,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 20,
+      "p1": 7,
+      "n0": 0,
+      "n1": 0,
+      "bh": 1,
+      "bl": 0,
+      "s": 500
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": 500,
+     "ok": true
+    },
+    {
+     "case": "honest: largest gw of the committed range files, negative",
+     "cells": {
+      "gw": -500,
+      "idx": 0,
+      "y": -6,
+      "r": 0,
+      "p0": 0,
+      "p1": 0,
+      "n0": 19,
+      "n1": 7,
+      "bh": 0,
+      "bl": 1,
+      "s": 0
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": 0,
+     "ok": true
+    },
+    {
+     "case": "honest: class edge 2^23 - 1",
+     "cells": {
+      "gw": 1023,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 31,
+      "p1": 15,
+      "n0": 0,
+      "n1": 0,
+      "bh": 1,
+      "bl": 0,
+      "s": 1023
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": 1023,
+     "ok": true
+    },
+    {
+     "case": "honest: class edge -(2^23 - 1)",
+     "cells": {
+      "gw": -1023,
+      "idx": 0,
+      "y": -6,
+      "r": 0,
+      "p0": 0,
+      "p1": 0,
+      "n0": 30,
+      "n1": 15,
+      "bh": 0,
+      "bl": 1,
+      "s": 0
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": 0,
+     "ok": true
+    },
+    {
+     "case": "honest: gw = 0",
+     "cells": {
+      "gw": 0,
+      "idx": 8,
+      "y": 5,
+      "r": 0,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 5
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": 5,
+     "ok": true
+    },
+    {
+     "case": "gw = 2^23, outside the range class",
+     "cells": {
+      "gw": 1024,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 32,
+      "p1": 15,
+      "n0": 0,
+      "n1": 0,
+      "bh": 1,
+      "bl": 0,
+      "s": 1024
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "class: gw range cell"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "s off by one",
+     "cells": {
+      "gw": 10,
+      "idx": 10,
+      "y": 7,
+      "r": 2,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 8
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "R5"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "in range, selector claims above: c one lower, p = 1, bh = 1 (R1 holds)",
+     "cells": {
+      "gw": 10,
+      "idx": 10,
+      "y": 7,
+      "r": 1,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 1,
+      "bl": 0,
+      "s": 13
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "R2"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "in range, excess without the bit: c one lower, p0 = 1 (R1 holds)",
+     "cells": {
+      "gw": 10,
+      "idx": 10,
+      "y": 7,
+      "r": 1,
+      "p0": 1,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 8
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "R2"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "last key in range, selector claims above: c = cmax - 1, p = 1, bh = 1",
+     "cells": {
+      "gw": 31,
+      "idx": 15,
+      "y": 26,
+      "r": 2,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 1,
+      "bl": 0,
+      "s": 32
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "R2"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "first key above, selector says in range: idx = N (no such row)",
+     "cells": {
+      "gw": 32,
+      "idx": 16,
+      "y": 26,
+      "r": 0,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 26
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "lookup: (idx, y) is not a table row"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "first key above, bit flipped against the excess",
+     "cells": {
+      "gw": 32,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 1,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 27
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "R2"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "first key below, bit flipped against the excess",
+     "cells": {
+      "gw": -33,
+      "idx": 0,
+      "y": -6,
+      "r": 0,
+      "p0": 0,
+      "p1": 0,
+      "n0": 1,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": -6
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "R2"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "far above, selector says in range: c = 0, p = gw + off",
+     "cells": {
+      "gw": 300,
+      "idx": 8,
+      "y": 5,
+      "r": 0,
+      "p0": 44,
+      "p1": 4,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 305
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "R2"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "excess limb outside its key class: the whole excess 70 in the low limb, p1 = 0 (R1 holds)",
+     "cells": {
+      "gw": 101,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 69,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 1,
+      "bl": 0,
+      "s": 101
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "class: key p0"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "both excesses non-zero above: p and n each one larger",
+     "cells": {
+      "gw": 41,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 10,
+      "p1": 0,
+      "n0": 1,
+      "n1": 0,
+      "bh": 1,
+      "bl": 0,
+      "s": 42
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "R2"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "table value from another row",
+     "cells": {
+      "gw": 10,
+      "idx": 10,
+      "y": 12352,
+      "r": 2,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 12352
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "lookup: (idx, y) is not a table row"
+     ],
+     "registered_s": null,
+     "ok": true
+    }
+   ],
+   "all_ok": true,
+   "n_accept": 9,
+   "n_refuse": 12
+  },
+  {
+   "candidate": "toy-e5",
+   "outside": "excess",
+   "cases": [
+    {
+     "case": "honest: last key inside the table range",
+     "cells": {
+      "gw": 31,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 26
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": 26,
+     "ok": true
+    },
+    {
+     "case": "honest: first key above the table range",
+     "cells": {
+      "gw": 32,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 1,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 27
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": 27,
+     "ok": true
+    },
+    {
+     "case": "honest: first key inside the table range",
+     "cells": {
+      "gw": -32,
+      "idx": 0,
+      "y": -6,
+      "r": 0,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": -6
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": -6,
+     "ok": true
+    },
+    {
+     "case": "honest: first key below the table range",
+     "cells": {
+      "gw": -33,
+      "idx": 0,
+      "y": -6,
+      "r": 0,
+      "p0": 0,
+      "p1": 0,
+      "n0": 1,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": -6
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": -6,
+     "ok": true
+    },
+    {
+     "case": "honest: largest gw of the committed range files, positive",
+     "cells": {
+      "gw": 500,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 21,
+      "p1": 7,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 495
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": 495,
+     "ok": true
+    },
+    {
+     "case": "honest: largest gw of the committed range files, negative",
+     "cells": {
+      "gw": -500,
+      "idx": 0,
+      "y": -6,
+      "r": 0,
+      "p0": 0,
+      "p1": 0,
+      "n0": 20,
+      "n1": 7,
+      "bh": 0,
+      "bl": 0,
+      "s": -6
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": -6,
+     "ok": true
+    },
+    {
+     "case": "honest: class edge 2^23 - 1",
+     "cells": {
+      "gw": 1023,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 32,
+      "p1": 15,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 1018
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": 1018,
+     "ok": true
+    },
+    {
+     "case": "honest: class edge -(2^23 - 1)",
+     "cells": {
+      "gw": -1023,
+      "idx": 0,
+      "y": -6,
+      "r": 0,
+      "p0": 0,
+      "p1": 0,
+      "n0": 31,
+      "n1": 15,
+      "bh": 0,
+      "bl": 0,
+      "s": -6
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": -6,
+     "ok": true
+    },
+    {
+     "case": "honest: gw = 0",
+     "cells": {
+      "gw": 0,
+      "idx": 8,
+      "y": 5,
+      "r": 0,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 5
+     },
+     "expected": "accept",
+     "got": "accept",
+     "refused_by": [],
+     "registered_s": 5,
+     "ok": true
+    },
+    {
+     "case": "gw = 2^23, outside the range class",
+     "cells": {
+      "gw": 1024,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 33,
+      "p1": 15,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 1019
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "class: gw range cell"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "s off by one",
+     "cells": {
+      "gw": 10,
+      "idx": 10,
+      "y": 7,
+      "r": 2,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 8
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "R5"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "in range, selector claims above: c one lower, p = 1, bh = 1 (R1 holds)",
+     "cells": {
+      "gw": 10,
+      "idx": 10,
+      "y": 7,
+      "r": 1,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 1,
+      "bl": 0,
+      "s": 8
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "class: bit bh",
+      "R2"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "in range, excess without the bit: c one lower, p0 = 1 (R1 holds)",
+     "cells": {
+      "gw": 10,
+      "idx": 10,
+      "y": 7,
+      "r": 1,
+      "p0": 1,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 8
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "R2"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "last key in range, selector claims above: c = cmax - 1, p = 1, bh = 1",
+     "cells": {
+      "gw": 31,
+      "idx": 15,
+      "y": 26,
+      "r": 2,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 1,
+      "bl": 0,
+      "s": 27
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "class: bit bh",
+      "R2"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "first key above, selector says in range: idx = N (no such row)",
+     "cells": {
+      "gw": 32,
+      "idx": 16,
+      "y": 26,
+      "r": 0,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 26
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "lookup: (idx, y) is not a table row"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "first key above, bit flipped against the excess",
+     "cells": {
+      "gw": 32,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 1,
+      "bl": 0,
+      "s": 27
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "class: bit bh"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "first key below, bit flipped against the excess",
+     "cells": {
+      "gw": -33,
+      "idx": 0,
+      "y": -6,
+      "r": 0,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 1,
+      "s": -6
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "class: bit bl"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "far above, selector says in range: c = 0, p = gw + off",
+     "cells": {
+      "gw": 300,
+      "idx": 8,
+      "y": 5,
+      "r": 0,
+      "p0": 44,
+      "p1": 4,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 305
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "R2"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "excess limb outside its key class: the whole excess 70 in the low limb, p1 = 0 (R1 holds)",
+     "cells": {
+      "gw": 101,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 70,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 96
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "class: key p0"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "both excesses non-zero above: p and n each one larger",
+     "cells": {
+      "gw": 41,
+      "idx": 15,
+      "y": 26,
+      "r": 3,
+      "p0": 11,
+      "p1": 0,
+      "n0": 1,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 37
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "R2"
+     ],
+     "registered_s": null,
+     "ok": true
+    },
+    {
+     "case": "table value from another row",
+     "cells": {
+      "gw": 10,
+      "idx": 10,
+      "y": 12352,
+      "r": 2,
+      "p0": 0,
+      "p1": 0,
+      "n0": 0,
+      "n1": 0,
+      "bh": 0,
+      "bl": 0,
+      "s": 12352
+     },
+     "expected": "refuse",
+     "got": "refuse",
+     "refused_by": [
+      "lookup: (idx, y) is not a table row"
+     ],
+     "registered_s": null,
+     "ok": true
+    }
+   ],
+   "all_ok": true,
+   "n_accept": 9,
+   "n_refuse": 12
+  }
+ ],
+ "unbound": {
+  "toy-d0": {
+   "without_the_bit_terms_of_R2": [
+    {
+     "gw": 0,
+     "honest_s": 5,
+     "accepted_s": [
+      5
+     ],
+     "largest_abs_dev": 0
+    },
+    {
+     "gw": 31,
+     "honest_s": 26,
+     "accepted_s": [
+      26
+     ],
+     "largest_abs_dev": 0
+    },
+    {
+     "gw": 32,
+     "honest_s": 32,
+     "accepted_s": [
+      27,
+      32
+     ],
+     "largest_abs_dev": 5
+    },
+    {
+     "gw": 300,
+     "honest_s": 300,
+     "accepted_s": [
+      295,
+      300
+     ],
+     "largest_abs_dev": 5
+    },
+    {
+     "gw": 1023,
+     "honest_s": 1023,
+     "accepted_s": [
+      1018,
+      1023
+     ],
+     "largest_abs_dev": 5
+    },
+    {
+     "gw": -33,
+     "honest_s": 0,
+     "accepted_s": [
+      -6,
+      0
+     ],
+     "largest_abs_dev": 6
+    },
+    {
+     "gw": -1023,
+     "honest_s": 0,
+     "accepted_s": [
+      -6,
+      0
+     ],
+     "largest_abs_dev": 6
+    }
+   ],
+   "without_R2": [
+    {
+     "gw": 0,
+     "honest_s": 5,
+     "smallest_accepted_s": -8,
+     "largest_accepted_s": 4112,
+     "largest_abs_dev": 4107
+    },
+    {
+     "gw": 31,
+     "honest_s": 26,
+     "smallest_accepted_s": 23,
+     "largest_accepted_s": 4133,
+     "largest_abs_dev": 4107
+    },
+    {
+     "gw": 32,
+     "honest_s": 32,
+     "smallest_accepted_s": 24,
+     "largest_accepted_s": 4133,
+     "largest_abs_dev": 4101
+    },
+    {
+     "gw": 300,
+     "honest_s": 300,
+     "smallest_accepted_s": 292,
+     "largest_accepted_s": 4133,
+     "largest_abs_dev": 3833
+    },
+    {
+     "gw": 1023,
+     "honest_s": 1023,
+     "smallest_accepted_s": 1015,
+     "largest_accepted_s": 4133,
+     "largest_abs_dev": 3110
+    },
+    {
+     "gw": -33,
+     "honest_s": 0,
+     "smallest_accepted_s": -11,
+     "largest_accepted_s": 4100,
+     "largest_abs_dev": 4100
+    },
+    {
+     "gw": -1023,
+     "honest_s": 0,
+     "smallest_accepted_s": -11,
+     "largest_accepted_s": 3110,
+     "largest_abs_dev": 3110
+    }
+   ],
+   "multiplexer_form_unbound": {
+    "form": "s in {table value (only if the key is in the table range), gw, C}, selector tied to nothing",
+    "at_class_edge_positive": {
+     "gw": 1023,
+     "honest_s": 1023,
+     "also_accepted": 0,
+     "abs_dev": 1023
+    },
+    "at_class_edge_negative": {
+     "gw": -1023,
+     "honest_s": 0,
+     "also_accepted": -1023,
+     "abs_dev": 1023
+    },
+    "in_range_example": {
+     "gw": -32,
+     "honest_s": -6,
+     "also_accepted": [
+      -32,
+      0
+     ]
+    }
+   },
+   "note": "sets computed from the definitions (relation.stated_set, relation.no_R2_extremes); the first is checked exhaustively against a witness search on the toy format in U6"
+  },
+  "toy-e5": {
+   "without_the_bit_terms_of_R2": [
+    {
+     "gw": 0,
+     "honest_s": 5,
+     "accepted_s": [
+      5
+     ],
+     "largest_abs_dev": 0
+    },
+    {
+     "gw": 31,
+     "honest_s": 26,
+     "accepted_s": [
+      26
+     ],
+     "largest_abs_dev": 0
+    },
+    {
+     "gw": 32,
+     "honest_s": 27,
+     "accepted_s": [
+      27
+     ],
+     "largest_abs_dev": 0
+    },
+    {
+     "gw": 300,
+     "honest_s": 295,
+     "accepted_s": [
+      295
+     ],
+     "largest_abs_dev": 0
+    },
+    {
+     "gw": 1023,
+     "honest_s": 1018,
+     "accepted_s": [
+      1018
+     ],
+     "largest_abs_dev": 0
+    },
+    {
+     "gw": -33,
+     "honest_s": -6,
+     "accepted_s": [
+      -6
+     ],
+     "largest_abs_dev": 0
+    },
+    {
+     "gw": -1023,
+     "honest_s": -6,
+     "accepted_s": [
+      -6
+     ],
+     "largest_abs_dev": 0
+    }
+   ],
+   "without_R2": [
+    {
+     "gw": 0,
+     "honest_s": 5,
+     "smallest_accepted_s": -8,
+     "largest_accepted_s": 4100,
+     "largest_abs_dev": 4095
+    },
+    {
+     "gw": 31,
+     "honest_s": 26,
+     "smallest_accepted_s": 23,
+     "largest_accepted_s": 4121,
+     "largest_abs_dev": 4095
+    },
+    {
+     "gw": 32,
+     "honest_s": 27,
+     "smallest_accepted_s": 24,
+     "largest_accepted_s": 4121,
+     "largest_abs_dev": 4094
+    },
+    {
+     "gw": 300,
+     "honest_s": 295,
+     "smallest_accepted_s": 292,
+     "largest_accepted_s": 4121,
+     "largest_abs_dev": 3826
+    },
+    {
+     "gw": 1023,
+     "honest_s": 1018,
+     "smallest_accepted_s": 1015,
+     "largest_accepted_s": 4121,
+     "largest_abs_dev": 3103
+    },
+    {
+     "gw": -33,
+     "honest_s": -6,
+     "smallest_accepted_s": -11,
+     "largest_accepted_s": 4088,
+     "largest_abs_dev": 4094
+    },
+    {
+     "gw": -1023,
+     "honest_s": -6,
+     "smallest_accepted_s": -11,
+     "largest_accepted_s": 3098,
+     "largest_abs_dev": 3104
+    }
+   ],
+   "multiplexer_form_unbound": null,
+   "note": "sets computed from the definitions (relation.stated_set, relation.no_R2_extremes); the first is checked exhaustively against a witness search on the toy format in U6"
+  },
+  "toy-d1": {
+   "without_the_bit_terms_of_R2": [
+    {
+     "gw": 0,
+     "honest_s": 5,
+     "accepted_s": [
+      5
+     ],
+     "largest_abs_dev": 0
+    },
+    {
+     "gw": 31,
+     "honest_s": 26,
+     "accepted_s": [
+      26
+     ],
+     "largest_abs_dev": 0
+    },
+    {
+     "gw": 32,
+     "honest_s": 32,
+     "accepted_s": [
+      27,
+      32
+     ],
+     "largest_abs_dev": 5
+    },
+    {
+     "gw": 300,
+     "honest_s": 300,
+     "accepted_s": [
+      295,
+      300
+     ],
+     "largest_abs_dev": 5
+    },
+    {
+     "gw": 1023,
+     "honest_s": 1023,
+     "accepted_s": [
+      1018,
+      1023
+     ],
+     "largest_abs_dev": 5
+    },
+    {
+     "gw": -33,
+     "honest_s": -6,
+     "accepted_s": [
+      -6
+     ],
+     "largest_abs_dev": 0
+    },
+    {
+     "gw": -1023,
+     "honest_s": -6,
+     "accepted_s": [
+      -6
+     ],
+     "largest_abs_dev": 0
+    }
+   ],
+   "without_R2": [
+    {
+     "gw": 0,
+     "honest_s": 5,
+     "smallest_accepted_s": -8,
+     "largest_accepted_s": 4106,
+     "largest_abs_dev": 4101
+    },
+    {
+     "gw": 31,
+     "honest_s": 26,
+     "smallest_accepted_s": 23,
+     "largest_accepted_s": 4127,
+     "largest_abs_dev": 4101
+    },
+    {
+     "gw": 32,
+     "honest_s": 32,
+     "smallest_accepted_s": 24,
+     "largest_accepted_s": 4127,
+     "largest_abs_dev": 4095
+    },
+    {
+     "gw": 300,
+     "honest_s": 300,
+     "smallest_accepted_s": 292,
+     "largest_accepted_s": 4127,
+     "largest_abs_dev": 3827
+    },
+    {
+     "gw": 1023,
+     "honest_s": 1023,
+     "smallest_accepted_s": 1015,
+     "largest_accepted_s": 4127,
+     "largest_abs_dev": 3104
+    },
+    {
+     "gw": -33,
+     "honest_s": -6,
+     "smallest_accepted_s": -11,
+     "largest_accepted_s": 4094,
+     "largest_abs_dev": 4100
+    },
+    {
+     "gw": -1023,
+     "honest_s": -6,
+     "smallest_accepted_s": -11,
+     "largest_accepted_s": 3104,
+     "largest_abs_dev": 3110
+    }
+   ],
+   "multiplexer_form_unbound": {
+    "form": "s in {table value (only if the key is in the table range), gw, C}, selector tied to nothing",
+    "at_class_edge_positive": {
+     "gw": 1023,
+     "honest_s": 1023,
+     "also_accepted": -6,
+     "abs_dev": 1029
+    },
+    "at_class_edge_negative": {
+     "gw": -1023,
+     "honest_s": -6,
+     "also_accepted": -1023,
+     "abs_dev": 1017
+    },
+    "in_range_example": {
+     "gw": -32,
+     "honest_s": -6,
+     "also_accepted": [
+      -32,
+      -6
+     ]
+    }
+   },
+   "note": "sets computed from the definitions (relation.stated_set, relation.no_R2_extremes); the first is checked exhaustively against a witness search on the toy format in U6"
+  }
+ },
+ "statement_cost": {
+  "source": "research/operators/qwen_m3/count_m3.py imported unchanged (mlp_statement, vrem, flookup, summarize, max_T)",
+  "hidden_units": 17408,
+  "base_per_hidden_unit": {
+   "function_lookups": 1,
+   "range_cells": 3,
+   "keys": 9,
+   "gate_columns": 3,
+   "relations": 7
+  },
+  "statements": {
+   "table only (rejects outside the domain, as on main)": {
+    "per_unit_added": {
+     "keys": 0,
+     "gate_columns": 0,
+     "relations": 0,
+     "range_cells": 0
+    },
+    "T16": {
+     "gate_columns": 835584,
+     "range_cells": 835584,
+     "lkp_keys": 2752512,
+     "relations": 2031616,
+     "laid_columns": 4423680,
+     "log_length": 23,
+     "fits_log22": false
+    },
+    "largest_T_that_fits_log22": 15
+   },
+   "table only (rejects outside the domain, as on main) + h exact [-2^23, 2^23)": {
+    "per_unit_added": {
+     "keys": 2,
+     "gate_columns": 0,
+     "relations": 1,
+     "range_cells": -1
+    },
+    "T16": {
+     "gate_columns": 835584,
+     "range_cells": 557056,
+     "lkp_keys": 3309568,
+     "relations": 2310144,
+     "laid_columns": 4702208,
+     "log_length": 23,
+     "fits_log22": false
+    },
+    "largest_T_that_fits_log22": 14
+   },
+   "clip": {
+    "per_unit_added": {
+     "keys": 4,
+     "gate_columns": 1,
+     "relations": 3,
+     "range_cells": 0
+    },
+    "T16": {
+     "gate_columns": 1114112,
+     "range_cells": 835584,
+     "lkp_keys": 3866624,
+     "relations": 2867200,
+     "laid_columns": 5816320,
+     "log_length": 23,
+     "fits_log22": false
+    },
+    "largest_T_that_fits_log22": 11
+   },
+   "clip + h exact [-2^23, 2^23)": {
+    "per_unit_added": {
+     "keys": 6,
+     "gate_columns": 1,
+     "relations": 4,
+     "range_cells": -1
+    },
+    "T16": {
+     "gate_columns": 1114112,
+     "range_cells": 557056,
+     "lkp_keys": 4423680,
+     "relations": 3145728,
+     "laid_columns": 6094848,
+     "log_length": 23,
+     "fits_log22": false
+    },
+    "largest_T_that_fits_log22": 10
+   },
+   "excess": {
+    "per_unit_added": {
+     "keys": 4,
+     "gate_columns": 1,
+     "relations": 3,
+     "range_cells": 0
+    },
+    "T16": {
+     "gate_columns": 1114112,
+     "range_cells": 835584,
+     "lkp_keys": 3866624,
+     "relations": 2867200,
+     "laid_columns": 5816320,
+     "log_length": 23,
+     "fits_log22": false
+    },
+    "largest_T_that_fits_log22": 11
+   },
+   "excess + h exact [-2^23, 2^23)": {
+    "per_unit_added": {
+     "keys": 6,
+     "gate_columns": 1,
+     "relations": 4,
+     "range_cells": -1
+    },
+    "T16": {
+     "gate_columns": 1114112,
+     "range_cells": 557056,
+     "lkp_keys": 4423680,
+     "relations": 3145728,
+     "laid_columns": 6094848,
+     "log_length": 23,
+     "fits_log22": false
+    },
+    "largest_T_that_fits_log22": 10
+   },
+   "branch": {
+    "per_unit_added": {
+     "keys": 8,
+     "gate_columns": 2,
+     "relations": 7,
+     "range_cells": 0
+    },
+    "T16": {
+     "gate_columns": 1392640,
+     "range_cells": 835584,
+     "lkp_keys": 4980736,
+     "relations": 3981312,
+     "laid_columns": 7208960,
+     "log_length": 23,
+     "fits_log22": false
+    },
+    "largest_T_that_fits_log22": 9
+   },
+   "branch + h exact [-2^23, 2^23)": {
+    "per_unit_added": {
+     "keys": 10,
+     "gate_columns": 2,
+     "relations": 8,
+     "range_cells": -1
+    },
+    "T16": {
+     "gate_columns": 1392640,
+     "range_cells": 557056,
+     "lkp_keys": 5537792,
+     "relations": 4259840,
+     "laid_columns": 7487488,
+     "log_length": 23,
+     "fits_log22": false
+    },
+    "largest_T_that_fits_log22": 8
+   }
+  },
+  "note": "counted from the lowering written in the note, nothing built; added relations are counted at 3 terms each (count_m3 calls its term totals provisional); the public table rows are listed per candidate, they are not in the layout"
+ }
+}

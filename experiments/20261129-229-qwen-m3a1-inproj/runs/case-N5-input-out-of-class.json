@@ -1,0 +1,15 @@
+{
+ "start_utc": "2026-11-29T02:36:21Z",
+ "args": [
+  "case",
+  "N5-input-out-of-class",
+  "1"
+ ],
+ "exit": 0,
+ "wall_s": 4.707,
+ "stdout": [
+  "{\"mode\":\"negative\",\"case\":\"N5-input-out-of-class\",\"prover_seed\":1,\"accepted\":false,\"admitted\":false,\"admit_why\":\"admission: a public input value is outside [-2047, 2047]\",\"trace_accepted\":false,\"trace_why\":\"not run: the public input was refused at admission\",\"lin_accepted\":false,\"lin_why\":\"not run: the public input was refused at admission\",\"outputs_match_reference\":null,\"rows_covered\":514,\"output_cells\":1028,\"product_columns_used\":20178,\"log_length\":15,\"relations\":39328,\"table_matrix\":[595,8192],\"input_length\":5120,\"lin_own_test_claims\":6,\"trace_proof_bytes\":420920,\"lin_proof_bytes\":223608,\"commit_s\":3.565,\"prove_s\":1.024,\"verify_s\":0.000,\"peak_rss_kb\":485652}"
+ ],
+ "max_rss_kb_time": 485652,
+ "stderr_tail": []
+}
