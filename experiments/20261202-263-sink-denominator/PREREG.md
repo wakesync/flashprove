@@ -101,3 +101,9 @@ No lookup or proof of the table, no computation or authentication of any logit, 
 ## Amendments
 
 (empty at registration)
+
+### A1, 2026-12-02T12:41Z (`date -u` read 12:40:47Z), committed with the code and before run 1
+
+Code exists (`fixtures.py`, `candidate.py`, `oracle.py`, `run.py`, `test_helpers.py`). One debug run on the debug fixture only (seed 99001, output kept outside the repository; no registered fixture was evaluated): table guard passed (first zero weight at d = 3017, as the hand estimate above used), width check passed, oracle stability 4.1e-50.
+
+Additions to reporting, no bar moved: (1) Because the PREREG already expects R itself to fail at BANK-1024, a control could be counted "detected" only through that same failing check. The registered detection definition is unchanged (at least one anchor or tolerance check fails under the variant), and each control is ALSO reported with the number of failing checks that do NOT fail under R (`detected_beyond_R`); RESULTS states both. (2) Under C1, a row with no legal key has an empty denominator; the code reports D = 0 and no output for that coordinate and counts it as a failed tolerance check of the variant (C1 only; R and the other variants always have the sink weight, at least 1, in D). (3) In the debug fixture the DS and INK generators happen to draw the same first row (same seed, same draw order); the registered seeds differ per profile, so this does not apply to registered fixtures.
