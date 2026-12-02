@@ -283,6 +283,9 @@ if [ $unit_test = yes ]; then
 else
   skip unit "--without-unit-test was given"
 fi
+# fold_constants_test.py checks weight_sums.py's fold_constants() against main's two literals and an independent
+# computation (the step "unit" checks the C++ twin against the same words).
+python_step fold-constants.py python3 -B "$tests/fold_constants_test.py"
 
 # Over four seeds in a row, oracle.py gives each tensor of its list `COMMITTED` each of the four
 # storage types (F32, Q4_K, Q5_K, Q6_K) once. A command without --eres uses its default, 11.
