@@ -4,8 +4,9 @@
 
 """Tests fold_constants() of weight_sums/weight_sums.py against main's literals and an independent computation.
 
-fold_constants(width, head) returns the binary32 bit patterns of the two constants of the conversion rule
-(scales/README.md, "The exponent of each cell", step 2). This test checks:
+fold_constants(width, head) returns the binary32 bit patterns of the two fold constants it defines using
+c = sqrt(d) / 2^t. This c equals the sqrt(d) / 64 in docs/model.md section 11.3 only when t = 6;
+for other widths, using c is a choice made in PR #234. This test checks:
 1. at (5120, 128) the words 0x3F8F1BBD and 0x3DCA62C2, the literals that weight_sums.py and bin/weight_sums held
    before fold_constants() existed;
 2. at (5120, 256) the words recorded in experiments/20261129-214-fold-constants/values.json;
