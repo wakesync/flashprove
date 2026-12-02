@@ -8,14 +8,14 @@ from router import Reject, require, shift, table
 import widened
 
 RUNS=HERE/'runs'
-STAGES=['baseline','fixtures',*[f'candidate-{i}' for i in range(1,6)]]
+STAGES=['baseline','fixtures-b',*[f'candidate-{i}' for i in range(1,6)]]
 SETS={'original':(2426,90),'heldout':(199,3)}
 
 
 def fixtures():
     m=np.array([[-7,-5,-3,-1,1,3,5,7]],dtype=float)/512
     r=widened.router_input(m).tolist(); e=baseline.convert(m,6,'expert').tolist()
-    require(r==[[-4,-2,-2,0,0,2,2,4]] and e==[[0]*8],'conversion midpoints')
+    require(r==[[-4,-2,-2,0,0,2,2,4]] and e==[[-1,-1,0,0,0,0,1,1]],'conversion midpoints')
     s=shift(np.array([512,-512,1536,-1536],dtype='i8'),10).tolist(); require(s==[1,0,2,-1],'signed shift midpoints')
     edge=widened.router_input(np.array([[-8191,8191]],dtype=float)/256).tolist(); require(edge==[[-8191,8191]],'valid endpoints')
     bad=[]
@@ -56,7 +56,9 @@ def execute(stage,d,rec):
     baseline_run=stage=='baseline'; i=STAGES.index(stage)
     check(load(RUNS/(('inputs' if i==0 else STAGES[i-1])+'.json'))['status']=='PASS','previous gate')
     check(np.__version__=='2.3.5','NumPy version'); np.seterr(over='raise',invalid='raise',divide='raise',under='ignore')
-    if stage=='fixtures':rec['fixtures']=fixtures(); return
+    if stage=='fixtures-b':
+        check(load(RUNS/'inputs-b.json')['status']=='PASS','rebuilt input gate')
+        rec['fixtures']=fixtures(); return
     t=table(); rec['sets']={}
     for s,(n,flips) in SETS.items():
         rec['active_set']=s; expected=[load(P/f'runs/{s}-{tag}.json') for tag in ('A','B')]

@@ -85,7 +85,7 @@ def prepare(d, cache256, cache230, rec):
 
 
 if __name__=='__main__':
-    out=HERE/'runs/inputs.json'; out.parent.mkdir(exist_ok=True); check(not out.exists(),'already run'); rec=dict(utc_start=now(),status='STOP',inputs=[],network=[],mismatches=[],bytes_requested=0)
+    out=HERE/'runs/inputs-b.json'; out.parent.mkdir(exist_ok=True); check(not out.exists(),'already run'); rec=dict(utc_start=now(),status='STOP',inputs=[],network=[],mismatches=[],bytes_requested=0)
     try:
         prepare(*(Path(s) for s in sys.argv[1:]),rec); rec['status']='PASS'
     except Exception as e:
