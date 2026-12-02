@@ -72,9 +72,12 @@ class Inputs:
             name=r['name']; info=h[name]; lo,hi=[x+8+n for x in info['data_offsets']]
             check([lo,hi]==r['file_range'] and hi-lo==r['bytes'] and (info['shape'],info['dtype'])==(r['shape'],r['dtype']),'header '+name)
             self.cached(cache/'t'/(name+'.bin'),t/(name+'.bin'),r['sha256'],BASE+FILE,lo,hi,r['shape'],r['dtype'])
-        embed='model.llm.embed_tokens.weight'; names=[k for k in h if k.endswith(('embed_tokens.weight','tok_embeddings.weight','embed.weight'))]; check(len(names)==1,'embedding tensor lookup'); embed=names[0]
-        info=h[embed]; check(info['dtype']=='BF16' and info['shape'][1]==2304,'embedding layout'); base=info['data_offsets'][0]+8+n
+        info=h['model.llm.embed.weight']
+        check(info['dtype']=='BF16' and info['shape']==[201024,2304],'embedding layout')
+        base=info['data_offsets'][0]+8+n
         ids=rows['ids']; w=4608
+        first_request=hist[41]  # 228 requests.jsonl, line 42: first embedding range
+        check(first_request['url']==BASE+FILE and base+w==first_request['range'][0]==1144416,'embedding row 1 offset')
         check(ids==sorted(set(ids)) and len(ids)*w==rows['bytes'] and max(ids)<info['shape'][0],'embedding manifest')
         b=(cache/'t/embed_rows.bin').read_bytes() if (cache/'t/embed_rows.bin').is_file() else b''
         reuse=sha(b)==rows['sha256'] and len(b)==rows['bytes']; self.logs.append(dict(cache_file='embed_rows.bin',cache_match=reuse,sha256=rows['sha256'],bytes=rows['bytes'],dtype='BF16',shape=[len(ids),2304],url=BASE+FILE,original_requests='228 runs/requests.jsonl',utc_start=now(),range_rule='for sorted ids in 228 runs/embed_rows.json: [base+4608*id,base+4608*(id+1))',base=base))
