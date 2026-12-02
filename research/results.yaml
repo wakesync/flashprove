@@ -2268,11 +2268,11 @@ results:
       - {"name": "qwen_gain_first_candidate_differing_coordinates", "stat": "median", "value": 7, "total": 512, "unit": "count", "n": 5, "spread": {"sd": 0.0, "min": 7, "max": 7}, "hardware": "cpu-epyc-rome-kvm-16", "date": "2026-12-02", "commit": "8e178f408ff075db14e039551cf9cd7e98bab641", "source": "experiments/20261202-264-qwen-gain-first/runs/summary.json", "note": "Measured, unreplicated. Median number of unequal decoded coordinates per execution of the same four-token fixture, against M2. Five deterministic executions, denominator 512 each."}
 
   - id: expert-asymmetric-cap
-    title: "DeepSeek and GLM routed-expert activation: asymmetric gate cap on a synthetic Q8 grid (#274)"
+    title: "Local transcription of pinned DeepSeek and GLM source: one integer table for the asymmetric gate cap on supplied synthetic Q8 inputs (#274)"
     status: "measured"
     replication: "unreplicated"
     pr: 275
-    summary: "PASS on the registered grid, measured and unreplicated: 0/212,992 cap or error failures per local source transcription. Worst absolute error 0.00019805037805 in real units for each, below 1/4096. Both named wrong-semantics controls failed at their hand anchors. Five identical result digests test determinism, not replication. No weights, native precision, full expert, proof or performance claim."
+    summary: "PASS, measured and unreplicated: 0/212,992 cap or error failures per local source transcription on supplied synthetic Q8 inputs. The grid pairs every gate integer in the registered range with only the 13 registered up values. Worst absolute error 0.00019805037805 in real units for each, below 1/4096. Both named wrong-semantics controls failed at their hand anchors. Five identical result digests test determinism, not replication. No weights, native precision, full expert, proof or performance claim."
     conditions: "CPU only, one fixed Q16 table, supplied Q8 integers, signed ties-to-even Q12 output. All gate integers crossed with 13 specified up integers, not all combinations. Separate 60/100-digit scalar transcriptions of pinned sources, not running frameworks."
     evidence: ["experiments/20261202-274-expert-asymmetric-cap/RESULTS.md", "experiments/20261202-274-expert-asymmetric-cap/PREREG.md", "experiments/20261202-274-expert-asymmetric-cap/ENV.json", "experiments/20261202-274-expert-asymmetric-cap/runs/summary.json", "experiments/20261202-274-expert-asymmetric-cap/runs/run-1.json", "experiments/20261202-274-expert-asymmetric-cap/runs/run-2.json", "experiments/20261202-274-expert-asymmetric-cap/runs/run-3.json", "experiments/20261202-274-expert-asymmetric-cap/runs/run-4.json", "experiments/20261202-274-expert-asymmetric-cap/runs/run-5.json"]
     metrics:

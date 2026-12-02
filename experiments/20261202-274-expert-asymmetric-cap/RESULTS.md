@@ -1,6 +1,6 @@
-# PASS: one upper-only gate table meets the Q12 error bar on the registered grid
+# PASS: one upper-only gate table meets the Q12 error bar in local transcriptions of pinned DeepSeek and GLM source on the registered grid of supplied synthetic Q8 inputs
 
-Measured, unreplicated. Neither source transcription had a cap mismatch or an error above one Q12 unit in 212,992 synthetic pairs. The largest absolute error for each was about **0.00019805037805** real units, below **0.000244140625**. Five fresh processes scored the same fixture, not five independent samples. Full-precision per-source maxima and repeat statistics: [`runs/summary.json`](runs/summary.json); bar and grid: [`PREREG.md`](PREREG.md).
+Measured, unreplicated. Neither source transcription had a cap mismatch or an error above one Q12 unit in 212,992 synthetic pairs: every registered gate integer paired with only the 13 registered up values. The largest absolute error for each was about **0.00019805037805** real units, below **0.000244140625**. Five fresh processes scored the same fixture, not five independent samples. Full-precision per-source maxima and repeat statistics: [`runs/summary.json`](runs/summary.json); bar and grid: [`PREREG.md`](PREREG.md).
 
 | Registered item | Verdict | Evidence |
 |---|---|---|
@@ -16,3 +16,7 @@ Measured, unreplicated. Neither source transcription had a cap mismatch or an er
 ## NOT established
 
 Only the gate integer varies exhaustively; the up operand uses the registered list, not its full domain. These are independently coded, same-author readings of the pinned texts, not two running frameworks or independent replications. No weights, native activation conversion, route weights, down projection, full block, token or model fidelity. No proof, verifier, circuit cost, memory saving or speed claim. See [reproduction commands](README.md).
+
+## Review corrections (2026-12-02 19:20:50 UTC)
+
+The headline now identifies the local source transcriptions and the supplied inputs. The opening paragraph and ledger summary distinguish the full gate sweep from the limited set of up values. No experiment was rerun and no measurements changed.
