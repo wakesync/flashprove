@@ -687,14 +687,80 @@ inline void locate(Tensor &tensor, const Shard &shard) {
 // w = RNE(2^e * p) is the element's integer. The page docs/model.md writes pi for p, c_0 for c and,
 // in the block formats, h and h_min for d and dmin, mn for m, and c for the code q.
 
+// The binary32 bit pattern of RN32(sqrt(n / d)) for 1 <= n < 2^32 and 1 <= d < 2^64 with n / d at
+// least 2^-64 and below 4: the exact real root, rounded once to the nearest binary32 number, ties
+// to even. Integers only: m = sqrt(n / d) * 2^k is brought into [2^23, 2^24), m0 = floor(m) is an
+// integer square root, and m is compared with m0 + 1/2 by squaring. Every product fits 128 bits.
+// weight_sums.py's rn32_sqrt_word() computes the same word.
+constexpr std::uint32_t rn32_sqrt_word(std::uint64_t n, std::uint64_t d) {
+  using U = unsigned __int128;
+  int k = 0;
+  U num = n, den = d;
+  // n / d < 4 and n / d >= 2^-64, so 0 <= k <= 56 below.
+  while (num < (den << 46)) {
+    ++k;
+    num <<= 2;
+  }
+  while (num >= (den << 48)) { // only if n / d >= 2^48, which the callers exclude; kept for completeness
+    --k;
+    den <<= 2;
+  }
+  const U floor_q = num / den; // floor(sqrt(num / den)) = isqrt(floor(num / den))
+  U m = 0;
+  for (int bit = 24; bit >= 0; --bit) { // floor_q < 2^48, so its root is below 2^24
+    const U trial = m | (U(1) << bit);
+    if (trial * trial <= floor_q) m = trial;
+  }
+  const U left = 4 * num, right = (2 * m + 1) * (2 * m + 1) * den;
+  if (left > right || (left == right && (m & 1) == 1)) ++m;
+  int exponent = 23 - k;
+  if (m == (U(1) << 24)) {
+    m >>= 1;
+    ++exponent;
+  }
+  return (static_cast<std::uint32_t>(exponent + 127) << 23) | static_cast<std::uint32_t>(m - (U(1) << 23));
+}
+
+// The two fold constants for a width d and a head size dh, both from 1 to 2^32 - 1, as binary32 bit
+// patterns: t is the largest integer with 4^t <= d, c = sqrt(d) / 2^t, norm = RN32(c) and query =
+// RN32(c / sqrt(dh)), each one rounding of the exact real.
+// What the documents state: docs/model.md, section 11.3, gives the constants as RN32(sqrt(d) / 64) and,
+// for the query matrix, RN32(sqrt(d) / 64 / sqrt(dh)), and says they are right for d = 5,120 and
+// dh = 128 only. scales/README.md gives the conversion's constant as sqrt(d) / 64 too. Neither states
+// sqrt(d) / 2^t as the conversion's constant. For 4,096 <= d < 16,384, t = 6 and c = sqrt(d) / 64, the
+// documented constant. For every other width (t != 6), using c is a choice made with this function,
+// not a rule that those documents state. c is what scales/README.md ("The exponent of each cell",
+// step 2) defines for the exponents of the fit's norm sites, and that README says sqrt(d) / 64 cancels
+// c only where t = 6. For t != 6 the words differ from the documented form: at (2048, 64), norm is
+// 0x3FB504F3 (sqrt(2)), while sqrt(2048) / 64 is half of that, 0x3F3504F3. The choice is argued in
+// experiments/20261129-214-fold-constants/PREREG.md and is not tested against the scales of scales/.
+// What is tested is the arithmetic, not the choice: tests/unit_test.cpp (test_fold_constants) pins the
+// words at seven shapes, (2048, 64) among them, and tests/fold_constants_test.py compares
+// weight_sums.py's words with a second exact computation of the same formula. plan() accepts
+// (5120, 128) only, so no other shape reaches a sums file. weight_sums.py's fold_constants() computes
+// the same words.
+struct FoldConstants {
+  std::uint32_t norm;
+  std::uint32_t query;
+};
+constexpr FoldConstants fold_constants(std::uint32_t width, std::uint32_t head) {
+  int t = 0;
+  while (t < 15 && (std::uint64_t{1} << (2 * (t + 1))) <= width) ++t;
+  const std::uint64_t four_t = std::uint64_t{1} << (2 * t);
+  return {rn32_sqrt_word(width, four_t), rn32_sqrt_word(width, four_t * head)};
+}
+
 // The only model width (metadata key embedding_length) and head dimension (attention.key_length)
-// that plan() accepts. The two constants below are right for these values only. kQueryConstant
-// includes the attention scale, 1 / sqrt(128).
+// that plan() accepts. The two constants are computed by fold_constants() for these values; at
+// (5120, 128) the rule gives 0x3F8F1BBD and 0x3DCA62C2 (checked below and in tests/unit_test.cpp).
+// kQueryConstant includes the attention scale, 1 / sqrt(128).
 constexpr std::uint32_t kWidth = 5120;
 constexpr std::uint32_t kHeadDimension = 128;
 
-constexpr std::uint32_t kNormConstant = 0x3F8F1BBDu;  // RN32(sqrt(5120) / 64), as a binary32 bit pattern
-constexpr std::uint32_t kQueryConstant = 0x3DCA62C2u; // RN32(sqrt(5120) / 64 / sqrt(128)), as a binary32 bit pattern
+constexpr std::uint32_t kNormConstant = fold_constants(kWidth, kHeadDimension).norm;   // RN32(sqrt(5120) / 64)
+constexpr std::uint32_t kQueryConstant = fold_constants(kWidth, kHeadDimension).query; // RN32(sqrt(5120) / 64 / sqrt(128))
+static_assert(kNormConstant == 0x3F8F1BBDu && kQueryConstant == 0x3DCA62C2u,
+              "the rule must give main's two literals at width 5120 and head dimension 128");
 
 // A tensor with the role matrix or embedding is committed. The output head has the role matrix.
 enum class Role { ignored, norm, matrix, embedding };

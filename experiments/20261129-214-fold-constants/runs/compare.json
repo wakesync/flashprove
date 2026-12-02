@@ -1,0 +1,242 @@
+{
+  "rows": [
+    {
+      "input": "oracle.1.eres11",
+      "program": "cpp",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "c140c7ae1eee83176c72a7ae723f147345d48ed31bc1fdd19af104a7f859313a",
+      "head_sha256": "c140c7ae1eee83176c72a7ae723f147345d48ed31bc1fdd19af104a7f859313a",
+      "expected_sha256": "c140c7ae1eee83176c72a7ae723f147345d48ed31bc1fdd19af104a7f859313a",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.1.eres11",
+      "program": "py",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "c140c7ae1eee83176c72a7ae723f147345d48ed31bc1fdd19af104a7f859313a",
+      "head_sha256": "c140c7ae1eee83176c72a7ae723f147345d48ed31bc1fdd19af104a7f859313a",
+      "expected_sha256": "c140c7ae1eee83176c72a7ae723f147345d48ed31bc1fdd19af104a7f859313a",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.2.eres11",
+      "program": "cpp",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "a8195662ab61568742450be6c41a38539cc7ddc7e3b4925f092c23d3fc10f854",
+      "head_sha256": "a8195662ab61568742450be6c41a38539cc7ddc7e3b4925f092c23d3fc10f854",
+      "expected_sha256": "a8195662ab61568742450be6c41a38539cc7ddc7e3b4925f092c23d3fc10f854",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.2.eres11",
+      "program": "py",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "a8195662ab61568742450be6c41a38539cc7ddc7e3b4925f092c23d3fc10f854",
+      "head_sha256": "a8195662ab61568742450be6c41a38539cc7ddc7e3b4925f092c23d3fc10f854",
+      "expected_sha256": "a8195662ab61568742450be6c41a38539cc7ddc7e3b4925f092c23d3fc10f854",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.3.eres11",
+      "program": "cpp",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "d2812035bc633de725c47e1d14fdf61c51b96a2ac6639fc5b7864f6231497600",
+      "head_sha256": "d2812035bc633de725c47e1d14fdf61c51b96a2ac6639fc5b7864f6231497600",
+      "expected_sha256": "d2812035bc633de725c47e1d14fdf61c51b96a2ac6639fc5b7864f6231497600",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.3.eres11",
+      "program": "py",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "d2812035bc633de725c47e1d14fdf61c51b96a2ac6639fc5b7864f6231497600",
+      "head_sha256": "d2812035bc633de725c47e1d14fdf61c51b96a2ac6639fc5b7864f6231497600",
+      "expected_sha256": "d2812035bc633de725c47e1d14fdf61c51b96a2ac6639fc5b7864f6231497600",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.4.eres11",
+      "program": "cpp",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "6ad6feb139725dab390de7b53e5d6a1d241f112b6d88c8f3073d72a14ef84744",
+      "head_sha256": "6ad6feb139725dab390de7b53e5d6a1d241f112b6d88c8f3073d72a14ef84744",
+      "expected_sha256": "6ad6feb139725dab390de7b53e5d6a1d241f112b6d88c8f3073d72a14ef84744",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.4.eres11",
+      "program": "py",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "6ad6feb139725dab390de7b53e5d6a1d241f112b6d88c8f3073d72a14ef84744",
+      "head_sha256": "6ad6feb139725dab390de7b53e5d6a1d241f112b6d88c8f3073d72a14ef84744",
+      "expected_sha256": "6ad6feb139725dab390de7b53e5d6a1d241f112b6d88c8f3073d72a14ef84744",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.100.eres11",
+      "program": "cpp",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "76e8d371c6b13a7f4a3fc7922d0c007efa711255ce4ef131c26c227b1a12b2e2",
+      "head_sha256": "76e8d371c6b13a7f4a3fc7922d0c007efa711255ce4ef131c26c227b1a12b2e2",
+      "expected_sha256": "76e8d371c6b13a7f4a3fc7922d0c007efa711255ce4ef131c26c227b1a12b2e2",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.100.eres11",
+      "program": "py",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "76e8d371c6b13a7f4a3fc7922d0c007efa711255ce4ef131c26c227b1a12b2e2",
+      "head_sha256": "76e8d371c6b13a7f4a3fc7922d0c007efa711255ce4ef131c26c227b1a12b2e2",
+      "expected_sha256": "76e8d371c6b13a7f4a3fc7922d0c007efa711255ce4ef131c26c227b1a12b2e2",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.101.eres11",
+      "program": "cpp",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "28838848b76487444a1b4f56a98201e74a7a85f37ebf1e3b4baef64a457f04c5",
+      "head_sha256": "28838848b76487444a1b4f56a98201e74a7a85f37ebf1e3b4baef64a457f04c5",
+      "expected_sha256": "28838848b76487444a1b4f56a98201e74a7a85f37ebf1e3b4baef64a457f04c5",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.101.eres11",
+      "program": "py",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "28838848b76487444a1b4f56a98201e74a7a85f37ebf1e3b4baef64a457f04c5",
+      "head_sha256": "28838848b76487444a1b4f56a98201e74a7a85f37ebf1e3b4baef64a457f04c5",
+      "expected_sha256": "28838848b76487444a1b4f56a98201e74a7a85f37ebf1e3b4baef64a457f04c5",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.102.eres11",
+      "program": "cpp",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "faac162054551dd0fc0f7a0c565064647f23501a872b6d455b5c64bfafd6c8a4",
+      "head_sha256": "faac162054551dd0fc0f7a0c565064647f23501a872b6d455b5c64bfafd6c8a4",
+      "expected_sha256": "faac162054551dd0fc0f7a0c565064647f23501a872b6d455b5c64bfafd6c8a4",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.102.eres11",
+      "program": "py",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "faac162054551dd0fc0f7a0c565064647f23501a872b6d455b5c64bfafd6c8a4",
+      "head_sha256": "faac162054551dd0fc0f7a0c565064647f23501a872b6d455b5c64bfafd6c8a4",
+      "expected_sha256": "faac162054551dd0fc0f7a0c565064647f23501a872b6d455b5c64bfafd6c8a4",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.1.eres10",
+      "program": "cpp",
+      "extra_arguments": [
+        "--eres",
+        "10"
+      ],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "ff6ae0e28cdda827089fde935b6a71fabd8364a83a62eaed88d60b0ccc0fa93c",
+      "head_sha256": "ff6ae0e28cdda827089fde935b6a71fabd8364a83a62eaed88d60b0ccc0fa93c",
+      "expected_sha256": "ff6ae0e28cdda827089fde935b6a71fabd8364a83a62eaed88d60b0ccc0fa93c",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.1.eres10",
+      "program": "py",
+      "extra_arguments": [
+        "--eres",
+        "10"
+      ],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "ff6ae0e28cdda827089fde935b6a71fabd8364a83a62eaed88d60b0ccc0fa93c",
+      "head_sha256": "ff6ae0e28cdda827089fde935b6a71fabd8364a83a62eaed88d60b0ccc0fa93c",
+      "expected_sha256": "ff6ae0e28cdda827089fde935b6a71fabd8364a83a62eaed88d60b0ccc0fa93c",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "oracle.2.eres11--decode-twice",
+      "program": "py",
+      "extra_arguments": [
+        "--decode-twice"
+      ],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "a8195662ab61568742450be6c41a38539cc7ddc7e3b4925f092c23d3fc10f854",
+      "head_sha256": "a8195662ab61568742450be6c41a38539cc7ddc7e3b4925f092c23d3fc10f854",
+      "expected_sha256": "a8195662ab61568742450be6c41a38539cc7ddc7e3b4925f092c23d3fc10f854",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "make_model",
+      "program": "cpp",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "1bb95443573883e36231cf48975932b81b6435ebea72ad50dbd70d6ad0cf275e",
+      "head_sha256": "1bb95443573883e36231cf48975932b81b6435ebea72ad50dbd70d6ad0cf275e",
+      "expected_sha256": "1bb95443573883e36231cf48975932b81b6435ebea72ad50dbd70d6ad0cf275e",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    },
+    {
+      "input": "make_model",
+      "program": "py",
+      "extra_arguments": [],
+      "base_status": 0,
+      "head_status": 0,
+      "base_sha256": "1bb95443573883e36231cf48975932b81b6435ebea72ad50dbd70d6ad0cf275e",
+      "head_sha256": "1bb95443573883e36231cf48975932b81b6435ebea72ad50dbd70d6ad0cf275e",
+      "expected_sha256": "1bb95443573883e36231cf48975932b81b6435ebea72ad50dbd70d6ad0cf275e",
+      "head_equals_base": true,
+      "head_equals_expected": true
+    }
+  ],
+  "comparisons": 19,
+  "all_byte_identical": true
+}
