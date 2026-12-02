@@ -1,0 +1,282 @@
+{
+ "experiment": "20261129-222-silu-repairs",
+ "what": "unit tests U1 to U6, before the registered computation",
+ "T_decided_only_at": "|gw| <= 4,096 and the grid 16 i, |gw| <= 2^15 (U2, U3), and the points of U1",
+ "undecided_among_those": [],
+ "tests": [
+  {
+   "name": "U1 enclosure recurrence vs independent enclosure",
+   "points": 2058,
+   "expected_points": 2058,
+   "mismatches": [],
+   "pass_": true
+  },
+  {
+   "name": "U2 T(0), antisymmetry identity, float64 cross-check on |gw| <= 4096",
+   "T0": 0,
+   "identity_failures": [],
+   "float_checked": 8193,
+   "float_skipped_near_half": 0,
+   "float_disagreements": [],
+   "note": "float64 is used here only as a cross-check that must agree; it decides no reported number",
+   "pass_": true
+  },
+  {
+   "name": "U3 the 4,096 pinned v1 rows vs T(16 (i - 2048))",
+   "rows": 4096,
+   "differing": 0,
+   "first": [],
+   "row0": -11,
+   "row4095": 32741,
+   "max_abs": 32741,
+   "min_row": -1141,
+   "pass_": true
+  },
+  {
+   "name": "U4 worst-case finder (enumeration + tail ends) vs a naive loop over a whole toy class",
+   "toy_class": "|gw| < 2^10, enumeration to 2^8, synthetic integer target",
+   "comparisons": 180,
+   "mismatches": [],
+   "pass_": true
+  },
+  {
+   "name": "U5 copied ledger rows vs bounds.ROWS at S = 32,741",
+   "copied": 12,
+   "main_rows": 37,
+   "main_SILU": 32741,
+   "mismatches": [],
+   "main_rows_naming_the_silu_table_not_copied": [
+    "softplus key: ar + dt_bias - step (idx - off) - r"
+   ],
+   "note": "recurrence g6 and the delta row contain v through (v - M); they are copied",
+   "pass_": false
+  },
+  {
+   "name": "U6 relation model, exhaustive on a toy format",
+   "toy_format": "class |gw| < 2^6, H = 2^3, w = 4 (rows -3, -1, 2, 5), two 3-bit limbs for p and for n",
+   "assignments_checked": 3918186,
+   "cases": [
+    {
+     "cand": "toy-floor-clip-None",
+     "variant": "full",
+     "assignments": 65332,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 0,
+     "largest_abs_s_minus_honest": 0
+    },
+    {
+     "cand": "toy-floor-clip-None",
+     "variant": "no_bits",
+     "assignments": 65332,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 0,
+     "largest_abs_s_minus_honest": 0
+    },
+    {
+     "cand": "toy-floor-clip-None",
+     "variant": "no_R2",
+     "assignments": 65332,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 127,
+     "largest_abs_s_minus_honest": 8
+    },
+    {
+     "cand": "toy-floor-excess-None",
+     "variant": "full",
+     "assignments": 65332,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 0,
+     "largest_abs_s_minus_honest": 0
+    },
+    {
+     "cand": "toy-floor-excess-None",
+     "variant": "no_bits",
+     "assignments": 65332,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 0,
+     "largest_abs_s_minus_honest": 0
+    },
+    {
+     "cand": "toy-floor-excess-None",
+     "variant": "no_R2",
+     "assignments": 65332,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 127,
+     "largest_abs_s_minus_honest": 65
+    },
+    {
+     "cand": "toy-floor-branch-0",
+     "variant": "full",
+     "assignments": 261311,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 0,
+     "largest_abs_s_minus_honest": 0
+    },
+    {
+     "cand": "toy-floor-branch-0",
+     "variant": "no_bits",
+     "assignments": 261311,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 111,
+     "largest_abs_s_minus_honest": 3
+    },
+    {
+     "cand": "toy-floor-branch-0",
+     "variant": "no_R2",
+     "assignments": 261311,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 127,
+     "largest_abs_s_minus_honest": 71
+    },
+    {
+     "cand": "toy-floor-branch-row0",
+     "variant": "full",
+     "assignments": 261311,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 0,
+     "largest_abs_s_minus_honest": 0
+    },
+    {
+     "cand": "toy-floor-branch-row0",
+     "variant": "no_bits",
+     "assignments": 261311,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 56,
+     "largest_abs_s_minus_honest": 2
+    },
+    {
+     "cand": "toy-floor-branch-row0",
+     "variant": "no_R2",
+     "assignments": 261311,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 127,
+     "largest_abs_s_minus_honest": 68
+    },
+    {
+     "cand": "toy-mid-clip-None",
+     "variant": "full",
+     "assignments": 65281,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 0,
+     "largest_abs_s_minus_honest": 0
+    },
+    {
+     "cand": "toy-mid-clip-None",
+     "variant": "no_bits",
+     "assignments": 65281,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 0,
+     "largest_abs_s_minus_honest": 0
+    },
+    {
+     "cand": "toy-mid-clip-None",
+     "variant": "no_R2",
+     "assignments": 65281,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 127,
+     "largest_abs_s_minus_honest": 8
+    },
+    {
+     "cand": "toy-mid-excess-None",
+     "variant": "full",
+     "assignments": 65281,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 0,
+     "largest_abs_s_minus_honest": 0
+    },
+    {
+     "cand": "toy-mid-excess-None",
+     "variant": "no_bits",
+     "assignments": 65281,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 0,
+     "largest_abs_s_minus_honest": 0
+    },
+    {
+     "cand": "toy-mid-excess-None",
+     "variant": "no_R2",
+     "assignments": 65281,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 127,
+     "largest_abs_s_minus_honest": 65
+    },
+    {
+     "cand": "toy-mid-branch-0",
+     "variant": "full",
+     "assignments": 261107,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 0,
+     "largest_abs_s_minus_honest": 0
+    },
+    {
+     "cand": "toy-mid-branch-0",
+     "variant": "no_bits",
+     "assignments": 261107,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 53,
+     "largest_abs_s_minus_honest": 3
+    },
+    {
+     "cand": "toy-mid-branch-0",
+     "variant": "no_R2",
+     "assignments": 261107,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 127,
+     "largest_abs_s_minus_honest": 69
+    },
+    {
+     "cand": "toy-mid-branch-row0",
+     "variant": "full",
+     "assignments": 261107,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 0,
+     "largest_abs_s_minus_honest": 0
+    },
+    {
+     "cand": "toy-mid-branch-row0",
+     "variant": "no_bits",
+     "assignments": 261107,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 0,
+     "largest_abs_s_minus_honest": 0
+    },
+    {
+     "cand": "toy-mid-branch-row0",
+     "variant": "no_R2",
+     "assignments": 261107,
+     "gw_values": 127,
+     "mismatches": 0,
+     "gw_with_a_set_other_than_the_honest_value": 127,
+     "largest_abs_s_minus_honest": 66
+    }
+   ],
+   "first_mismatches": [],
+   "pass_": true
+  }
+ ],
+ "all_pass": false,
+ "wall_s_display": 12.7
+}

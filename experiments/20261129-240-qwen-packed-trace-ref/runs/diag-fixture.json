@@ -1,0 +1,1082 @@
+{
+ "classification": "diagnostic, outside registered verdict",
+ "mode": "fixture",
+ "utc": "2026-12-01T11:00:15.040582+00:00",
+ "inputs_verified": 14,
+ "sha256": {
+  "diagnostics.py": "d85ec8756d76b5433510f7ed88a758c49f2a19d51f9573aafc99b72f1091e174",
+  "packed_ref.py": "1111904c7611f1d56dc390fd4f963624ff7f006d2e07c82f83cd7ebfe1a8904a",
+  "real_head.py": "aa49a5042adb1ac92b5a509f9f138b8e2a135eaf4cc02930367c78c707076b6f",
+  "count_m3.py": "18ef12850380208013c7d10ca8a7f313429beb6ce00962b172a04e21c04abe7c",
+  "inputs.json": "594b5e8ef957ed344e30b3f6fbce2e2d23c156bcb11e1732ebd237def692492d"
+ },
+ "result": {
+  "input": "registered fixture",
+  "comparison_file": "real-head0-T4.json",
+  "corrected_minima": {
+   "a": 3956,
+   "beta": 443,
+   "on_sigma": 61,
+   "on_Rc": 660764199,
+   "on_e1": 4,
+   "on_e2": 41,
+   "on_rr": 10,
+   "on_gap": 2,
+   "qn_sigma": 4792,
+   "qn_e1": 3795,
+   "qn_e2": 208,
+   "kn_sigma": 7458,
+   "kn_e1": 3476,
+   "kn_e2": 2742,
+   "rconv_v": 2,
+   "rconv_k": 20,
+   "rem_qhat": 179288,
+   "rem_khat": 26
+  },
+  "arrays": [
+   {
+    "array": "S",
+    "group": "A",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": 3,
+    "built_limbs_per_v_head_per_token": 49152,
+    "design_limbs_per_v_head_per_token": 49152,
+    "values_laid": 65536,
+    "values_expected": 65536,
+    "max_abs_value": 17375,
+    "min_value": -6482,
+    "max_value": 17375,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "rS",
+    "group": "A",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": 2,
+    "built_limbs_per_v_head_per_token": 32768,
+    "design_limbs_per_v_head_per_token": 32768,
+    "values_laid": 65536,
+    "values_expected": 65536,
+    "max_abs_value": 4095,
+    "min_value": 0,
+    "max_value": 4095,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": 0,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "conv_v",
+    "group": "A",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": 3,
+    "built_limbs_per_v_head_per_token": 384,
+    "design_limbs_per_v_head_per_token": 384,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 122142,
+    "min_value": -697,
+    "max_value": 122142,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 3,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "v",
+    "group": "A",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": 3,
+    "built_limbs_per_v_head_per_token": 384,
+    "design_limbs_per_v_head_per_token": 384,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 122142,
+    "min_value": -319,
+    "max_value": 122142,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 3,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "M",
+    "group": "A",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": 3,
+    "built_limbs_per_v_head_per_token": 384,
+    "design_limbs_per_v_head_per_token": 384,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 3007,
+    "min_value": -3007,
+    "max_value": 1707,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 85,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "delta",
+    "group": "A",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": 3,
+    "built_limbs_per_v_head_per_token": 384,
+    "design_limbs_per_v_head_per_token": 384,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 29057,
+    "min_value": -66,
+    "max_value": 29057,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 127,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "o",
+    "group": "A",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": 3,
+    "built_limbs_per_v_head_per_token": 384,
+    "design_limbs_per_v_head_per_token": 384,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 93,
+    "min_value": -1,
+    "max_value": 93,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 1,
+    "max_abs_limb": 93,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "w",
+    "group": "A",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": 2,
+    "built_limbs_per_v_head_per_token": 256,
+    "design_limbs_per_v_head_per_token": 256,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 3662,
+    "min_value": -68,
+    "max_value": 3662,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 125,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "s_gate",
+    "group": "A",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": 2,
+    "built_limbs_per_v_head_per_token": 256,
+    "design_limbs_per_v_head_per_token": 256,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 20264,
+    "min_value": -1141,
+    "max_value": 20264,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "t",
+    "group": "A",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": 3,
+    "built_limbs_per_v_head_per_token": 384,
+    "design_limbs_per_v_head_per_token": 384,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 258,
+    "min_value": -258,
+    "max_value": 14,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 126,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "y",
+    "group": "A",
+    "limbs_per_value": 4,
+    "design_limbs_per_value": 4,
+    "built_limbs_per_v_head_per_token": 512,
+    "design_limbs_per_v_head_per_token": 512,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 2384,
+    "min_value": -2384,
+    "max_value": 147,
+    "class_range": [
+     -2155905152,
+     2139062143
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 127,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "conv_q",
+    "group": "A",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": 3,
+    "built_limbs_per_v_head_per_token": 128.0,
+    "design_limbs_per_v_head_per_token": 128.0,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 23973,
+    "min_value": -23973,
+    "max_value": 8287,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "conv_k",
+    "group": "A",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": 3,
+    "built_limbs_per_v_head_per_token": 128.0,
+    "design_limbs_per_v_head_per_token": 128.0,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 16889,
+    "min_value": -16889,
+    "max_value": 11311,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "silu_q",
+    "group": "A",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": 2,
+    "built_limbs_per_v_head_per_token": 85.33333333333333,
+    "design_limbs_per_v_head_per_token": 85.33333333333333,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 7319,
+    "min_value": -1141,
+    "max_value": 7319,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "silu_k",
+    "group": "A",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": 2,
+    "built_limbs_per_v_head_per_token": 85.33333333333333,
+    "design_limbs_per_v_head_per_token": 85.33333333333333,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 10639,
+    "min_value": -1141,
+    "max_value": 10639,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "q_hat",
+    "group": "A",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": 2,
+    "built_limbs_per_v_head_per_token": 85.33333333333333,
+    "design_limbs_per_v_head_per_token": 85.33333333333333,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 306,
+    "min_value": -86,
+    "max_value": 306,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 124,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "k_hat",
+    "group": "A",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": 2,
+    "built_limbs_per_v_head_per_token": 85.33333333333333,
+    "design_limbs_per_v_head_per_token": 85.33333333333333,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 2585,
+    "min_value": -627,
+    "max_value": 2585,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "a",
+    "group": "B",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 2,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 4,
+    "values_expected": 4,
+    "max_abs_value": 4092,
+    "min_value": 3956,
+    "max_value": 4092,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 116,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "beta",
+    "group": "B",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 2,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 4,
+    "values_expected": 4,
+    "max_abs_value": 967,
+    "min_value": 443,
+    "max_value": 967,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 69,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "on_sigma",
+    "group": "B",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 3,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 4,
+    "values_expected": 4,
+    "max_abs_value": 104,
+    "min_value": 61,
+    "max_value": 104,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 1,
+    "max_abs_limb": 104,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "on_Rc",
+    "group": "B",
+    "limbs_per_value": 5,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 5,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 4,
+    "values_expected": 4,
+    "max_abs_value": 1126548798,
+    "min_value": 660764199,
+    "max_value": 1126548798,
+    "class_range": [
+     -551911719040,
+     547599908735
+    ],
+    "min_limbs_needed": 4,
+    "max_abs_limb": 118,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "on_e1",
+    "group": "B",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 3,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 4,
+    "values_expected": 4,
+    "max_abs_value": 153,
+    "min_value": 4,
+    "max_value": 153,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 103,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "on_e2",
+    "group": "B",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 3,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 4,
+    "values_expected": 4,
+    "max_abs_value": 204,
+    "min_value": 41,
+    "max_value": 204,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 125,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "on_rr",
+    "group": "B",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 3,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 4,
+    "values_expected": 4,
+    "max_abs_value": 75,
+    "min_value": 10,
+    "max_value": 75,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 1,
+    "max_abs_limb": 75,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": 0,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "on_gap",
+    "group": "B",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 3,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 4,
+    "values_expected": 4,
+    "max_abs_value": 68,
+    "min_value": 2,
+    "max_value": 68,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 1,
+    "max_abs_limb": 68,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "qn_sigma",
+    "group": "B",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 3,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 4,
+    "values_expected": 4,
+    "max_abs_value": 10075,
+    "min_value": 4792,
+    "max_value": 10075,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 91,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "qn_e1",
+    "group": "B",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 3,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 4,
+    "values_expected": 4,
+    "max_abs_value": 16080,
+    "min_value": 3795,
+    "max_value": 16080,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 92,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "qn_e2",
+    "group": "B",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 3,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 4,
+    "values_expected": 4,
+    "max_abs_value": 16355,
+    "min_value": 208,
+    "max_value": 16355,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 88,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "kn_sigma",
+    "group": "B",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 3,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 4,
+    "values_expected": 4,
+    "max_abs_value": 19768,
+    "min_value": 7458,
+    "max_value": 19768,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 77,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "kn_e1",
+    "group": "B",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 3,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 4,
+    "values_expected": 4,
+    "max_abs_value": 36794,
+    "min_value": 3476,
+    "max_value": 36794,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 3,
+    "max_abs_limb": 112,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "kn_e2",
+    "group": "B",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 3,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 4,
+    "values_expected": 4,
+    "max_abs_value": 11440,
+    "min_value": 2742,
+    "max_value": 11440,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 80,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": null,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "rM",
+    "group": "C",
+    "limbs_per_value": 4,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 512,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 16744576,
+    "min_value": 0,
+    "max_value": 16744576,
+    "class_range": [
+     -2155905152,
+     2139062143
+    ],
+    "min_limbs_needed": 4,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": 0,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "rdelta",
+    "group": "C",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 256,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 4050,
+    "min_value": 0,
+    "max_value": 4050,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": 0,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "ro",
+    "group": "C",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 256,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 4094,
+    "min_value": 0,
+    "max_value": 4094,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": 0,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "rconv_v",
+    "group": "C",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 256,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 4095,
+    "min_value": 2,
+    "max_value": 4095,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": 0,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "rw",
+    "group": "C",
+    "limbs_per_value": 4,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 512,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 15126960,
+    "min_value": 0,
+    "max_value": 15126960,
+    "class_range": [
+     -2155905152,
+     2139062143
+    ],
+    "min_limbs_needed": 4,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": 0,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "rt",
+    "group": "C",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 256,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 4008,
+    "min_value": 0,
+    "max_value": 4008,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": 0,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "ry",
+    "group": "C",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 256,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 252,
+    "min_value": 0,
+    "max_value": 252,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 126,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": 0,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "rconv_q",
+    "group": "C",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 85.33333333333333,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 4094,
+    "min_value": 0,
+    "max_value": 4094,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": 0,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "rconv_k",
+    "group": "C",
+    "limbs_per_value": 2,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 85.33333333333333,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 4089,
+    "min_value": 20,
+    "max_value": 4089,
+    "class_range": [
+     -32896,
+     32639
+    ],
+    "min_limbs_needed": 2,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": 0,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "rem_qhat",
+    "group": "C",
+    "limbs_per_value": 5,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 213.33333333333331,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 930894677,
+    "min_value": 179288,
+    "max_value": 930894677,
+    "class_range": [
+     -551911719040,
+     547599908735
+    ],
+    "min_limbs_needed": 4,
+    "max_abs_limb": 128,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": 0,
+    "recomposition_mismatches": 0
+   },
+   {
+    "array": "rem_khat",
+    "group": "C",
+    "limbs_per_value": 3,
+    "design_limbs_per_value": null,
+    "built_limbs_per_v_head_per_token": 128.0,
+    "design_limbs_per_v_head_per_token": null,
+    "values_laid": 512,
+    "values_expected": 512,
+    "max_abs_value": 39288,
+    "min_value": 26,
+    "max_value": 39288,
+    "class_range": [
+     -8421504,
+     8355711
+    ],
+    "min_limbs_needed": 3,
+    "max_abs_limb": 127,
+    "values_out_of_class": 0,
+    "remainders_out_of_exact_class": 0,
+    "recomposition_mismatches": 0
+   }
+  ],
+  "comparisons": [
+   {
+    "token": 0,
+    "S_equal_run_int": true,
+    "o_equal_run_int": true,
+    "m2_replay_y": {
+     "mismatches": 0,
+     "max_abs_difference": 0,
+     "coordinates": 128
+    },
+    "packed_y": {
+     "mismatches": 24,
+     "max_abs_difference": 10,
+     "coordinates": 128
+    }
+   },
+   {
+    "token": 1,
+    "S_equal_run_int": true,
+    "o_equal_run_int": true,
+    "m2_replay_y": {
+     "mismatches": 0,
+     "max_abs_difference": 0,
+     "coordinates": 128
+    },
+    "packed_y": {
+     "mismatches": 2,
+     "max_abs_difference": 3,
+     "coordinates": 128
+    }
+   },
+   {
+    "token": 2,
+    "S_equal_run_int": true,
+    "o_equal_run_int": true,
+    "m2_replay_y": {
+     "mismatches": 0,
+     "max_abs_difference": 0,
+     "coordinates": 128
+    },
+    "packed_y": {
+     "mismatches": 25,
+     "max_abs_difference": 10,
+     "coordinates": 128
+    }
+   },
+   {
+    "token": 3,
+    "S_equal_run_int": true,
+    "o_equal_run_int": true,
+    "m2_replay_y": {
+     "mismatches": 0,
+     "max_abs_difference": 0,
+     "coordinates": 128
+    },
+    "packed_y": {
+     "mismatches": 18,
+     "max_abs_difference": 9,
+     "coordinates": 128
+    }
+   }
+  ],
+  "reciprocal_bounds": [
+   {
+    "rr": 10,
+    "sigma": 79
+   },
+   {
+    "rr": 58,
+    "sigma": 61
+   },
+   {
+    "rr": 40,
+    "sigma": 104
+   },
+   {
+    "rr": 75,
+    "sigma": 97
+   }
+  ],
+  "summary": {
+   "mode": "diagnostic",
+   "T": 4,
+   "design_limbs_per_v_head_per_token": 85861.33333333333,
+   "design_groups": {
+    "state": 81920,
+    "vectors": 3328,
+    "qk_path": 597.3333333333334,
+    "scalars": 16
+   },
+   "built_limbs_per_v_head_per_token": 88703.33333333333,
+   "built_groups": {
+    "state": 81920,
+    "vectors": 3328,
+    "qk_path": 597.3333333333333,
+    "scalars": 42,
+    "remainders_not_in_design": 2816.0
+   },
+   "built_A_only": 85845.33333333333,
+   "ratio_built_over_design": 1.0330998819802473,
+   "ratio_A_only_over_design": 0.9998136530219268,
+   "design_entries_per_token": 95057841.1641135,
+   "entries_per_token_with_built_head_COUNTED": 97828891.86345139,
+   "entries_ratio": 1.029151205891093,
+   "overhead_factor_from_design": 1.2695773861469135,
+   "out_of_class_arrays": [],
+   "criterion1_count_within_10pct": true,
+   "criterion2_m2_replay_reading": true,
+   "criterion2_packed_output_reading": false,
+   "detail": {
+    "all_limbs_in_class": true,
+    "remainders_in_exact_class": true,
+    "recomposition_exact": true,
+    "shapes_ok": true,
+    "state_o_equal_run_int": true,
+    "m2_replay_y_equal_run_int": true,
+    "packed_y_equal_run_int": false
+   }
+  }
+ }
+}

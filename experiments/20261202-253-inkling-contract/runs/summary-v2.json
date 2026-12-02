@@ -1,0 +1,92 @@
+{
+  "contract": "inkling2-mini-text-contract/v1",
+  "deterministic": true,
+  "exact_run_set": true,
+  "expected_files": [
+    "run-1.json",
+    "run-2.json",
+    "run-3.json",
+    "run-4.json",
+    "run-5.json"
+  ],
+  "n_runs": 5,
+  "per_run": {
+    "run-1.json": {
+      "comparison_checks": {
+        "control_bars": true,
+        "preconditions": true,
+        "runner_pass": true,
+        "site_bars": true,
+        "site_names": true
+      },
+      "comparison_verdict": "PASS",
+      "contract_matches": true,
+      "digest_matches_record": true,
+      "fixtures_sha256": "5d5bec32b2f9c291fd30e1e89c1cc2169fa90dc9bd19b4da11395ac85db4cf4e",
+      "pins_match": true,
+      "variant_zero": true
+    },
+    "run-2.json": {
+      "comparison_checks": {
+        "control_bars": true,
+        "preconditions": true,
+        "runner_pass": true,
+        "site_bars": true,
+        "site_names": true
+      },
+      "comparison_verdict": "PASS",
+      "contract_matches": true,
+      "digest_matches_record": true,
+      "fixtures_sha256": "5d5bec32b2f9c291fd30e1e89c1cc2169fa90dc9bd19b4da11395ac85db4cf4e",
+      "pins_match": true,
+      "variant_zero": true
+    },
+    "run-3.json": {
+      "comparison_checks": {
+        "control_bars": true,
+        "preconditions": true,
+        "runner_pass": true,
+        "site_bars": true,
+        "site_names": true
+      },
+      "comparison_verdict": "PASS",
+      "contract_matches": true,
+      "digest_matches_record": true,
+      "fixtures_sha256": "5d5bec32b2f9c291fd30e1e89c1cc2169fa90dc9bd19b4da11395ac85db4cf4e",
+      "pins_match": true,
+      "variant_zero": true
+    },
+    "run-4.json": {
+      "comparison_checks": {
+        "control_bars": true,
+        "preconditions": true,
+        "runner_pass": true,
+        "site_bars": true,
+        "site_names": true
+      },
+      "comparison_verdict": "PASS",
+      "contract_matches": true,
+      "digest_matches_record": true,
+      "fixtures_sha256": "5d5bec32b2f9c291fd30e1e89c1cc2169fa90dc9bd19b4da11395ac85db4cf4e",
+      "pins_match": true,
+      "variant_zero": true
+    },
+    "run-5.json": {
+      "comparison_checks": {
+        "control_bars": true,
+        "preconditions": true,
+        "runner_pass": true,
+        "site_bars": true,
+        "site_names": true
+      },
+      "comparison_verdict": "PASS",
+      "contract_matches": true,
+      "digest_matches_record": true,
+      "fixtures_sha256": "5d5bec32b2f9c291fd30e1e89c1cc2169fa90dc9bd19b4da11395ac85db4cf4e",
+      "pins_match": true,
+      "variant_zero": true
+    }
+  },
+  "pins": "pinned-inputs.json",
+  "registered_verdict": "PASS"
+}

@@ -1,0 +1,82 @@
+{
+ "mode": "real",
+ "head": 0,
+ "M_i32_sha256": "ac11d7b74075bcd804bdacd8f5a6d871ac86a4f21d798483f755b3661d7c050d",
+ "M_equals_merged": true,
+ "tensors_checked": {
+  "model.language_model.layers.0.linear_attn.A_log": {
+   "sha256": "429d53cd15ec0ea1a2d638100c3bbdf8d53505e69110fb17ee09d055c1fdbd34",
+   "equals_merged": true
+  },
+  "model.language_model.layers.0.linear_attn.conv1d.weight": {
+   "sha256": "803a2591c4f5e7b1c2a7bdbbad78bbd0b68acdd0deab9552933ee7c337489dad",
+   "equals_merged": true
+  },
+  "model.language_model.layers.0.linear_attn.dt_bias": {
+   "sha256": "969ce6b2149d20f0c365373fd89613167e373905c15f0e1cf5af62adf52228de",
+   "equals_merged": true
+  },
+  "model.language_model.layers.0.linear_attn.in_proj_a.weight": {
+   "sha256": "ff9e6d0a05fc85c2a61e5f73200d6778c84d76df3df2ce6c80e1e9a4c99c0ce1",
+   "equals_merged": true
+  },
+  "model.language_model.layers.0.linear_attn.in_proj_b.weight": {
+   "sha256": "9694f11c0393c563dcbc8c1ba120c2eaebc36b200d6d19bf8761034acde4ac33",
+   "equals_merged": true
+  },
+  "model.language_model.layers.0.linear_attn.in_proj_qkv.weight": {
+   "sha256": "2417986b44e8f6cd23a1ae5230515a9d5d1ed074aaf573f2ee308c1d9d41c9e2",
+   "equals_merged": true
+  },
+  "model.language_model.layers.0.linear_attn.in_proj_z.weight": {
+   "sha256": "2b98edf85caa94f5bf81b46865b24202d4fc80117c406a3a814f83adbda56b53",
+   "equals_merged": true
+  },
+  "model.language_model.layers.0.linear_attn.norm.weight": {
+   "sha256": "70d11f294923a94aac97bedd27e596dbf496746c6b9e3b2b7c38798a0d2522cc",
+   "equals_merged": true
+  },
+  "model.language_model.layers.0.linear_attn.out_proj.weight": {
+   "sha256": "87b442961543b1d794219563100c9728529f75bc513f01cbbbaeab6ca89b33fe",
+   "equals_merged": true
+  }
+ },
+ "source": {
+  "repo": "Qwen/Qwen3.8-27B",
+  "rev": "37561816e66b5b9153b1b64c10968c18c1e6f4a0"
+ },
+ "input": {
+  "rule": "a = RNE(2^5 h), h = x / sqrt(mean(x^2) + 1e-6) * (1 + w), float64; x = embedding row of the token, w = layer 0 input_layernorm.weight",
+  "token_id": 760,
+  "prompt": "p01-ordinary-short",
+  "position": 0,
+  "scale_bits": 5,
+  "embedding_row_sha256": "69f7c987fa3baa37a4e7586b5be51aa1e6b028d58e1c3a20a685da82364b716a",
+  "embedding_row_equals_merged": true,
+  "input_layernorm_sha256": "853b5989bfb677b1761540ee97c09bbf8d90fd825c9ae6ca74ef5853cba3c075",
+  "input_layernorm_equals_merged": true,
+  "length": 5120,
+  "a_i32_sha256": "8ff01091b52c3a184c4f882b89a6509dc17af9e7c8e3a6db4bf58393c9ad9a24",
+  "class_abs_max": 2047,
+  "class_check_passed": true,
+  "nonzero": 4988,
+  "values_committed_to_repository": false
+ },
+ "matrix": {
+  "rows": 595,
+  "columns": 8192
+ },
+ "rows_covered": 514,
+ "first_row": 1,
+ "shifts": {
+  "rows_1_384": 13,
+  "rows_385_513": 14,
+  "row_514": 16
+ },
+ "reference": {
+  "ref_i64_sha256": "f95e57db064bde55aedf2a946b6ae076f11c767d83de89a97b6952984d3895c6",
+  "x_in_class": true,
+  "note": "514 x then 514 rem, int64 little endian; values not committed"
+ },
+ "written_utc": "2026-11-29T02:31:19Z"
+}

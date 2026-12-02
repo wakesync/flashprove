@@ -1,0 +1,26 @@
+{
+ "utc_start": "2026-11-29T02:57:49Z",
+ "files": [
+  "real-head0-T4.json",
+  "real-head0-T4-rep2.json",
+  "real-head0-T4-rep3.json",
+  "real-head0-T4-rep4.json",
+  "real-head0-T4-rep5.json"
+ ],
+ "n": 5,
+ "identical_to_first": [
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "all_identical": true,
+ "starts": [
+  "2026-11-29T02:57:01Z",
+  "2026-11-29T02:57:23Z",
+  "2026-11-29T02:57:23Z",
+  "2026-11-29T02:57:23Z",
+  "2026-11-29T02:57:24Z"
+ ]
+}
