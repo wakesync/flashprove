@@ -1,0 +1,17 @@
+{
+ "start_utc": "2026-11-29T03:05:35Z",
+ "args": [
+  "hostile",
+  "H5",
+  "a"
+ ],
+ "input_M_i32_sha256": "ac11d7b74075bcd804bdacd8f5a6d871ac86a4f21d798483f755b3661d7c050d",
+ "cores": "6-7",
+ "exit": 0,
+ "wall_s": 7.878,
+ "stdout": [
+  "{\"mode\":\"hostile\",\"case\":\"H5-byte-128-in-the-four-digit-unit\",\"form\":\"a\",\"seed\":1,\"served\":false,\"accepted\":false,\"why\":\"not served: wf_prove() returned false, a key of the prover's matrix is in no row of its range table; no proof exists\",\"pending_claims_agree\":false,\"matrix\":[1192,8192],\"k_col\":13,\"units\":[[0,4,4],[4,1188,2]],\"part_log\":8,\"units_fault\":null,\"lines_fault\":null,\"wf_fault\":null,\"lin_fault\":null,\"first_plan_refused\":false,\"bytes_lookup_covers_all_rows\":true,\"table_rows\":128,\"table_ell\":76291,\"table_log_n\":19,\"lookups\":[{\"name\":\"bytes\",\"d\":8,\"digits\":1,\"offset\":128,\"mu\":5,\"live\":24,\"parts\":5,\"log_places\":8,\"keys_covered\":9764864,\"keys_with_padding\":10485760},{\"name\":\"weights\",\"d\":13,\"digits\":2,\"offset\":4096,\"mu\":5,\"live\":23,\"parts\":5,\"log_places\":7,\"keys_covered\":4866048,\"keys_with_padding\":5242880}],\"pending_claims\":10,\"multiplicities\":{\"main_rows\":2,\"mask_rows\":6,\"ell\":131072,\"log_n\":20,\"mask_ell\":1024,\"own_masks\":5968},\"index_mask\":{\"rows\":2,\"entries_taken_on_the_chain\":47},\"proof_bytes\":{\"first\":0,\"path\":0,\"shared\":0,\"second\":0},\"commit_s\":7.238,\"prove_s\":0.403,\"verify_s\":0.000,\"peak_rss_kb\":1359096}"
+ ],
+ "max_rss_kb_time": 1359096,
+ "stderr_tail": []
+}

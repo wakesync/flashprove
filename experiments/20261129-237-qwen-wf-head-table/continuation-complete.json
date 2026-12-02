@@ -1,0 +1,37 @@
+{
+ "batch": "complete",
+ "registered_order": [
+  "complete-C1",
+  "complete-C2",
+  "complete-C3",
+  "complete-C4"
+ ],
+ "continuation_start_utc": "2026-11-29T03:33:30Z",
+ "continuation_end_utc": "2026-11-29T03:35:38Z",
+ "kept_not_rerun": [
+  {
+   "file": "complete-C1.json",
+   "sha256": "bc5e9d4a35d61d5b7904b6dedab968ccb26c7f5eec08e1e93d921c5022315052"
+  }
+ ],
+ "kept_unchanged_after": true,
+ "ran": [
+  {
+   "file": "complete-C2.json",
+   "sha256": "4d5aac6c0d1c37b6ff39bb5a9bd17c2ce5836c268e2ebfd1cbf9c1d0c85b9bb4"
+  },
+  {
+   "file": "complete-C3.json",
+   "sha256": "55c21060326bca43901805aa4f60f7cc640e1f6f476b2559fd1b64350a6c77e5"
+  },
+  {
+   "file": "complete-C4.json",
+   "sha256": "83a04087ba7361b3b81ad660d265e422127eca0a17d440f8fa925ea059a9275d"
+  }
+ ],
+ "binary_sha256": "72701131f204de14433a9af84269948a62d1d0028e388b5d0054fb75ccb89142",
+ "input_M_i32_sha256": "ac11d7b74075bcd804bdacd8f5a6d871ac86a4f21d798483f755b3661d7c050d",
+ "cores": "6-7",
+ "driver": "run_registered.one(), unchanged",
+ "driver_sha256": "4c07368eb23bccbe2d88b896bfa693d76c590dee29ab47aa14295f10f822932b"
+}
