@@ -382,7 +382,7 @@ rows:
     category: operator
     scope: research
     element: "Qwen M3a-1 weight side on layer 17, stock vs abliterated (research/operators/qwen_m3a1l17, issue #238): OP-R20's statement on a layer the abliteration changes, and a proof made over one checkpoint's table checked under the other's key"
-    relation: "experiments/20261129-238-qwen-m3a1-layer17; ql17.cpp includes qm3a1.cpp unchanged, so the class relations and the tie are OP-R20's; its own enforcing part is the cross-key and regrind cases, checked by qm3a1.cpp's verifier under the other table's key"
+    relation: "experiments/20261129-238-qwen-m3a1-layer17; cross and regrind in ql17.cpp test inherited enforcement, not new constraints. The class relations and tie are OP-R20's. In qm3a1.cpp, trace_bind binds the table name into the trace transcript (line 91); lin_check calls the existing LIN verifier (line 241), whose table-opening check compares the opened columns to the verifier's root (blocks/iop/foldeq.h:778)"
     enforcement: proof_constraint
     sites:
       - {file: research/operators/qwen_m3a1l17/ql17.cpp, symbol: 'static void regrind(const World &W'}
