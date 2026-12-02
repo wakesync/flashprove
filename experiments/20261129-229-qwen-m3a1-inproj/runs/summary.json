@@ -1,0 +1,191 @@
+{
+ "label": "measured, unreplicated, one shared loaded host, cores 8-13, research setting (no security level)",
+ "honest": {
+  "accepted": 5,
+  "n": 5,
+  "outputs_match_reference": 5,
+  "prove_s": {
+   "n": 5,
+   "median": 1.009,
+   "sd": 0.06,
+   "min": 0.969,
+   "max": 1.122
+  },
+  "verify_s": {
+   "n": 5,
+   "median": 0.104,
+   "sd": 0.0028,
+   "min": 0.103,
+   "max": 0.11
+  },
+  "commit_s": {
+   "n": 5,
+   "median": 3.607,
+   "sd": 0.0212,
+   "min": 3.595,
+   "max": 3.647
+  },
+  "wall_s": {
+   "n": 5,
+   "median": 4.83,
+   "sd": 0.0754,
+   "min": 4.784,
+   "max": 4.976
+  },
+  "peak_rss_kb": {
+   "n": 5,
+   "median": 488424,
+   "sd": 1271.2023,
+   "min": 485648,
+   "max": 488552
+  },
+  "trace_proof_bytes": {
+   "n": 5,
+   "median": 420792,
+   "sd": 180.4528,
+   "min": 420472,
+   "max": 420856
+  },
+  "lin_proof_bytes": {
+   "n": 5,
+   "median": 225080,
+   "sd": 584.8213,
+   "min": 223864,
+   "max": 225240
+  },
+  "fixed": {
+   "rows_covered": 514,
+   "output_cells": 1028,
+   "product_columns_used": 20178,
+   "log_length": 15,
+   "relations": 39328,
+   "table_matrix": [
+    595,
+    8192
+   ],
+   "input_length": 5120,
+   "lin_own_test_claims": 6
+  }
+ },
+ "negative": {
+  "rejected": 9,
+  "n": 9
+ },
+ "completeness": {
+  "accepted": 2,
+  "n": 2
+ },
+ "cases": {
+  "C1-x-at-class-maximum": {
+   "accepted": true,
+   "admit_why": "admitted",
+   "trace_why": "accepted",
+   "lin_why": "accepted",
+   "expected_accepted": true,
+   "exit": 0,
+   "peak_rss_kb": 488424,
+   "start_utc": "2026-11-29T02:36:26Z"
+  },
+  "C2-x-at-class-minimum": {
+   "accepted": true,
+   "admit_why": "admitted",
+   "trace_why": "accepted",
+   "lin_why": "accepted",
+   "expected_accepted": true,
+   "exit": 0,
+   "peak_rss_kb": 488552,
+   "start_utc": "2026-11-29T02:36:31Z"
+  },
+  "N1a-output-off-by-one-v-from-trace": {
+   "accepted": false,
+   "admit_why": "admitted",
+   "trace_why": "accepted",
+   "lin_why": "LIN second part: the proximity test on the request's own group (Eval, the public input on W, Dot)",
+   "expected_accepted": false,
+   "exit": 0,
+   "peak_rss_kb": 488548,
+   "start_utc": "2026-11-29T02:35:38Z"
+  },
+  "N1b-output-off-by-one-v-from-table": {
+   "accepted": false,
+   "admit_why": "admitted",
+   "trace_why": "BASE: the masked message in the proof does not satisfy the linear claim",
+   "lin_why": "not run: the trace chain was refused",
+   "expected_accepted": false,
+   "exit": 0,
+   "peak_rss_kb": 488420,
+   "start_utc": "2026-11-29T02:35:43Z"
+  },
+  "N2a-weight-changed-other-key": {
+   "accepted": false,
+   "admit_why": "admitted",
+   "trace_why": "a nonce does not give the proof of work that its round asks for",
+   "lin_why": "not run: the trace chain was refused",
+   "expected_accepted": false,
+   "exit": 0,
+   "peak_rss_kb": 853560,
+   "start_utc": "2026-11-29T02:35:48Z"
+  },
+  "N2b-weight-changed-registered-key": {
+   "accepted": false,
+   "admit_why": "admitted",
+   "trace_why": "accepted",
+   "lin_why": "LIN second part: the proximity test on the request's own group (Eval, the public input on W, Dot)",
+   "expected_accepted": false,
+   "exit": 0,
+   "peak_rss_kb": 526636,
+   "start_utc": "2026-11-29T02:35:57Z"
+  },
+  "N3a-input-changed-after-the-proof": {
+   "accepted": false,
+   "admit_why": "admitted",
+   "trace_why": "a nonce does not give the proof of work that its round asks for",
+   "lin_why": "not run: the trace chain was refused",
+   "expected_accepted": false,
+   "exit": 0,
+   "peak_rss_kb": 488420,
+   "start_utc": "2026-11-29T02:36:02Z"
+  },
+  "N3b-proof-bound-to-changed-input": {
+   "accepted": false,
+   "admit_why": "admitted",
+   "trace_why": "accepted",
+   "lin_why": "LIN second part: the proximity test on the request's own group (Eval, the public input on W, Dot)",
+   "expected_accepted": false,
+   "exit": 0,
+   "peak_rss_kb": 488548,
+   "start_utc": "2026-11-29T02:36:07Z"
+  },
+  "N4a-x-out-of-class-claim-true": {
+   "accepted": false,
+   "admit_why": "admitted",
+   "trace_why": "BASE: the masked message in the proof does not satisfy the linear claim",
+   "lin_why": "not run: the trace chain was refused",
+   "expected_accepted": false,
+   "exit": 0,
+   "peak_rss_kb": 488548,
+   "start_utc": "2026-11-29T02:36:12Z"
+  },
+  "N4b-rem-out-of-class-claim-true": {
+   "accepted": false,
+   "admit_why": "admitted",
+   "trace_why": "BASE: the masked message in the proof does not satisfy the linear claim",
+   "lin_why": "not run: the trace chain was refused",
+   "expected_accepted": false,
+   "exit": 0,
+   "peak_rss_kb": 488424,
+   "start_utc": "2026-11-29T02:36:16Z"
+  },
+  "N5-input-out-of-class": {
+   "accepted": false,
+   "admit_why": "admission: a public input value is outside [-2047, 2047]",
+   "trace_why": "not run: the public input was refused at admission",
+   "lin_why": "not run: the public input was refused at admission",
+   "expected_accepted": false,
+   "exit": 0,
+   "peak_rss_kb": 485652,
+   "start_utc": "2026-11-29T02:36:21Z"
+  }
+ },
+ "all_cases_as_expected": true
+}

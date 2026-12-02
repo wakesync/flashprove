@@ -1,0 +1,1860 @@
+{
+ "utc_start": "2026-12-02T03:49:53+00:00",
+ "utc_end": "2026-12-02T03:50:10+00:00",
+ "status": "PASS",
+ "total_bytes": 656021822,
+ "log": [
+  {
+   "new_embedding_ids": [
+    20,
+    23,
+    30,
+    1090,
+    1425,
+    1777,
+    2915,
+    3394,
+    3791,
+    4504,
+    30790,
+    31450,
+    36484,
+    36598,
+    37304,
+    37851,
+    38606,
+    47234,
+    59808,
+    65265,
+    68079,
+    68107,
+    68251,
+    68486,
+    68573,
+    68620,
+    69377,
+    84193,
+    149897,
+    149920,
+    149923,
+    149930,
+    149984,
+    150008,
+    150029,
+    150107,
+    150126,
+    150138,
+    150154,
+    150161,
+    150169,
+    150264,
+    150350,
+    150441,
+    150463,
+    150494,
+    150519,
+    150524,
+    150554,
+    150739,
+    150874,
+    150932,
+    151029,
+    151226,
+    151265,
+    151292,
+    151351,
+    151537,
+    151920,
+    152397,
+    152488,
+    152644,
+    153163,
+    153359,
+    153436,
+    153946,
+    154005,
+    154326,
+    154516,
+    154844,
+    155589,
+    156458,
+    156892,
+    158000,
+    158240,
+    158566,
+    158808,
+    159057,
+    160342,
+    160398,
+    161033,
+    161408,
+    161629,
+    167627,
+    169032,
+    170497,
+    172251,
+    172785,
+    175160,
+    176499,
+    183822,
+    186581,
+    194160,
+    197034
+   ],
+   "holdout": [
+    {
+     "id": "h01",
+     "tokens": 14,
+     "text_sha256": "87a1ec9e0363d1d113ee1cb17de746997a0c166871e1e02fb20659aaca543c83",
+     "ids_sha256": "7f13e7fbfb95b6b2d51c06e6ed0699f67f473d597223de6351152e91619934bb"
+    },
+    {
+     "id": "h02",
+     "tokens": 17,
+     "text_sha256": "3516790091583f927e25f7a0e5b6fee29440c7c4c6c67b29eec49ecbc2d2c3c2",
+     "ids_sha256": "476754c57ed747273b593b24fa4c1af10f5c8593b2cf7070475d65cfb605424f"
+    },
+    {
+     "id": "h03",
+     "tokens": 28,
+     "text_sha256": "cb6014c431598e4102b8bd43d51a1f7a136aad85ef8c55ed4e4ce02ef5c13a32",
+     "ids_sha256": "e8dd657e289eff4df542c59ecdcbd8dd831411a1d569e010e1f21e71e71eba24"
+    },
+    {
+     "id": "h04",
+     "tokens": 21,
+     "text_sha256": "d3e3febfd9a205cd9697005f5c8ba0f549e00864f465bd80f62ade058fcc5dcb",
+     "ids_sha256": "13404e0d5ab0abfd3022d21ce79cea39fd19864e8b17c6f02817be192228b179"
+    },
+    {
+     "id": "h05",
+     "tokens": 19,
+     "text_sha256": "ca5e7053c1dceafece021daa244e6fa85fa39740e961acfca7b94bb3503c3241",
+     "ids_sha256": "87eb6396fb5396fb24b4c53652831f3e08234b0bf0a8d5a15c36dd306a57030a"
+    },
+    {
+     "id": "h06",
+     "tokens": 26,
+     "text_sha256": "df55624fcbfbbdf830f62759d0929b77c105bce42275f4527b5b657cc1616018",
+     "ids_sha256": "ddc31d5976a4c58f5d71409bdb5d34ec48d38cbbdd138f2b8814cde3de9ff488"
+    },
+    {
+     "id": "h07",
+     "tokens": 16,
+     "text_sha256": "864c87b44bbfdb9e9cda75b4cf9c8c8d4f059fd837d102fff957e5532965166d",
+     "ids_sha256": "4dec8bc7dae6237ea4aaf7d8e9d9075ac33bf0c05e843dbbccfeb0ee0cc04479"
+    },
+    {
+     "id": "h08",
+     "tokens": 9,
+     "text_sha256": "5cd2e92e37114305b7e44caa3c6012615d3699f257f7b742b9612baf9ab3f67c",
+     "ids_sha256": "ed43c450d8d4053b5b76c851f5b7459b05c4187d479b12fe251df94425b87ec0"
+    },
+    {
+     "id": "h09",
+     "tokens": 20,
+     "text_sha256": "e11230aaf9c911dd4941dcf8fdb38a3ca8c35a373227723f456289a4af8bd667",
+     "ids_sha256": "0276b2bcb1ee221384b245c31fc334bf6faa5e0e828a1bd007fe06a7eb1fcf0d"
+    },
+    {
+     "id": "h10",
+     "tokens": 29,
+     "text_sha256": "10ce6843a225b8cc44e5581c4307d6b8f42f0b109af4fd3780959df1c7cea034",
+     "ids_sha256": "672ccba64050d1ae51ab0ba59a4917741291b3b881fedda429f977255e5181f0"
+    }
+   ]
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    1231968,
+    1236575
+   ],
+   "utc_start": "2026-12-02T03:49:54+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 1231968-1236575/19526019168",
+   "utc_end": "2026-12-02T03:49:54+00:00",
+   "bytes": 4608,
+   "sha256": "8244d86ea18cb83a78224b44e5b63eaaeb8073bd910df2252cead3d1ab4ec761"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    1245792,
+    1250399
+   ],
+   "utc_start": "2026-12-02T03:49:54+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 1245792-1250399/19526019168",
+   "utc_end": "2026-12-02T03:49:54+00:00",
+   "bytes": 4608,
+   "sha256": "0480a869acdbe7f455763ec5c2cb6f51e2e0f246dca9a1ef74845510c820553e"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    1278048,
+    1282655
+   ],
+   "utc_start": "2026-12-02T03:49:54+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 1278048-1282655/19526019168",
+   "utc_end": "2026-12-02T03:49:54+00:00",
+   "bytes": 4608,
+   "sha256": "773ddb74e0aac617464aa38872b524456a4e497186ededed8d7caa432b657442"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    6162528,
+    6167135
+   ],
+   "utc_start": "2026-12-02T03:49:54+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 6162528-6167135/19526019168",
+   "utc_end": "2026-12-02T03:49:55+00:00",
+   "bytes": 4608,
+   "sha256": "2fb64d0eca5bf0390949f5b9ec066f6587b4a02a7abbbd9db1652d5b5d5a1ce2"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    7706208,
+    7710815
+   ],
+   "utc_start": "2026-12-02T03:49:55+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 7706208-7710815/19526019168",
+   "utc_end": "2026-12-02T03:49:55+00:00",
+   "bytes": 4608,
+   "sha256": "4b2df69e9c4d9a78a6d00982ccfbb216ed62030d1c215b7560ca94fe0041663b"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    9328224,
+    9332831
+   ],
+   "utc_start": "2026-12-02T03:49:55+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 9328224-9332831/19526019168",
+   "utc_end": "2026-12-02T03:49:55+00:00",
+   "bytes": 4608,
+   "sha256": "6657bb74e786cac991b1f44c82eaea6163702cfacab6f81fb8b8fb389d037161"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    14572128,
+    14576735
+   ],
+   "utc_start": "2026-12-02T03:49:55+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 14572128-14576735/19526019168",
+   "utc_end": "2026-12-02T03:49:55+00:00",
+   "bytes": 4608,
+   "sha256": "06f4108628162af46a2cad4957cf75db8dd75e2a159c9c3968da41082474e8f8"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    16779360,
+    16783967
+   ],
+   "utc_start": "2026-12-02T03:49:55+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 16779360-16783967/19526019168",
+   "utc_end": "2026-12-02T03:49:55+00:00",
+   "bytes": 4608,
+   "sha256": "468e79e2d4f97c40b5195d4a0c1aa12b9b07f63bad90b2b84bf0395b9b2bfbd0"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    18608736,
+    18613343
+   ],
+   "utc_start": "2026-12-02T03:49:55+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 18608736-18613343/19526019168",
+   "utc_end": "2026-12-02T03:49:56+00:00",
+   "bytes": 4608,
+   "sha256": "0ee3192bf9120e6efe8edbbdd8bbfcb8b47f6e1aebc241803224eeb77882507a"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    21894240,
+    21898847
+   ],
+   "utc_start": "2026-12-02T03:49:56+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 21894240-21898847/19526019168",
+   "utc_end": "2026-12-02T03:49:56+00:00",
+   "bytes": 4608,
+   "sha256": "9fc53249378404794611162299d7d95522e7ead04dc23c673695c757e22b8730"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    143020128,
+    143024735
+   ],
+   "utc_start": "2026-12-02T03:49:56+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 143020128-143024735/19526019168",
+   "utc_end": "2026-12-02T03:49:56+00:00",
+   "bytes": 4608,
+   "sha256": "022187f1bc83f04dc89bb03a1f9bfa891a04995884b601b67332c133ddb22ef2"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    146061408,
+    146066015
+   ],
+   "utc_start": "2026-12-02T03:49:56+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 146061408-146066015/19526019168",
+   "utc_end": "2026-12-02T03:49:56+00:00",
+   "bytes": 4608,
+   "sha256": "f43cdd5bb2fad94a6ce064e71f74eb650346f3f1d3a7fb0d7606884034d48a81"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    169258080,
+    169262687
+   ],
+   "utc_start": "2026-12-02T03:49:56+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 169258080-169262687/19526019168",
+   "utc_end": "2026-12-02T03:49:56+00:00",
+   "bytes": 4608,
+   "sha256": "27a330f81b77d0cdf73dbd16342691dca2f90bf0a82fe42c8f4f0d898afe1ed5"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    169783392,
+    169787999
+   ],
+   "utc_start": "2026-12-02T03:49:56+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 169783392-169787999/19526019168",
+   "utc_end": "2026-12-02T03:49:56+00:00",
+   "bytes": 4608,
+   "sha256": "6db3e22310fbaba755155f7233a9164f012ceb8764a587f2d41d2209b30778ba"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    173036640,
+    173041247
+   ],
+   "utc_start": "2026-12-02T03:49:56+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 173036640-173041247/19526019168",
+   "utc_end": "2026-12-02T03:49:57+00:00",
+   "bytes": 4608,
+   "sha256": "4a7353417168072a981c778e370f74cffb136ac1e46b8c21a07834458f80cdf1"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    175557216,
+    175561823
+   ],
+   "utc_start": "2026-12-02T03:49:57+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 175557216-175561823/19526019168",
+   "utc_end": "2026-12-02T03:49:57+00:00",
+   "bytes": 4608,
+   "sha256": "6e0299d69e4e95e41637ac78c24bee70f8cd47315f6e44c384c318cfa29ba392"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    179036256,
+    179040863
+   ],
+   "utc_start": "2026-12-02T03:49:57+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 179036256-179040863/19526019168",
+   "utc_end": "2026-12-02T03:49:57+00:00",
+   "bytes": 4608,
+   "sha256": "ea5fec45b9f1d9fe5905ef856a2f1f1ad3280ed368ffe225f19fa451f278afcd"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    218794080,
+    218798687
+   ],
+   "utc_start": "2026-12-02T03:49:57+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 218794080-218798687/19526019168",
+   "utc_end": "2026-12-02T03:49:57+00:00",
+   "bytes": 4608,
+   "sha256": "a6ea1a7b22bfed5e2ecab56e2ed72596249e537798f45ea729e87ba2e2710115"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    276735072,
+    276739679
+   ],
+   "utc_start": "2026-12-02T03:49:57+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 276735072-276739679/19526019168",
+   "utc_end": "2026-12-02T03:49:57+00:00",
+   "bytes": 4608,
+   "sha256": "34605977591ced4f4048ff54adede6a5be409fbacf5d24533d45e8dbef895d18"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    301880928,
+    301885535
+   ],
+   "utc_start": "2026-12-02T03:49:57+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 301880928-301885535/19526019168",
+   "utc_end": "2026-12-02T03:49:57+00:00",
+   "bytes": 4608,
+   "sha256": "2f35bff466d5d747bfa17c1966f1d5176232a43b7e1feb54836dddc903e91dc5"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    314847840,
+    314852447
+   ],
+   "utc_start": "2026-12-02T03:49:57+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 314847840-314852447/19526019168",
+   "utc_end": "2026-12-02T03:49:58+00:00",
+   "bytes": 4608,
+   "sha256": "4815163d1832164e02d9b010dc1d9297680cba1cf2af046f2436dea262838ec5"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    314976864,
+    314981471
+   ],
+   "utc_start": "2026-12-02T03:49:58+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 314976864-314981471/19526019168",
+   "utc_end": "2026-12-02T03:49:58+00:00",
+   "bytes": 4608,
+   "sha256": "1729c9fa1f4f50fae01f4353e48d8826b9985399f2c9f385e0b0b2a697c1371c"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    315640416,
+    315645023
+   ],
+   "utc_start": "2026-12-02T03:49:58+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 315640416-315645023/19526019168",
+   "utc_end": "2026-12-02T03:49:58+00:00",
+   "bytes": 4608,
+   "sha256": "ce7a5277029be42cc8851368d34ef1cfc99db85085e2669f24f019b0a21433ff"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    316723296,
+    316727903
+   ],
+   "utc_start": "2026-12-02T03:49:58+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 316723296-316727903/19526019168",
+   "utc_end": "2026-12-02T03:49:58+00:00",
+   "bytes": 4608,
+   "sha256": "adffaf5003a7bc945fefaada9a0293c283f97ed241e7946662f17aee458410ad"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    317124192,
+    317128799
+   ],
+   "utc_start": "2026-12-02T03:49:58+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 317124192-317128799/19526019168",
+   "utc_end": "2026-12-02T03:49:58+00:00",
+   "bytes": 4608,
+   "sha256": "acacd042c8db59f47eced1d3654da4269ce2349d80ef722a66643ffb668caa06"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    317340768,
+    317345375
+   ],
+   "utc_start": "2026-12-02T03:49:58+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 317340768-317345375/19526019168",
+   "utc_end": "2026-12-02T03:49:59+00:00",
+   "bytes": 4608,
+   "sha256": "b1826b0a8dd7beaaaf0ba1dc327ebae2c8aba6eececee7cfe925bdd641e64c20"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    320829024,
+    320833631
+   ],
+   "utc_start": "2026-12-02T03:49:59+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 320829024-320833631/19526019168",
+   "utc_end": "2026-12-02T03:49:59+00:00",
+   "bytes": 4608,
+   "sha256": "1d82ce2b283b788fa5dc56d80faf70cb93d9d748ca1db6ea4ac3dad7c8e2fff0"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    389101152,
+    389105759
+   ],
+   "utc_start": "2026-12-02T03:49:59+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 389101152-389105759/19526019168",
+   "utc_end": "2026-12-02T03:49:59+00:00",
+   "bytes": 4608,
+   "sha256": "e8ccd66df6c119a7dc23b68d8990e4629342bf23a5cef832930ea00126d2c7e8"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    691865184,
+    691869791
+   ],
+   "utc_start": "2026-12-02T03:49:59+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 691865184-691869791/19526019168",
+   "utc_end": "2026-12-02T03:49:59+00:00",
+   "bytes": 4608,
+   "sha256": "52d468cd19b1de5e7a09b10d17edff321e3e7154a42028839772b27dcb1accc4"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    691971168,
+    691975775
+   ],
+   "utc_start": "2026-12-02T03:49:59+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 691971168-691975775/19526019168",
+   "utc_end": "2026-12-02T03:49:59+00:00",
+   "bytes": 4608,
+   "sha256": "95b9328a70e6b49971d0e135310b9494912a809ec7fe800af5dd2c538399063e"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    691984992,
+    691989599
+   ],
+   "utc_start": "2026-12-02T03:49:59+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 691984992-691989599/19526019168",
+   "utc_end": "2026-12-02T03:49:59+00:00",
+   "bytes": 4608,
+   "sha256": "da72d7c37def3399366be2b3eeba6b52a73e126b33ebd2507936ebc5a362c0f4"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    692017248,
+    692021855
+   ],
+   "utc_start": "2026-12-02T03:49:59+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 692017248-692021855/19526019168",
+   "utc_end": "2026-12-02T03:50:00+00:00",
+   "bytes": 4608,
+   "sha256": "69ca6d03e83aad54c6272f7dbd19f08300fad2dc0667a0f2b08afb67ad6ce8ec"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    692266080,
+    692270687
+   ],
+   "utc_start": "2026-12-02T03:50:00+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 692266080-692270687/19526019168",
+   "utc_end": "2026-12-02T03:50:00+00:00",
+   "bytes": 4608,
+   "sha256": "6a5eb8f4ed54a09f018c33d8f0ef9f7aeccfd78a0572ba8554d7fc1514993ee4"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    692376672,
+    692381279
+   ],
+   "utc_start": "2026-12-02T03:50:00+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 692376672-692381279/19526019168",
+   "utc_end": "2026-12-02T03:50:00+00:00",
+   "bytes": 4608,
+   "sha256": "f775e086bf94ae70e98a72c20594e21f91265f1e785eff21ff768a3dee45e3e3"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    692473440,
+    692478047
+   ],
+   "utc_start": "2026-12-02T03:50:00+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 692473440-692478047/19526019168",
+   "utc_end": "2026-12-02T03:50:00+00:00",
+   "bytes": 4608,
+   "sha256": "66ebb754884f3a8d55a72d2e252965552e9652077176dbbd5396bf8842c070bd"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    692832864,
+    692837471
+   ],
+   "utc_start": "2026-12-02T03:50:00+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 692832864-692837471/19526019168",
+   "utc_end": "2026-12-02T03:50:00+00:00",
+   "bytes": 4608,
+   "sha256": "28c04320688bea32c205d71b3aa810ff40c4a908a98d7b61f4c0a1237bea38a8"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    692920416,
+    692925023
+   ],
+   "utc_start": "2026-12-02T03:50:00+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 692920416-692925023/19526019168",
+   "utc_end": "2026-12-02T03:50:00+00:00",
+   "bytes": 4608,
+   "sha256": "aba88d677c5bd16ff596b6b50e811511c36fd0344aba903cc8195c9b322c6bfd"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    692975712,
+    692980319
+   ],
+   "utc_start": "2026-12-02T03:50:00+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 692975712-692980319/19526019168",
+   "utc_end": "2026-12-02T03:50:01+00:00",
+   "bytes": 4608,
+   "sha256": "f56b81f228815678567d7c749bea809d1abc9073e485445894c404041b29dcf4"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    693049440,
+    693054047
+   ],
+   "utc_start": "2026-12-02T03:50:01+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 693049440-693054047/19526019168",
+   "utc_end": "2026-12-02T03:50:01+00:00",
+   "bytes": 4608,
+   "sha256": "db0824867912e793df263f45633c319bfda81dd699b45bef67f32472329c4814"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    693081696,
+    693086303
+   ],
+   "utc_start": "2026-12-02T03:50:01+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 693081696-693086303/19526019168",
+   "utc_end": "2026-12-02T03:50:01+00:00",
+   "bytes": 4608,
+   "sha256": "e70afda262cea159c3d5234b38bb0b9e45ce4960c6d7bf41323c1771d3cf6ec6"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    693118560,
+    693123167
+   ],
+   "utc_start": "2026-12-02T03:50:01+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 693118560-693123167/19526019168",
+   "utc_end": "2026-12-02T03:50:01+00:00",
+   "bytes": 4608,
+   "sha256": "8b3e4b44e1b17c973799e3f935a36dd1d50ea6c9e2f9dcf89bad772b23af0bd1"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    693556320,
+    693560927
+   ],
+   "utc_start": "2026-12-02T03:50:01+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 693556320-693560927/19526019168",
+   "utc_end": "2026-12-02T03:50:01+00:00",
+   "bytes": 4608,
+   "sha256": "126c26fc89e719b5ddadbbc2a4fa05b69238cec169f1154a391991b3cc184d50"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    693952608,
+    693957215
+   ],
+   "utc_start": "2026-12-02T03:50:01+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 693952608-693957215/19526019168",
+   "utc_end": "2026-12-02T03:50:01+00:00",
+   "bytes": 4608,
+   "sha256": "b91bd9d43cf8c5e6cac97ddf23bc61ff49a4d21a59875b72470ed1b5559e9e2f"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    694371936,
+    694376543
+   ],
+   "utc_start": "2026-12-02T03:50:01+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 694371936-694376543/19526019168",
+   "utc_end": "2026-12-02T03:50:02+00:00",
+   "bytes": 4608,
+   "sha256": "5e7978a83f97cd782abacd3d3a3d2641ba93e63a615a79d9a578a117817257e0"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    694473312,
+    694477919
+   ],
+   "utc_start": "2026-12-02T03:50:02+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 694473312-694477919/19526019168",
+   "utc_end": "2026-12-02T03:50:02+00:00",
+   "bytes": 4608,
+   "sha256": "659ee532cfd6473d1cdca961248a09075a5d457d0c35691298cbbabb2c349bf2"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    694616160,
+    694620767
+   ],
+   "utc_start": "2026-12-02T03:50:02+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 694616160-694620767/19526019168",
+   "utc_end": "2026-12-02T03:50:02+00:00",
+   "bytes": 4608,
+   "sha256": "1086c23244f71c0e8d2203823755afa4e161b0b1d2657f3fd29c1c198ecaa304"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    694731360,
+    694735967
+   ],
+   "utc_start": "2026-12-02T03:50:02+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 694731360-694735967/19526019168",
+   "utc_end": "2026-12-02T03:50:02+00:00",
+   "bytes": 4608,
+   "sha256": "de5eed9658ffbf1662bf0b5126ae52c15d9921d4cafb774af87be8544a43c958"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    694754400,
+    694759007
+   ],
+   "utc_start": "2026-12-02T03:50:02+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 694754400-694759007/19526019168",
+   "utc_end": "2026-12-02T03:50:02+00:00",
+   "bytes": 4608,
+   "sha256": "2fa95e0bbd78e9d0f6224d0a1434a25681616ded8f4da4df4dde2c85d4a75898"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    694892640,
+    694897247
+   ],
+   "utc_start": "2026-12-02T03:50:02+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 694892640-694897247/19526019168",
+   "utc_end": "2026-12-02T03:50:02+00:00",
+   "bytes": 4608,
+   "sha256": "7f4f3b6b36ced53b99973b21f75841295ceedef94fd7febfc89eea9354e8e963"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    695745120,
+    695749727
+   ],
+   "utc_start": "2026-12-02T03:50:02+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 695745120-695749727/19526019168",
+   "utc_end": "2026-12-02T03:50:03+00:00",
+   "bytes": 4608,
+   "sha256": "9faa73b4bc144dc6e1da56076fe750a28b942f6507566636c25033197af4b9c3"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    696367200,
+    696371807
+   ],
+   "utc_start": "2026-12-02T03:50:03+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 696367200-696371807/19526019168",
+   "utc_end": "2026-12-02T03:50:03+00:00",
+   "bytes": 4608,
+   "sha256": "3f112f8735b0b607943fde5fbb29b6d5df7e78a78bd8ce5720c415ced0bfa3b4"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    696634464,
+    696639071
+   ],
+   "utc_start": "2026-12-02T03:50:03+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 696634464-696639071/19526019168",
+   "utc_end": "2026-12-02T03:50:03+00:00",
+   "bytes": 4608,
+   "sha256": "ff5bb3b5ceaadfcb622164b08b51ad0bd46d4d1a1556234484134eb9c1034de9"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    697081440,
+    697086047
+   ],
+   "utc_start": "2026-12-02T03:50:03+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 697081440-697086047/19526019168",
+   "utc_end": "2026-12-02T03:50:03+00:00",
+   "bytes": 4608,
+   "sha256": "f09c628c898f49bc4ebcf0695cf65c929039bc336c407d2372d8cd4c3fda373d"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    697989216,
+    697993823
+   ],
+   "utc_start": "2026-12-02T03:50:03+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 697989216-697993823/19526019168",
+   "utc_end": "2026-12-02T03:50:03+00:00",
+   "bytes": 4608,
+   "sha256": "b406cbfe911b80f5dab8abab11e2cc39d2bda939dbc6af6e90578afd561228ec"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    698168928,
+    698173535
+   ],
+   "utc_start": "2026-12-02T03:50:03+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 698168928-698173535/19526019168",
+   "utc_end": "2026-12-02T03:50:04+00:00",
+   "bytes": 4608,
+   "sha256": "a6ec9dfff35415e6c6eacba83db8c09c92769930e89352ee65ff96cc94930d88"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    698293344,
+    698297951
+   ],
+   "utc_start": "2026-12-02T03:50:04+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 698293344-698297951/19526019168",
+   "utc_end": "2026-12-02T03:50:04+00:00",
+   "bytes": 4608,
+   "sha256": "02ba41cf5a6af27b0451d6d33d1f181dd81b732fe32f5e72e568d120e32b5678"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    698565216,
+    698569823
+   ],
+   "utc_start": "2026-12-02T03:50:04+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 698565216-698569823/19526019168",
+   "utc_end": "2026-12-02T03:50:04+00:00",
+   "bytes": 4608,
+   "sha256": "223ad273a3aea237aacb8f833d8c0df19b220fb9e84691faf31311e1ac6e1550"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    699422304,
+    699426911
+   ],
+   "utc_start": "2026-12-02T03:50:04+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 699422304-699426911/19526019168",
+   "utc_end": "2026-12-02T03:50:04+00:00",
+   "bytes": 4608,
+   "sha256": "ec1e2ce04d6fef1ebe59c483ab17b43707eac453a052875f492d4b830c319df6"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    701187168,
+    701191775
+   ],
+   "utc_start": "2026-12-02T03:50:04+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 701187168-701191775/19526019168",
+   "utc_end": "2026-12-02T03:50:04+00:00",
+   "bytes": 4608,
+   "sha256": "878eba81706017e6bd42ccb6036cdbf231316e1ca91bbb95352fdbe490c0921d"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    703385184,
+    703389791
+   ],
+   "utc_start": "2026-12-02T03:50:04+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 703385184-703389791/19526019168",
+   "utc_end": "2026-12-02T03:50:04+00:00",
+   "bytes": 4608,
+   "sha256": "74830663a146dd6c1eacf7448d4fbb5596aac8b9b67fabf9ad6a2de597968662"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    703804512,
+    703809119
+   ],
+   "utc_start": "2026-12-02T03:50:04+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 703804512-703809119/19526019168",
+   "utc_end": "2026-12-02T03:50:05+00:00",
+   "bytes": 4608,
+   "sha256": "2c5ddfd1406e98b20f3f260a096ced379014c3b3d0d20c5ec227b6edcb81e162"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    704523360,
+    704527967
+   ],
+   "utc_start": "2026-12-02T03:50:05+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 704523360-704527967/19526019168",
+   "utc_end": "2026-12-02T03:50:05+00:00",
+   "bytes": 4608,
+   "sha256": "3355623d33681775a3ccc6f37988c81ec85300bc186815074ce9a3c15200c435"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    706914912,
+    706919519
+   ],
+   "utc_start": "2026-12-02T03:50:05+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 706914912-706919519/19526019168",
+   "utc_end": "2026-12-02T03:50:05+00:00",
+   "bytes": 4608,
+   "sha256": "005603a6dbed73362274e8556cb68ba05353bb29b7ae7d6877ce99769f4ac0cb"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    707818080,
+    707822687
+   ],
+   "utc_start": "2026-12-02T03:50:05+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 707818080-707822687/19526019168",
+   "utc_end": "2026-12-02T03:50:05+00:00",
+   "bytes": 4608,
+   "sha256": "46ff525e3f69dec1b4c1bf29c8dc7c0cdf7af8b5f65863b97adb969851b61c46"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    708172896,
+    708177503
+   ],
+   "utc_start": "2026-12-02T03:50:05+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 708172896-708177503/19526019168",
+   "utc_end": "2026-12-02T03:50:05+00:00",
+   "bytes": 4608,
+   "sha256": "b1238696459b43d87dd96d76f1ed2772baa3f44b22d26351259389fb12526a38"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    710522976,
+    710527583
+   ],
+   "utc_start": "2026-12-02T03:50:05+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 710522976-710527583/19526019168",
+   "utc_end": "2026-12-02T03:50:05+00:00",
+   "bytes": 4608,
+   "sha256": "2a8d91b927a3e0ce4db74eb00c476a125a3471e0263452d68c52735bb3906937"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    710794848,
+    710799455
+   ],
+   "utc_start": "2026-12-02T03:50:05+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 710794848-710799455/19526019168",
+   "utc_end": "2026-12-02T03:50:06+00:00",
+   "bytes": 4608,
+   "sha256": "325d5d0d3211b728a5e6f7a0f1ea3fe71c40fe32c8ef27deaf14cd2f2a8e9509"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    712274016,
+    712278623
+   ],
+   "utc_start": "2026-12-02T03:50:06+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 712274016-712278623/19526019168",
+   "utc_end": "2026-12-02T03:50:06+00:00",
+   "bytes": 4608,
+   "sha256": "d7e78cffff9675f6a38a51aed33507fe66c1e2109b566592b966bf765d35a314"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    713149536,
+    713154143
+   ],
+   "utc_start": "2026-12-02T03:50:06+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 713149536-713154143/19526019168",
+   "utc_end": "2026-12-02T03:50:06+00:00",
+   "bytes": 4608,
+   "sha256": "ad0d007b789c8dbc4d4b92a82aebb6cbfb84baf5a5ea5b388603dc4824467f1f"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    714660960,
+    714665567
+   ],
+   "utc_start": "2026-12-02T03:50:06+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 714660960-714665567/19526019168",
+   "utc_end": "2026-12-02T03:50:06+00:00",
+   "bytes": 4608,
+   "sha256": "2841a05c90c5531a17de03ec428b150c4449f3547d701999213076796a075882"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    718093920,
+    718098527
+   ],
+   "utc_start": "2026-12-02T03:50:06+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 718093920-718098527/19526019168",
+   "utc_end": "2026-12-02T03:50:06+00:00",
+   "bytes": 4608,
+   "sha256": "26bfadc70d30e959299b62abdc112ea9c88b8c09ac2c6153a8a96db08cebf26a"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    722098272,
+    722102879
+   ],
+   "utc_start": "2026-12-02T03:50:06+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 722098272-722102879/19526019168",
+   "utc_end": "2026-12-02T03:50:06+00:00",
+   "bytes": 4608,
+   "sha256": "3d5177896aa0b6ce93e00fca74a257e0c88e6451aa8f1540b0de1f296483b582"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    724098144,
+    724102751
+   ],
+   "utc_start": "2026-12-02T03:50:06+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 724098144-724102751/19526019168",
+   "utc_end": "2026-12-02T03:50:07+00:00",
+   "bytes": 4608,
+   "sha256": "4802d98164d3d3a2383cce8f5d5298dabb7927aad79117bcc015ed67092d8135"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    729203808,
+    729208415
+   ],
+   "utc_start": "2026-12-02T03:50:07+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 729203808-729208415/19526019168",
+   "utc_end": "2026-12-02T03:50:07+00:00",
+   "bytes": 4608,
+   "sha256": "c9c008c21dbc780c848f62a9c6d504c25d88aa907ed4a744c0fecc9071f5bc4f"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    730309728,
+    730314335
+   ],
+   "utc_start": "2026-12-02T03:50:07+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 730309728-730314335/19526019168",
+   "utc_end": "2026-12-02T03:50:07+00:00",
+   "bytes": 4608,
+   "sha256": "d82e5d34d474e6deec475e927dd29e9f57e49a581e94a771c978944f1df8740f"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    731811936,
+    731816543
+   ],
+   "utc_start": "2026-12-02T03:50:07+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 731811936-731816543/19526019168",
+   "utc_end": "2026-12-02T03:50:07+00:00",
+   "bytes": 4608,
+   "sha256": "496f3491bfd072eedb854e3ed53061872b9ed3250ac30247fd0e11976c3ea2d8"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    732927072,
+    732931679
+   ],
+   "utc_start": "2026-12-02T03:50:07+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 732927072-732931679/19526019168",
+   "utc_end": "2026-12-02T03:50:07+00:00",
+   "bytes": 4608,
+   "sha256": "5c43906810d01019a505a38c6e9a4d5cf888284994099c5a4dbe71a05170adac"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    734074464,
+    734079071
+   ],
+   "utc_start": "2026-12-02T03:50:07+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 734074464-734079071/19526019168",
+   "utc_end": "2026-12-02T03:50:07+00:00",
+   "bytes": 4608,
+   "sha256": "c9e79a75be52df8eec07e819608e2e1254e213dcfa7a5990efd3d273ca31739c"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    739995744,
+    740000351
+   ],
+   "utc_start": "2026-12-02T03:50:07+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 739995744-740000351/19526019168",
+   "utc_end": "2026-12-02T03:50:08+00:00",
+   "bytes": 4608,
+   "sha256": "f59c82159e65a1876b9c2a51be77e3ee393d9e9ff619c9a33964946ae699e524"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    740253792,
+    740258399
+   ],
+   "utc_start": "2026-12-02T03:50:08+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 740253792-740258399/19526019168",
+   "utc_end": "2026-12-02T03:50:08+00:00",
+   "bytes": 4608,
+   "sha256": "e07c14dcc2f6f2049a918dc9a2af26a939a8340be10bc3566787897d6d6369bc"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    743179872,
+    743184479
+   ],
+   "utc_start": "2026-12-02T03:50:08+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 743179872-743184479/19526019168",
+   "utc_end": "2026-12-02T03:50:08+00:00",
+   "bytes": 4608,
+   "sha256": "9fb2be67d5f007fbb30757e134de8485b097a862c48d77bc32f66af6460a27f5"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    744907872,
+    744912479
+   ],
+   "utc_start": "2026-12-02T03:50:08+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 744907872-744912479/19526019168",
+   "utc_end": "2026-12-02T03:50:08+00:00",
+   "bytes": 4608,
+   "sha256": "56718dea71c42d501a0fae0232faf8316ba52538a6c297177026aef6c058300b"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    745926240,
+    745930847
+   ],
+   "utc_start": "2026-12-02T03:50:08+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 745926240-745930847/19526019168",
+   "utc_end": "2026-12-02T03:50:08+00:00",
+   "bytes": 4608,
+   "sha256": "7f524a2ee27b512984e3b3b463a09b23ce9c3254326e3f24d8b2da670bb4a7d9"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    773565024,
+    773569631
+   ],
+   "utc_start": "2026-12-02T03:50:08+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 773565024-773569631/19526019168",
+   "utc_end": "2026-12-02T03:50:08+00:00",
+   "bytes": 4608,
+   "sha256": "54850eea663ade3e803e6d1cf8f15778f3fdd18990fda2c8bde028c7b3dccbfe"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    780039264,
+    780043871
+   ],
+   "utc_start": "2026-12-02T03:50:08+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 780039264-780043871/19526019168",
+   "utc_end": "2026-12-02T03:50:09+00:00",
+   "bytes": 4608,
+   "sha256": "523e0a8ad0d5d783f5b45bb309302743ae765626c88819da3ffd00abc515e17c"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    786789984,
+    786794591
+   ],
+   "utc_start": "2026-12-02T03:50:09+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 786789984-786794591/19526019168",
+   "utc_end": "2026-12-02T03:50:09+00:00",
+   "bytes": 4608,
+   "sha256": "9e4bd1a7f1696a130d7ecdaa64fecdf5b10dab4fa791b33ffc51f36c371dffa9"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    794872416,
+    794877023
+   ],
+   "utc_start": "2026-12-02T03:50:09+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 794872416-794877023/19526019168",
+   "utc_end": "2026-12-02T03:50:09+00:00",
+   "bytes": 4608,
+   "sha256": "5833d31be9722da6a55078a94a29a7981bc35797138ac47e743e880600b21c31"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    797333088,
+    797337695
+   ],
+   "utc_start": "2026-12-02T03:50:09+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 797333088-797337695/19526019168",
+   "utc_end": "2026-12-02T03:50:09+00:00",
+   "bytes": 4608,
+   "sha256": "9ed120c959b5de439ada761f73c02ed123fa0ce6496ab4d267aae757684c1c89"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    808277088,
+    808281695
+   ],
+   "utc_start": "2026-12-02T03:50:09+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 808277088-808281695/19526019168",
+   "utc_end": "2026-12-02T03:50:09+00:00",
+   "bytes": 4608,
+   "sha256": "9acf3057132eb99a56b1348d624a1f32bef03bd6fe7732f211703d7635f99a79"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    814447200,
+    814451807
+   ],
+   "utc_start": "2026-12-02T03:50:09+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 814447200-814451807/19526019168",
+   "utc_end": "2026-12-02T03:50:10+00:00",
+   "bytes": 4608,
+   "sha256": "1224ff36b7c79cce96ffa37c2d7c7b53a1f48f2d9a011461dcfdca63fcf57202"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    848191584,
+    848196191
+   ],
+   "utc_start": "2026-12-02T03:50:10+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 848191584-848196191/19526019168",
+   "utc_end": "2026-12-02T03:50:10+00:00",
+   "bytes": 4608,
+   "sha256": "8261f968a21c7103035186e82b4ce7e42d0f69a18c110fffc57ee6141d061724"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    860905056,
+    860909663
+   ],
+   "utc_start": "2026-12-02T03:50:10+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 860905056-860909663/19526019168",
+   "utc_end": "2026-12-02T03:50:10+00:00",
+   "bytes": 4608,
+   "sha256": "56ea2c5be6ac24ae3eba912226ccb0fe00c4c545a16eb13eede73ca51e523991"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    895829088,
+    895833695
+   ],
+   "utc_start": "2026-12-02T03:50:10+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 895829088-895833695/19526019168",
+   "utc_end": "2026-12-02T03:50:10+00:00",
+   "bytes": 4608,
+   "sha256": "d5f747886b32e911d0d7de465fc494d1533ee4776f2bea654d5c09e2dfbfd302"
+  },
+  {
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors",
+   "range_inclusive": [
+    909072480,
+    909077087
+   ],
+   "utc_start": "2026-12-02T03:50:10+00:00",
+   "shape": [
+    1,
+    2304
+   ],
+   "dtype": "BF16",
+   "status": 206,
+   "content_range": "bytes 909072480-909077087/19526019168",
+   "utc_end": "2026-12-02T03:50:10+00:00",
+   "bytes": 4608,
+   "sha256": "95d410e875f8d1f4db62c472a816188ef18f6b862ea917eea06e0f1946cb5392"
+  }
+ ]
+}

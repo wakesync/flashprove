@@ -1,0 +1,110 @@
+{
+ "repo": "Qwen/Qwen3.8-27B",
+ "rev": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+ "tensors": {
+  "model.language_model.layers.0.linear_attn.A_log": {
+   "shape": [
+    48
+   ],
+   "sha256": "429d53cd15ec0ea1a2d638100c3bbdf8d53505e69110fb17ee09d055c1fdbd34",
+   "source": "PR #231 data, read only",
+   "match": "stream-stock.json"
+  },
+  "model.language_model.layers.0.linear_attn.conv1d.weight": {
+   "shape": [
+    10240,
+    1,
+    4
+   ],
+   "sha256": "803a2591c4f5e7b1c2a7bdbbad78bbd0b68acdd0deab9552933ee7c337489dad",
+   "source": "PR #231 data, read only",
+   "match": "stream-stock.json"
+  },
+  "model.language_model.layers.0.linear_attn.dt_bias": {
+   "shape": [
+    48
+   ],
+   "sha256": "969ce6b2149d20f0c365373fd89613167e373905c15f0e1cf5af62adf52228de",
+   "source": "PR #231 data, read only",
+   "match": "stream-stock.json"
+  },
+  "model.language_model.layers.0.linear_attn.in_proj_a.weight": {
+   "shape": [
+    48,
+    5120
+   ],
+   "sha256": "ff9e6d0a05fc85c2a61e5f73200d6778c84d76df3df2ce6c80e1e9a4c99c0ce1",
+   "source": "PR #231 data, read only",
+   "match": "stream-stock.json"
+  },
+  "model.language_model.layers.0.linear_attn.in_proj_b.weight": {
+   "shape": [
+    48,
+    5120
+   ],
+   "sha256": "9694f11c0393c563dcbc8c1ba120c2eaebc36b200d6d19bf8761034acde4ac33",
+   "source": "PR #231 data, read only",
+   "match": "stream-stock.json"
+  },
+  "model.language_model.layers.0.linear_attn.in_proj_qkv.weight": {
+   "shape": [
+    10240,
+    5120
+   ],
+   "sha256": "2417986b44e8f6cd23a1ae5230515a9d5d1ed074aaf573f2ee308c1d9d41c9e2",
+   "source": "PR #231 data, read only",
+   "match": "stream-stock.json"
+  },
+  "model.language_model.layers.0.linear_attn.in_proj_z.weight": {
+   "shape": [
+    6144,
+    5120
+   ],
+   "sha256": "2b98edf85caa94f5bf81b46865b24202d4fc80117c406a3a814f83adbda56b53",
+   "source": "PR #231 data, read only",
+   "match": "stream-stock.json"
+  },
+  "model.language_model.layers.0.linear_attn.norm.weight": {
+   "shape": [
+    128
+   ],
+   "sha256": "70d11f294923a94aac97bedd27e596dbf496746c6b9e3b2b7c38798a0d2522cc",
+   "source": "PR #231 data, read only",
+   "match": "stream-stock.json"
+  },
+  "model.language_model.layers.0.input_layernorm.weight": {
+   "shape": [
+    5120
+   ],
+   "sha256": "853b5989bfb677b1761540ee97c09bbf8d90fd825c9ae6ca74ef5853cba3c075",
+   "source": "fetched",
+   "match": "stream-stock.json"
+  }
+ },
+ "embedding_rows": {
+  "760": {
+   "range": "bytes=7782552-7792791",
+   "sha256": "69f7c987fa3baa37a4e7586b5be51aa1e6b028d58e1c3a20a685da82364b716a",
+   "match": "experiments/20261111-8-qwen-e2e-agreement/runs/manifest-stock.json"
+  },
+  "6511": {
+   "range": "bytes=66672792-66683031",
+   "sha256": "a0c791763798ec8b916f0a216e7961ffb251578188520bf6860d92335b004229",
+   "match": "experiments/20261111-8-qwen-e2e-agreement/runs/manifest-stock.json"
+  },
+  "314": {
+   "range": "bytes=3215512-3225751",
+   "sha256": "78b25fa83df9bc46f3c34b4a636d075f89144e0705336fa204c508072ff2cd18",
+   "match": "experiments/20261111-8-qwen-e2e-agreement/runs/manifest-stock.json"
+  },
+  "14898": {
+   "range": "bytes=152555672-152565911",
+   "sha256": "93c568d0a4882fb159024909cc1fd15ccc37e428b27b8d011cea25dd9084e161",
+   "match": "experiments/20261114-204-int-attn-heldout/runs/debug-fixture/manifest-stock.json"
+  }
+ },
+ "M_i32": {
+  "sha256": "ac11d7b74075bcd804bdacd8f5a6d871ac86a4f21d798483f755b3661d7c050d",
+  "match": "weights-head0.json"
+ }
+}

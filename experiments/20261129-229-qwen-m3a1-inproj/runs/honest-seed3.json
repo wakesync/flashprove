@@ -1,0 +1,14 @@
+{
+ "start_utc": "2026-11-29T02:35:24Z",
+ "args": [
+  "honest",
+  "3"
+ ],
+ "exit": 0,
+ "wall_s": 4.976,
+ "stdout": [
+  "{\"mode\":\"honest\",\"case\":\"honest\",\"prover_seed\":3,\"accepted\":true,\"admitted\":true,\"admit_why\":\"admitted\",\"trace_accepted\":true,\"trace_why\":\"accepted\",\"lin_accepted\":true,\"lin_why\":\"accepted\",\"outputs_match_reference\":true,\"rows_covered\":514,\"output_cells\":1028,\"product_columns_used\":20178,\"log_length\":15,\"relations\":39328,\"table_matrix\":[595,8192],\"input_length\":5120,\"lin_own_test_claims\":6,\"trace_proof_bytes\":420792,\"lin_proof_bytes\":225240,\"commit_s\":3.647,\"prove_s\":1.122,\"verify_s\":0.104,\"peak_rss_kb\":488424}"
+ ],
+ "max_rss_kb_time": 488424,
+ "stderr_tail": []
+}

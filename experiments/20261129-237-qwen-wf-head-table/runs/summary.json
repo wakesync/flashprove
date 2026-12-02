@@ -1,0 +1,599 @@
+{
+ "label": "measured, unreplicated, one shared host, single-threaded runs",
+ "shape": {
+  "file": "shape.json",
+  "start_utc": "2026-11-29T02:57:08Z",
+  "exit": 0,
+  "wall_s": 0.076,
+  "max_rss_kb_time": 65252,
+  "mode": "shape",
+  "matrix": [
+   1192,
+   8192
+  ],
+  "k_col": 13,
+  "units": [
+   [
+    0,
+    4,
+    4
+   ],
+   [
+    4,
+    1188,
+    2
+   ]
+  ],
+  "part_log": 8,
+  "units_fault": null,
+  "lines_fault": null,
+  "wf_fault": null,
+  "lin_fault": null,
+  "first_plan_refused": false,
+  "bytes_lookup_covers_all_rows": true,
+  "table_rows": 128,
+  "table_ell": 76291,
+  "table_log_n": 19,
+  "lookups": [
+   {
+    "name": "bytes",
+    "d": 8,
+    "digits": 1,
+    "offset": 128,
+    "mu": 5,
+    "live": 24,
+    "parts": 5,
+    "log_places": 8,
+    "keys_covered": 9764864,
+    "keys_with_padding": 10485760
+   },
+   {
+    "name": "weights",
+    "d": 13,
+    "digits": 2,
+    "offset": 4096,
+    "mu": 5,
+    "live": 23,
+    "parts": 5,
+    "log_places": 7,
+    "keys_covered": 4866048,
+    "keys_with_padding": 5242880
+   }
+  ],
+  "pending_claims": 10,
+  "multiplicities": {
+   "main_rows": 2,
+   "mask_rows": 6,
+   "ell": 131072,
+   "log_n": 20,
+   "mask_ell": 1024,
+   "own_masks": 5968
+  },
+  "index_mask": {
+   "rows": 2,
+   "entries_taken_on_the_chain": 47
+  },
+  "matrix_weight_min": -2688,
+  "matrix_weight_max": 3584,
+  "row0_min": -14208,
+  "row0_max": 2693,
+  "byte_min": -128,
+  "byte_max": 127,
+  "peak_rss_kb": 65252
+ },
+ "honest": {
+  "accepted": 5,
+  "n": 5,
+  "pending_claims_agree": 5,
+  "commit_s": {
+   "n": 5,
+   "median": 7.402,
+   "sd": 0.0454,
+   "min": 7.343,
+   "max": 7.459
+  },
+  "prove_s": {
+   "n": 5,
+   "median": 33.368,
+   "sd": 0.2117,
+   "min": 33.145,
+   "max": 33.719
+  },
+  "verify_s": {
+   "n": 5,
+   "median": 0.097,
+   "sd": 0.0017,
+   "min": 0.096,
+   "max": 0.1
+  },
+  "wall_s": {
+   "n": 5,
+   "median": 41.111,
+   "sd": 0.1921,
+   "min": 40.871,
+   "max": 41.393
+  },
+  "peak_rss_kb": {
+   "n": 5,
+   "median": 1945196,
+   "sd": 2.1909,
+   "min": 1945196,
+   "max": 1945200
+  },
+  "proof_bytes": {
+   "n": 5,
+   "median": 2359976,
+   "sd": 390.8555,
+   "min": 2359176,
+   "max": 2360136
+  },
+  "first_chain_bytes": {
+   "n": 5,
+   "median": 2136712,
+   "sd": 162.5398,
+   "min": 2136520,
+   "max": 2136936
+  },
+  "fixed": {
+   "matrix": [
+    1192,
+    8192
+   ],
+   "k_col": 13,
+   "units": [
+    [
+     0,
+     4,
+     4
+    ],
+    [
+     4,
+     1188,
+     2
+    ]
+   ],
+   "part_log": 8,
+   "units_fault": null,
+   "lines_fault": null,
+   "wf_fault": null,
+   "lin_fault": null,
+   "first_plan_refused": false,
+   "bytes_lookup_covers_all_rows": true,
+   "table_rows": 128,
+   "table_ell": 76291,
+   "table_log_n": 19,
+   "lookups": [
+    {
+     "name": "bytes",
+     "d": 8,
+     "digits": 1,
+     "offset": 128,
+     "mu": 5,
+     "live": 24,
+     "parts": 5,
+     "log_places": 8,
+     "keys_covered": 9764864,
+     "keys_with_padding": 10485760
+    },
+    {
+     "name": "weights",
+     "d": 13,
+     "digits": 2,
+     "offset": 4096,
+     "mu": 5,
+     "live": 23,
+     "parts": 5,
+     "log_places": 7,
+     "keys_covered": 4866048,
+     "keys_with_padding": 5242880
+    }
+   ],
+   "pending_claims": 10,
+   "multiplicities": {
+    "main_rows": 2,
+    "mask_rows": 6,
+    "ell": 131072,
+    "log_n": 20,
+    "mask_ell": 1024,
+    "own_masks": 5968
+   },
+   "index_mask": {
+    "rows": 2,
+    "entries_taken_on_the_chain": 47
+   }
+  },
+  "files": [
+   "honest-seed1.json",
+   "honest-seed2.json",
+   "honest-seed3.json",
+   "honest-seed4.json",
+   "honest-seed5.json"
+  ]
+ },
+ "hostile": {
+  "H1-a": {
+   "file": "hostile-H1-a.json",
+   "start_utc": "2026-11-29T03:01:26Z",
+   "exit": 0,
+   "wall_s": 8.046,
+   "max_rss_kb_time": 1359096,
+   "case": "H1-in_proj-weight-4096-in-its-low-cell",
+   "form": "a",
+   "outcome": "not_served",
+   "served": false,
+   "accepted": false,
+   "why": "not served: wf_prove() returned false, a key of the prover's matrix is in no row of its range table; no proof exists",
+   "stderr_tail": null,
+   "proof_bytes": {
+    "first": 0,
+    "path": 0,
+    "shared": 0,
+    "second": 0
+   },
+   "peak_rss_kb": 1359096
+  },
+  "H1-b": {
+   "file": "hostile-H1-b.json",
+   "start_utc": "2026-11-29T03:01:34Z",
+   "exit": 0,
+   "wall_s": 41.341,
+   "max_rss_kb_time": 2059508,
+   "case": "H1-in_proj-weight-4096-in-its-low-cell",
+   "form": "b",
+   "outcome": "rejected_by_verifier",
+   "served": true,
+   "accepted": false,
+   "why": "second part: a proximity test",
+   "stderr_tail": null,
+   "proof_bytes": {
+    "first": 2137096,
+    "path": 48,
+    "shared": 124120,
+    "second": 98848
+   },
+   "peak_rss_kb": 2059508
+  },
+  "H1-c": {
+   "file": "hostile-H1-c.json",
+   "start_utc": "2026-11-29T03:02:16Z",
+   "exit": 134,
+   "wall_s": 12.898,
+   "max_rss_kb_time": 1887340,
+   "case": null,
+   "form": "c",
+   "outcome": "prover_stopped",
+   "served": null,
+   "accepted": null,
+   "why": null,
+   "stderr_tail": [
+    "blocks/iop/psc.h:246: psc: the round polynomial does not sum to the running claim",
+    "Command terminated by signal 6"
+   ],
+   "proof_bytes": null,
+   "peak_rss_kb": null
+  },
+  "H2-a": {
+   "file": "hostile-H2-a.json",
+   "start_utc": "2026-11-29T03:02:28Z",
+   "exit": 0,
+   "wall_s": 8.205,
+   "max_rss_kb_time": 1359092,
+   "case": "H2-out_proj-weight-minus-4097-bytes-in-range",
+   "form": "a",
+   "outcome": "not_served",
+   "served": false,
+   "accepted": false,
+   "why": "not served: wf_prove() returned false, a key of the prover's matrix is in no row of its range table; no proof exists",
+   "stderr_tail": null,
+   "proof_bytes": {
+    "first": 0,
+    "path": 0,
+    "shared": 0,
+    "second": 0
+   },
+   "peak_rss_kb": 1359092
+  },
+  "H2-b": {
+   "file": "hostile-H2-b.json",
+   "start_utc": "2026-11-29T03:02:37Z",
+   "exit": 0,
+   "wall_s": 40.866,
+   "max_rss_kb_time": 2059512,
+   "case": "H2-out_proj-weight-minus-4097-bytes-in-range",
+   "form": "b",
+   "outcome": "rejected_by_verifier",
+   "served": true,
+   "accepted": false,
+   "why": "second part: a proximity test",
+   "stderr_tail": null,
+   "proof_bytes": {
+    "first": 2137000,
+    "path": 48,
+    "shared": 124792,
+    "second": 98080
+   },
+   "peak_rss_kb": 2059512
+  },
+  "H2-c": {
+   "file": "hostile-H2-c.json",
+   "start_utc": "2026-11-29T03:03:18Z",
+   "exit": 134,
+   "wall_s": 12.924,
+   "max_rss_kb_time": 1887340,
+   "case": null,
+   "form": "c",
+   "outcome": "prover_stopped",
+   "served": null,
+   "accepted": null,
+   "why": null,
+   "stderr_tail": [
+    "blocks/iop/psc.h:246: psc: the round polynomial does not sum to the running claim",
+    "Command terminated by signal 6"
+   ],
+   "proof_bytes": null,
+   "peak_rss_kb": null
+  },
+  "H3-a": {
+   "file": "hostile-H3-a.json",
+   "start_utc": "2026-11-29T03:03:30Z",
+   "exit": 0,
+   "wall_s": 7.871,
+   "max_rss_kb_time": 1359096,
+   "case": "H3-byte-cell-128-number-in-range",
+   "form": "a",
+   "outcome": "not_served",
+   "served": false,
+   "accepted": false,
+   "why": "not served: wf_prove() returned false, a key of the prover's matrix is in no row of its range table; no proof exists",
+   "stderr_tail": null,
+   "proof_bytes": {
+    "first": 0,
+    "path": 0,
+    "shared": 0,
+    "second": 0
+   },
+   "peak_rss_kb": 1359096
+  },
+  "H3-b": {
+   "file": "hostile-H3-b.json",
+   "start_utc": "2026-11-29T03:03:38Z",
+   "exit": 0,
+   "wall_s": 41.139,
+   "max_rss_kb_time": 2059508,
+   "case": "H3-byte-cell-128-number-in-range",
+   "form": "b",
+   "outcome": "rejected_by_verifier",
+   "served": true,
+   "accepted": false,
+   "why": "second part: a proximity test",
+   "stderr_tail": null,
+   "proof_bytes": {
+    "first": 2137160,
+    "path": 48,
+    "shared": 123608,
+    "second": 98328
+   },
+   "peak_rss_kb": 2059508
+  },
+  "H3-c": {
+   "file": "hostile-H3-c.json",
+   "start_utc": "2026-11-29T03:04:19Z",
+   "exit": 134,
+   "wall_s": 13.043,
+   "max_rss_kb_time": 1887344,
+   "case": null,
+   "form": "c",
+   "outcome": "prover_stopped",
+   "served": null,
+   "accepted": null,
+   "why": null,
+   "stderr_tail": [
+    "blocks/iop/psc.h:246: psc: the round polynomial does not sum to the running claim",
+    "Command terminated by signal 6"
+   ],
+   "proof_bytes": null,
+   "peak_rss_kb": null
+  },
+  "H4-a": {
+   "file": "hostile-H4-a.json",
+   "start_utc": "2026-11-29T03:04:33Z",
+   "exit": 0,
+   "wall_s": 8.168,
+   "max_rss_kb_time": 1359092,
+   "case": "H4-high-digit-16-makes-4096-bytes-in-range",
+   "form": "a",
+   "outcome": "not_served",
+   "served": false,
+   "accepted": false,
+   "why": "not served: wf_prove() returned false, a key of the prover's matrix is in no row of its range table; no proof exists",
+   "stderr_tail": null,
+   "proof_bytes": {
+    "first": 0,
+    "path": 0,
+    "shared": 0,
+    "second": 0
+   },
+   "peak_rss_kb": 1359092
+  },
+  "H4-b": {
+   "file": "hostile-H4-b.json",
+   "start_utc": "2026-11-29T03:04:41Z",
+   "exit": 0,
+   "wall_s": 41.162,
+   "max_rss_kb_time": 2059508,
+   "case": "H4-high-digit-16-makes-4096-bytes-in-range",
+   "form": "b",
+   "outcome": "rejected_by_verifier",
+   "served": true,
+   "accepted": false,
+   "why": "second part: a proximity test",
+   "stderr_tail": null,
+   "proof_bytes": {
+    "first": 2137000,
+    "path": 48,
+    "shared": 124248,
+    "second": 98240
+   },
+   "peak_rss_kb": 2059508
+  },
+  "H4-c": {
+   "file": "hostile-H4-c.json",
+   "start_utc": "2026-11-29T03:05:22Z",
+   "exit": 134,
+   "wall_s": 13.086,
+   "max_rss_kb_time": 1887340,
+   "case": null,
+   "form": "c",
+   "outcome": "prover_stopped",
+   "served": null,
+   "accepted": null,
+   "why": null,
+   "stderr_tail": [
+    "blocks/iop/psc.h:246: psc: the round polynomial does not sum to the running claim",
+    "Command terminated by signal 6"
+   ],
+   "proof_bytes": null,
+   "peak_rss_kb": null
+  },
+  "H5-a": {
+   "file": "hostile-H5-a.json",
+   "start_utc": "2026-11-29T03:05:35Z",
+   "exit": 0,
+   "wall_s": 7.878,
+   "max_rss_kb_time": 1359096,
+   "case": "H5-byte-128-in-the-four-digit-unit",
+   "form": "a",
+   "outcome": "not_served",
+   "served": false,
+   "accepted": false,
+   "why": "not served: wf_prove() returned false, a key of the prover's matrix is in no row of its range table; no proof exists",
+   "stderr_tail": null,
+   "proof_bytes": {
+    "first": 0,
+    "path": 0,
+    "shared": 0,
+    "second": 0
+   },
+   "peak_rss_kb": 1359096
+  },
+  "H5-b": {
+   "file": "hostile-H5-b.json",
+   "start_utc": "2026-11-29T03:05:43Z",
+   "exit": 0,
+   "wall_s": 40.962,
+   "max_rss_kb_time": 2059508,
+   "case": "H5-byte-128-in-the-four-digit-unit",
+   "form": "b",
+   "outcome": "rejected_by_verifier",
+   "served": true,
+   "accepted": false,
+   "why": "second part: a proximity test",
+   "stderr_tail": null,
+   "proof_bytes": {
+    "first": 2136744,
+    "path": 48,
+    "shared": 124088,
+    "second": 97944
+   },
+   "peak_rss_kb": 2059508
+  },
+  "H5-c": {
+   "file": "hostile-H5-c.json",
+   "start_utc": "2026-11-29T03:06:24Z",
+   "exit": 134,
+   "wall_s": 12.877,
+   "max_rss_kb_time": 1887344,
+   "case": null,
+   "form": "c",
+   "outcome": "prover_stopped",
+   "served": null,
+   "accepted": null,
+   "why": null,
+   "stderr_tail": [
+    "blocks/iop/psc.h:246: psc: the round polynomial does not sum to the running claim",
+    "Command terminated by signal 6"
+   ],
+   "proof_bytes": null,
+   "peak_rss_kb": null
+  }
+ },
+ "hostile_outcomes": {
+  "not_served": [
+   "H1-a",
+   "H2-a",
+   "H3-a",
+   "H4-a",
+   "H5-a"
+  ],
+  "rejected_by_verifier": [
+   "H1-b",
+   "H2-b",
+   "H3-b",
+   "H4-b",
+   "H5-b"
+  ],
+  "prover_stopped": [
+   "H1-c",
+   "H2-c",
+   "H3-c",
+   "H4-c",
+   "H5-c"
+  ],
+  "ACCEPTED": [],
+  "unclear": []
+ },
+ "hostile_n": 15,
+ "hostile_accepted": [],
+ "complete": {
+  "C1": {
+   "file": "complete-C1.json",
+   "start_utc": "2026-11-29T03:08:00Z",
+   "exit": 0,
+   "wall_s": 41.108,
+   "max_rss_kb_time": 2059512,
+   "case": "C1-weights-4095-and-minus-4096",
+   "served": true,
+   "accepted": true,
+   "why": "accepted",
+   "peak_rss_kb": 2059512
+  },
+  "C2": {
+   "file": "complete-C2.json",
+   "start_utc": "2026-11-29T03:33:30Z",
+   "exit": 0,
+   "wall_s": 41.703,
+   "max_rss_kb_time": 2059508,
+   "case": "C2-dt-78848",
+   "served": true,
+   "accepted": true,
+   "why": "accepted",
+   "peak_rss_kb": 2059508
+  },
+  "C3": {
+   "file": "complete-C3.json",
+   "start_utc": "2026-11-29T03:34:12Z",
+   "exit": 0,
+   "wall_s": 41.854,
+   "max_rss_kb_time": 2059508,
+   "case": "C3-dt-minus-23424",
+   "served": true,
+   "accepted": true,
+   "why": "accepted",
+   "peak_rss_kb": 2059508
+  },
+  "C4": {
+   "file": "complete-C4.json",
+   "start_utc": "2026-11-29T03:34:53Z",
+   "exit": 0,
+   "wall_s": 44.202,
+   "max_rss_kb_time": 2059508,
+   "case": "C4-control-dt-four-digits-127",
+   "served": true,
+   "accepted": true,
+   "why": "accepted",
+   "peak_rss_kb": 2059508
+  }
+ },
+ "complete_accepted": 4,
+ "complete_n": 4
+}

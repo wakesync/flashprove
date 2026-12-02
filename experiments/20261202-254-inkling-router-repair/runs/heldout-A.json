@@ -1,0 +1,672 @@
+{
+ "utc_start": "2026-12-02T04:00:40+00:00",
+ "stage": "heldout-A",
+ "status": "PASS",
+ "table_sha256": "d1ca68367cb9b7a8c7e71054aca7f6bad9fdba7dea5a274ab152b377c228ce74",
+ "historical": {
+  "median": 0.00861223954848173,
+  "maximum": 0.02473764381869744,
+  "flips": 3,
+  "tokens": 199,
+  "B1": true,
+  "B2": false,
+  "B3": {
+   "m_clamp": {
+    "events": 0,
+    "denominator": 458496
+   },
+   "router_domain": {
+    "events": 0,
+    "denominator": 25472
+   },
+   "gh_clamp": {
+    "events": 0,
+    "denominator": 1833984
+   },
+   "gh_cond6": {
+    "events": 0,
+    "denominator": 1833984
+   },
+   "keyA_dom": {
+    "events": 0,
+    "denominator": 1833984
+   },
+   "uh_clamp": {
+    "events": 0,
+    "denominator": 1833984
+   },
+   "uh_cond6": {
+    "events": 0,
+    "denominator": 1833984
+   },
+   "keyB_dom": {
+    "events": 0,
+    "denominator": 1833984
+   },
+   "uw_cond7": {
+    "events": 0,
+    "denominator": 1833984
+   }
+  }
+ },
+ "prompts": [
+  {
+   "id": "h01",
+   "n_tokens": 14,
+   "rel_y": 0.00798333294738869,
+   "token_median": 0.008063374447385786,
+   "token_max": 0.010501113755299973,
+   "worst_position": 11,
+   "gap_float": 0.0011644636130699049,
+   "gap_integer": 0.0009012222290039062,
+   "flips": 0,
+   "zero_reference_norm": 0,
+   "zero_ref_nonzero_error": 0,
+   "ranges": {
+    "m_clamp": {
+     "events": 0,
+     "denominator": 32256
+    },
+    "router_domain": {
+     "events": 0,
+     "denominator": 1792
+    },
+    "gh_clamp": {
+     "events": 0,
+     "denominator": 129024
+    },
+    "gh_cond6": {
+     "events": 0,
+     "denominator": 129024
+    },
+    "keyA_dom": {
+     "events": 0,
+     "denominator": 129024
+    },
+    "uh_clamp": {
+     "events": 0,
+     "denominator": 129024
+    },
+    "uh_cond6": {
+     "events": 0,
+     "denominator": 129024
+    },
+    "keyB_dom": {
+     "events": 0,
+     "denominator": 129024
+    },
+    "uw_cond7": {
+     "events": 0,
+     "denominator": 129024
+    }
+   },
+   "gates": {
+    "token_median": true,
+    "token_max": true,
+    "choice_changes": true,
+    "zero_events": true
+   }
+  },
+  {
+   "id": "h02",
+   "n_tokens": 17,
+   "rel_y": 0.009554117207490746,
+   "token_median": 0.010691950420138976,
+   "token_max": 0.012650949270108491,
+   "worst_position": 11,
+   "gap_float": 0.007629973391783423,
+   "gap_integer": 0.008233070373535156,
+   "flips": 0,
+   "zero_reference_norm": 0,
+   "zero_ref_nonzero_error": 0,
+   "ranges": {
+    "m_clamp": {
+     "events": 0,
+     "denominator": 39168
+    },
+    "router_domain": {
+     "events": 0,
+     "denominator": 2176
+    },
+    "gh_clamp": {
+     "events": 0,
+     "denominator": 156672
+    },
+    "gh_cond6": {
+     "events": 0,
+     "denominator": 156672
+    },
+    "keyA_dom": {
+     "events": 0,
+     "denominator": 156672
+    },
+    "uh_clamp": {
+     "events": 0,
+     "denominator": 156672
+    },
+    "uh_cond6": {
+     "events": 0,
+     "denominator": 156672
+    },
+    "keyB_dom": {
+     "events": 0,
+     "denominator": 156672
+    },
+    "uw_cond7": {
+     "events": 0,
+     "denominator": 156672
+    }
+   },
+   "gates": {
+    "token_median": false,
+    "token_max": true,
+    "choice_changes": true,
+    "zero_events": true
+   }
+  },
+  {
+   "id": "h03",
+   "n_tokens": 28,
+   "rel_y": 0.0071608481247134705,
+   "token_median": 0.009570081155620535,
+   "token_max": 0.013496248160427,
+   "worst_position": 17,
+   "gap_float": 0.0008611289554600748,
+   "gap_integer": 0.0011587142944335938,
+   "flips": 0,
+   "zero_reference_norm": 0,
+   "zero_ref_nonzero_error": 0,
+   "ranges": {
+    "m_clamp": {
+     "events": 0,
+     "denominator": 64512
+    },
+    "router_domain": {
+     "events": 0,
+     "denominator": 3584
+    },
+    "gh_clamp": {
+     "events": 0,
+     "denominator": 258048
+    },
+    "gh_cond6": {
+     "events": 0,
+     "denominator": 258048
+    },
+    "keyA_dom": {
+     "events": 0,
+     "denominator": 258048
+    },
+    "uh_clamp": {
+     "events": 0,
+     "denominator": 258048
+    },
+    "uh_cond6": {
+     "events": 0,
+     "denominator": 258048
+    },
+    "keyB_dom": {
+     "events": 0,
+     "denominator": 258048
+    },
+    "uw_cond7": {
+     "events": 0,
+     "denominator": 258048
+    }
+   },
+   "gates": {
+    "token_median": true,
+    "token_max": true,
+    "choice_changes": true,
+    "zero_events": true
+   }
+  },
+  {
+   "id": "h04",
+   "n_tokens": 21,
+   "rel_y": 0.014419391622924556,
+   "token_median": 0.00974785284793367,
+   "token_max": 0.08155651010241642,
+   "worst_position": 17,
+   "gap_float": 0.00017892728367970012,
+   "gap_integer": 0.00012969970703125,
+   "flips": 1,
+   "zero_reference_norm": 0,
+   "zero_ref_nonzero_error": 0,
+   "ranges": {
+    "m_clamp": {
+     "events": 0,
+     "denominator": 48384
+    },
+    "router_domain": {
+     "events": 0,
+     "denominator": 2688
+    },
+    "gh_clamp": {
+     "events": 0,
+     "denominator": 193536
+    },
+    "gh_cond6": {
+     "events": 0,
+     "denominator": 193536
+    },
+    "keyA_dom": {
+     "events": 0,
+     "denominator": 193536
+    },
+    "uh_clamp": {
+     "events": 0,
+     "denominator": 193536
+    },
+    "uh_cond6": {
+     "events": 0,
+     "denominator": 193536
+    },
+    "keyB_dom": {
+     "events": 0,
+     "denominator": 193536
+    },
+    "uw_cond7": {
+     "events": 0,
+     "denominator": 193536
+    }
+   },
+   "gates": {
+    "token_median": true,
+    "token_max": false,
+    "choice_changes": false,
+    "zero_events": true
+   }
+  },
+  {
+   "id": "h05",
+   "n_tokens": 19,
+   "rel_y": 0.008154183599329975,
+   "token_median": 0.01029721416554688,
+   "token_max": 0.012120743282634308,
+   "worst_position": 13,
+   "gap_float": 0.004509194712876224,
+   "gap_integer": 0.004343986511230469,
+   "flips": 0,
+   "zero_reference_norm": 0,
+   "zero_ref_nonzero_error": 0,
+   "ranges": {
+    "m_clamp": {
+     "events": 0,
+     "denominator": 43776
+    },
+    "router_domain": {
+     "events": 0,
+     "denominator": 2432
+    },
+    "gh_clamp": {
+     "events": 0,
+     "denominator": 175104
+    },
+    "gh_cond6": {
+     "events": 0,
+     "denominator": 175104
+    },
+    "keyA_dom": {
+     "events": 0,
+     "denominator": 175104
+    },
+    "uh_clamp": {
+     "events": 0,
+     "denominator": 175104
+    },
+    "uh_cond6": {
+     "events": 0,
+     "denominator": 175104
+    },
+    "keyB_dom": {
+     "events": 0,
+     "denominator": 175104
+    },
+    "uw_cond7": {
+     "events": 0,
+     "denominator": 175104
+    }
+   },
+   "gates": {
+    "token_median": false,
+    "token_max": true,
+    "choice_changes": true,
+    "zero_events": true
+   }
+  },
+  {
+   "id": "h06",
+   "n_tokens": 26,
+   "rel_y": 0.02473764381869744,
+   "token_median": 0.010544474299017236,
+   "token_max": 0.16223867043019513,
+   "worst_position": 3,
+   "gap_float": 1.0602036247531199e-07,
+   "gap_integer": 0.0008211135864257812,
+   "flips": 1,
+   "zero_reference_norm": 0,
+   "zero_ref_nonzero_error": 0,
+   "ranges": {
+    "m_clamp": {
+     "events": 0,
+     "denominator": 59904
+    },
+    "router_domain": {
+     "events": 0,
+     "denominator": 3328
+    },
+    "gh_clamp": {
+     "events": 0,
+     "denominator": 239616
+    },
+    "gh_cond6": {
+     "events": 0,
+     "denominator": 239616
+    },
+    "keyA_dom": {
+     "events": 0,
+     "denominator": 239616
+    },
+    "uh_clamp": {
+     "events": 0,
+     "denominator": 239616
+    },
+    "uh_cond6": {
+     "events": 0,
+     "denominator": 239616
+    },
+    "keyB_dom": {
+     "events": 0,
+     "denominator": 239616
+    },
+    "uw_cond7": {
+     "events": 0,
+     "denominator": 239616
+    }
+   },
+   "gates": {
+    "token_median": false,
+    "token_max": false,
+    "choice_changes": false,
+    "zero_events": true
+   }
+  },
+  {
+   "id": "h07",
+   "n_tokens": 16,
+   "rel_y": 0.008850289013764856,
+   "token_median": 0.010174522863969079,
+   "token_max": 0.012030489388567801,
+   "worst_position": 2,
+   "gap_float": 0.003385506933890406,
+   "gap_integer": 0.0029659271240234375,
+   "flips": 0,
+   "zero_reference_norm": 0,
+   "zero_ref_nonzero_error": 0,
+   "ranges": {
+    "m_clamp": {
+     "events": 0,
+     "denominator": 36864
+    },
+    "router_domain": {
+     "events": 0,
+     "denominator": 2048
+    },
+    "gh_clamp": {
+     "events": 0,
+     "denominator": 147456
+    },
+    "gh_cond6": {
+     "events": 0,
+     "denominator": 147456
+    },
+    "keyA_dom": {
+     "events": 0,
+     "denominator": 147456
+    },
+    "uh_clamp": {
+     "events": 0,
+     "denominator": 147456
+    },
+    "uh_cond6": {
+     "events": 0,
+     "denominator": 147456
+    },
+    "keyB_dom": {
+     "events": 0,
+     "denominator": 147456
+    },
+    "uw_cond7": {
+     "events": 0,
+     "denominator": 147456
+    }
+   },
+   "gates": {
+    "token_median": false,
+    "token_max": true,
+    "choice_changes": true,
+    "zero_events": true
+   }
+  },
+  {
+   "id": "h08",
+   "n_tokens": 9,
+   "rel_y": 0.007698727269376849,
+   "token_median": 0.010779320921895983,
+   "token_max": 0.01256106800352063,
+   "worst_position": 5,
+   "gap_float": 0.016878596494154754,
+   "gap_integer": 0.017181396484375,
+   "flips": 0,
+   "zero_reference_norm": 0,
+   "zero_ref_nonzero_error": 0,
+   "ranges": {
+    "m_clamp": {
+     "events": 0,
+     "denominator": 20736
+    },
+    "router_domain": {
+     "events": 0,
+     "denominator": 1152
+    },
+    "gh_clamp": {
+     "events": 0,
+     "denominator": 82944
+    },
+    "gh_cond6": {
+     "events": 0,
+     "denominator": 82944
+    },
+    "keyA_dom": {
+     "events": 0,
+     "denominator": 82944
+    },
+    "uh_clamp": {
+     "events": 0,
+     "denominator": 82944
+    },
+    "uh_cond6": {
+     "events": 0,
+     "denominator": 82944
+    },
+    "keyB_dom": {
+     "events": 0,
+     "denominator": 82944
+    },
+    "uw_cond7": {
+     "events": 0,
+     "denominator": 82944
+    }
+   },
+   "gates": {
+    "token_median": false,
+    "token_max": true,
+    "choice_changes": true,
+    "zero_events": true
+   }
+  },
+  {
+   "id": "h09",
+   "n_tokens": 20,
+   "rel_y": 0.008374190083198603,
+   "token_median": 0.009876376641795458,
+   "token_max": 0.012976086333968188,
+   "worst_position": 14,
+   "gap_float": 0.0037684827136460902,
+   "gap_integer": 0.00321197509765625,
+   "flips": 0,
+   "zero_reference_norm": 0,
+   "zero_ref_nonzero_error": 0,
+   "ranges": {
+    "m_clamp": {
+     "events": 0,
+     "denominator": 46080
+    },
+    "router_domain": {
+     "events": 0,
+     "denominator": 2560
+    },
+    "gh_clamp": {
+     "events": 0,
+     "denominator": 184320
+    },
+    "gh_cond6": {
+     "events": 0,
+     "denominator": 184320
+    },
+    "keyA_dom": {
+     "events": 0,
+     "denominator": 184320
+    },
+    "uh_clamp": {
+     "events": 0,
+     "denominator": 184320
+    },
+    "uh_cond6": {
+     "events": 0,
+     "denominator": 184320
+    },
+    "keyB_dom": {
+     "events": 0,
+     "denominator": 184320
+    },
+    "uw_cond7": {
+     "events": 0,
+     "denominator": 184320
+    }
+   },
+   "gates": {
+    "token_median": true,
+    "token_max": true,
+    "choice_changes": true,
+    "zero_events": true
+   }
+  },
+  {
+   "id": "h10",
+   "n_tokens": 29,
+   "rel_y": 0.014824265819012208,
+   "token_median": 0.009531827272800723,
+   "token_max": 0.11513760595715526,
+   "worst_position": 19,
+   "gap_float": 0.0010052045803921883,
+   "gap_integer": 1.52587890625e-05,
+   "flips": 1,
+   "zero_reference_norm": 0,
+   "zero_ref_nonzero_error": 0,
+   "ranges": {
+    "m_clamp": {
+     "events": 0,
+     "denominator": 66816
+    },
+    "router_domain": {
+     "events": 0,
+     "denominator": 3712
+    },
+    "gh_clamp": {
+     "events": 0,
+     "denominator": 267264
+    },
+    "gh_cond6": {
+     "events": 0,
+     "denominator": 267264
+    },
+    "keyA_dom": {
+     "events": 0,
+     "denominator": 267264
+    },
+    "uh_clamp": {
+     "events": 0,
+     "denominator": 267264
+    },
+    "uh_cond6": {
+     "events": 0,
+     "denominator": 267264
+    },
+    "keyB_dom": {
+     "events": 0,
+     "denominator": 267264
+    },
+    "uw_cond7": {
+     "events": 0,
+     "denominator": 267264
+    }
+   },
+   "gates": {
+    "token_median": true,
+    "token_max": false,
+    "choice_changes": false,
+    "zero_events": true
+   }
+  }
+ ],
+ "weight_range": {
+  "r": {
+   "events": 0,
+   "denominator": 294912
+  },
+  "g": {
+   "events": 0,
+   "denominator": 339738624
+  },
+  "u": {
+   "events": 0,
+   "denominator": 339738624
+  },
+  "d": {
+   "events": 0,
+   "denominator": 339738624
+  }
+ },
+ "hashes": {
+  "m_i": "35a94be104b73907c86dfad106770f692448905502f256e01b52610c86906e7e",
+  "router_key": "02fe99d61eb05aba48dd4bf4191f5d855b433606f232234c195b9a7dbdf15543",
+  "sel_i": "a04641fa24765cf4e298d0c35d089d3834309a95eb5609449bf9659de49b9441",
+  "w_i": "aa407c953a443fbde87c46929b6eaf83116c7cca3062494a4b57ecab119ba5c1",
+  "out_i": "9b4b52261c918edeee5d105dd39db143702acc0ac732dca05f65ceb7049e494c",
+  "bias_i": "052468204de17ac19cd2815179eac82bedd8007e9a4a8ef7c44b37683ec50885",
+  "corrected_scores": "d65753225d486381d40429db14cb4cdbb29bc7e4e2dc52c4a19e1698d3a2d653",
+  "table": "d1ca68367cb9b7a8c7e71054aca7f6bad9fdba7dea5a274ab152b377c228ce74"
+ },
+ "Em": 6,
+ "weight_exponents": {
+  "r": 14,
+  "g": 13,
+  "u": 13,
+  "d": 13
+ },
+ "shifts": {
+  "router": 8,
+  "gate": 11,
+  "up": 11,
+  "down": 17
+ },
+ "reference_sha256": "ba7bd02f0fb2c7b2868d2b124728bae4a4ee4fcac335db2f7c9e61f447ad4d44",
+ "pooled_descriptive": {
+  "rel_y": 0.01247093078177378,
+  "float_set_and_weights": 0.00808021674009754
+ },
+ "passes": false,
+ "utc_end": "2026-12-02T04:01:30+00:00"
+}

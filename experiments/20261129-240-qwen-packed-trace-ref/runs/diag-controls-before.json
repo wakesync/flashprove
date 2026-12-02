@@ -1,0 +1,168 @@
+{
+ "classification": "diagnostic, outside registered verdict",
+ "mode": "controls",
+ "utc": "2026-12-01T10:58:55.410420+00:00",
+ "inputs_verified": 14,
+ "sha256": {
+  "diagnostics.py": "d85ec8756d76b5433510f7ed88a758c49f2a19d51f9573aafc99b72f1091e174",
+  "packed_ref.py": "ea4d0b5c26889dd94713a8810ddde1620452ff661bbe4dd25bca2ba699e82f6d",
+  "real_head.py": "aa49a5042adb1ac92b5a509f9f138b8e2a135eaf4cc02930367c78c707076b6f",
+  "count_m3.py": "18ef12850380208013c7d10ca8a7f313429beb6ce00962b172a04e21c04abe7c",
+  "inputs.json": "594b5e8ef957ed344e30b3f6fbce2e2d23c156bcb11e1732ebd237def692492d"
+ },
+ "result": {
+  "cases": {
+   "on_rr_valid": {
+    "observed": [
+     null,
+     true
+    ],
+    "expected": [
+     0,
+     true
+    ],
+    "passed": false
+   },
+   "on_rr_equal_to_divisor": {
+    "observed": [
+     null,
+     true
+    ],
+    "expected": [
+     1,
+     false
+    ],
+    "passed": false
+   },
+   "on_rr_negative": {
+    "observed": [
+     null,
+     true
+    ],
+    "expected": [
+     1,
+     false
+    ],
+    "passed": false
+   },
+   "positive_extrema": {
+    "observed": [
+     0,
+     4
+    ],
+    "expected": [
+     1,
+     4
+    ],
+    "passed": false
+   },
+   "negative_extrema": {
+    "observed": [
+     -4,
+     0
+    ],
+    "expected": [
+     -4,
+     -1
+    ],
+    "passed": false
+   },
+   "one_over_width": {
+    "observed": [
+     1,
+     0,
+     true
+    ],
+    "expected": [
+     1,
+     1,
+     false
+    ],
+    "passed": false
+   },
+   "actual_m2_replay_y": {
+    "observed": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "expected": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "passed": false
+   },
+   "actual_packed_y": {
+    "observed": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "expected": [
+     24,
+     2,
+     25,
+     18
+    ],
+    "passed": false
+   },
+   "actual_readings": {
+    "observed": [
+     null,
+     null
+    ],
+    "expected": [
+     true,
+     false
+    ],
+    "passed": false
+   },
+   "swapped_m2_replay_y": {
+    "observed": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "expected": [
+     24,
+     2,
+     25,
+     18
+    ],
+    "passed": false
+   },
+   "swapped_packed_y": {
+    "observed": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "expected": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "passed": false
+   },
+   "swapped_readings": {
+    "observed": [
+     null,
+     null
+    ],
+    "expected": [
+     false,
+     true
+    ],
+    "passed": false
+   }
+  },
+  "all_passed": false
+ }
+}
