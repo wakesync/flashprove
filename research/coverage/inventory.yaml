@@ -1025,7 +1025,7 @@ excluded:
   - path: research/operators/qwen_packed_ref
     reason: "CPU layout with preassigned limb counts and fixture checks (issue #240); M2 replay passes, packed y differs at 69/512 coordinates; no proof, no relation, no verifier: it constrains no prover and enforces nothing"
   - path: research/operators/inkling_contract
-    reason: "CPU reference fixtures for a versioned Inkling 2 Mini text contract (issue #253): a stdlib oracle and a candidate built on PR #230's code, compared on tiny synthetic fixtures with registered controls (w13 row order, routing tie, rounding, conv history, loop/cache slots, head); no proof, no relation, no verifier: it constrains no prover and enforces nothing"
+    reason: "CPU reference fixtures for the Inkling 2 Mini text contract (#253): 88 cross-reader, 34 single-reader (25 self-consistency and 9 literal), 9 shared-tokenizer sites. One author, shared contract.py and fixtures.py; imported #230 Experts.get, rn32_gain and inkcore helpers, retyped arm/router glue. Six controls, 30 checks, 18 stale-cache (history half true by construction). No proof, relation or verifier; it constrains no prover."
   - path: research/operators/qwen_deltanet_m2_build
     reason: "reached main after this inventory's base (PR #73, main 0bdf8326); its two-lookup relations are not inventoried here (follow-up)"
   - path: research/operators/qwen_handoff

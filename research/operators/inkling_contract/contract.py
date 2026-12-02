@@ -30,6 +30,7 @@ EOS = 200006
 LOGIT_CAP = 30.0
 
 # routing
+# Lowest-index routing ties are our contract choice, not a rule established by either source.
 TOP_K = 8
 ROUTE_SCALE = 8
 ROUTE_W_EXP = 13  # integer routing weights at 2^13 (PR #230 step 4)
