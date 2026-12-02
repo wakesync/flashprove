@@ -2161,3 +2161,15 @@ results:
       - {"name": "packedref_ratio_to_design", "stat": "single", "value": 1.0331, "unit": "ratio", "n": 1, "spread": null, "hardware": "cpu-epyc-rome-kvm-16", "date": "2026-11-29", "commit": "df33b0601215c05eb4ccef108e1773edbcb44fa3", "source": "experiments/20261129-240-qwen-packed-trace-ref/runs/real-head0-T4.json", "note": "Arithmetic on the two preassigned layout counts; computed before any input, identical on synthetic. Criterion 1 cannot fail for this layout. n=1 layout; five executions test determinism, not replication."}
       - {"name": "packedref_values_out_of_class", "stat": "count", "value": 0, "unit": "count", "n": 1, "spread": null, "hardware": "cpu-epyc-rome-kvm-16", "date": "2026-11-29", "commit": "df33b0601215c05eb4ccef108e1773edbcb44fa3", "source": "experiments/20261129-240-qwen-packed-trace-ref/runs/real-head0-T4.json", "note": "Measured on one four-token fixture: zero stored values outside signed-digit widths. This is not a PASS for packed-output equality (69/512 differ), and the original remainder check omitted on_rr."}
       - {"name": "packedref_full_model_entries_per_token_counted", "stat": "single", "value": 97828892, "unit": "count", "n": 1, "spread": null, "hardware": "cpu-epyc-rome-kvm-16", "date": "2026-11-29", "commit": "df33b0601215c05eb4ccef108e1773edbcb44fa3", "source": "experiments/20261129-240-qwen-packed-trace-ref/runs/real-head0-T4.json", "note": "Count substitution using unverified overhead 1.2696 and inherited dense counts, not measured memory, fit or prover size (design 95,057,841)."}
+
+  - id: inkling-router-254
+    title: "Inkling layer-0 finer router: baseline reproduction stopped during input validation"
+    status: negative
+    status_note: "(loader stop, not a model fidelity failure)"
+    replication: unreplicated
+    pr: 256
+    summary: "Baseline not reproduced. The loader's suffix matched both the input embedding and the output embedding; it rejected the lookup before reading rows. No baseline or candidate model run, no historical or new per-prompt fidelity verdict on either set."
+    conditions: "CPU only, standard library, pinned stock checkpoint, cached bytes checked against the PR 230 manifests. No GPU or new weight download."
+    evidence: [experiments/20261202-254-inkling-router-repair/RESULTS.md, experiments/20261202-254-inkling-router-repair/ENV.json, experiments/20261202-254-inkling-router-repair/runs/original-inputs.json]
+    metrics:
+      - {name: ink254_verified_tensor_files, stat: count, value: 28, total: 28, n: 1, unit: count, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-12-02, commit: fe21462c255d105acc510fd877d769665328e20a, source: experiments/20261202-254-inkling-router-repair/runs/original-inputs.json, note: "Measured, unreplicated. Cached manifest tensor files with matching header layout and SHA-256 before the separate embedding lookup stopped. Excludes the header and its length prefix. Not a fidelity metric."}
