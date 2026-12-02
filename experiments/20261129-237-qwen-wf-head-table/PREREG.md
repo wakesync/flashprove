@@ -158,3 +158,13 @@ No registered run has been made. Everything below was settled on the synthetic d
 **What this means for the evidence.** The four completeness runs were not made in one uninterrupted batch: C1 at 03:08 UTC, C2 to C4 after this amendment, with a gap in between on a shared host. Each run is its own process with its own committed table, so no state is carried from one to the next; the timings of C2 to C4 are from a later moment on the host and are not compared with the earlier ones. Whatever part of C2 ran before the cut left no output and is not evidence of anything. RESULTS states the interruption.
 
 **If a completeness case is not accepted** (C2, C3, or the control C4): the lane stops and reports it; nothing is fixed in the same step.
+
+### A3 (2026-12-02 09:20 UTC, after review, text and one inventory id only, NO run)
+
+A review of the PR (at commit eb450c11) found three things in the write-up, none of them in the runs:
+
+- Several surfaces state the verdict as "PASS" in their first sentence without its limit. None of the four registered conditions presents the verifier with a false range lookup, so the first sentence of the verdict did not say what the PASS rests on.
+- The identity of the committed table was worded in places as if PR #231's commitment were reused. It is not: N is a different committed table.
+- The description of one ledger metric (hostile runs accepted, of 15) did not say which of the 15 runs reached the verifier.
+
+This step corrects that text, and changes the id of this PR's coverage inventory row from `OP-R21` to `OP-R23` (two other open PRs add an `OP-R21`). No run is added, repeated or changed. No file under `runs/` is touched. No threshold, class, table, case, count or metric value changes. The registered verdict is unchanged. Nothing above this amendment is edited.
