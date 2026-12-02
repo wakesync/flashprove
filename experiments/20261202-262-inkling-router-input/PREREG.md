@@ -37,3 +37,11 @@ PR #230 measured the original routed MLP against decoded-weight float64, includi
 No proof or verifier, no claim of native activation-quantized fidelity, other layers, convolution, residual, CUDA, whole-model behavior, new selection relation, weight normalization relation or generalization. A stop before comparison is not a rejection of the hypothesis.
 
 ## Amendments
+
+2026-12-02T13:15:41Z. The first attempt stopped at the first fixture assertion, `conversion midpoints`. The sentence in Runs that says all expert entries round to zero is wrong. The baseline of PR #256 had already reproduced, including all historical hashes and the known counts 90/2,426 and 3/199. No candidate process had run and no candidate output, choice, score or hash existed at the time of this amendment.
+
+One expected answer changes. For the unchanged ordered inputs (-7, -5, -3, -1, 1, 3, 5, 7)/512 the expert conversion scales the numerators by 64/512 = 1/8. Magnitudes 1/8 and 3/8 round to zero, 5/8 and 7/8 to one; the expected expert vector is (-1, -1, 0, 0, 0, 0, 1, 1). The router still rounds the signed half-integers to even, giving (-4, -2, -2, 0, 0, 2, 2, 4). The signed shift and both accepted and both rejected endpoints stand unchanged.
+
+The three existing receipts are immutable. Rebuild the private input view against the same manifests with a new `runs/inputs-b.json`. The corrected `fixtures-b` stage requires PASS in both this new receipt and the existing `runs/baseline.json`; it saves its own result to `runs/fixtures-b.json`. Do not repeat the baseline. Candidate 1 requires PASS in `fixtures-b.json`; candidates 2 through 5 each require PASS in the immediately preceding candidate receipt. Each candidate compares to the original `baseline.json`, writes its own `runs/candidate-N.json` once, and repeats after the first also compare to candidate 1. Stage PASS means valid execution, not accuracy. Stop on any further fixture refusal or harness fault; no further amendment.
+
+Nothing else changes: same candidate, sets, router expectations, shift and endpoint checks, every bar and gate, run order and five fresh candidate processes, kill criteria and fixed deadline of 15:16:25 UTC. The rebuilt input stage has the same 660,000,000-byte fetch ceiling.
