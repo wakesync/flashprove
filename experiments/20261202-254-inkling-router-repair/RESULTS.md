@@ -1,8 +1,8 @@
-# FAIL: finer router grids do not repair layer-0 fidelity
+# FAIL: this one registered Q12/Q20 router misses the Inkling 2 Mini layer-0 fidelity bars on both frozen sets
 
 On the original set, the finer router changed the number of differing top-eight sets from 91 to 90 out of 2,426. Its median prompt error remained more than twice the historical 0.01 bar. The held-out set also fails. Stop integrated CUDA work on this candidate. No second setting was tested.
 
-All results below are measured on CPU, **unreplicated**. Each A/B pair consists of fresh processes for determinism; the displayed errors are from A. The two sets are never pooled. Reproduction commands: [README.md](README.md).
+All results below are measured on CPU, **unreplicated**. Each A/B pair consists of fresh processes for determinism; the displayed errors are from A. The two sets are never pooled. In the candidate run files, `"status": "PASS"` means the stage completed; `"passes": false` means the candidate failed the fidelity bars. Reproduction commands: [README.md](README.md).
 
 ## Baseline and input gates: PASS
 
@@ -15,10 +15,12 @@ All results below are measured on CPU, **unreplicated**. Each A/B pair consists 
 
 B1 compares a Frobenius error ratio per prompt, with median ≤0.01 and max ≤0.05 across ten prompts. B2 compares membership rather than ordering, with `100 × flips ≤ tokens` pooled **only within each set**. B3 reports range events; it was not a historical pass condition. Source: `runs/{original,heldout}-A.json`, `historical`.
 
-| Set | Median / bar | Max / bar | B1 | B2: differing / tokens | B2 | B3 |
+| Set | Median / bar | Max / bar | B1 | B2: differing top-eight sets | B2 | B3 |
 |---|---:|---:|---|---:|---|---|
 | Original | 0.021614 / 0.01 | 0.030319 / 0.05 | FAIL | 90/2426 (3.710%) | FAIL | 0 events |
-| Held-out | 0.008612 / 0.01 | 0.024738 / 0.05 | PASS | 3/199 (1.508%) | FAIL | 0 events |
+| Held-out | 0.008612 / 0.01 | 0.024738 / 0.05 | PASS | 3 changed sets against an allowance of 1 (199 tokens) | FAIL | 0 events |
+
+The held-out B1 pass is not evidence of a repair: this experiment did not measure PR #230’s router on the held-out set.
 
 ## New per-prompt gates (stricter than PR #230)
 
@@ -64,8 +66,14 @@ Pooled Frobenius error (own routing) versus the float-set/float-weight control: 
 
 ## Deviation
 
-At 03:36:44Z on 2026-12-02, the first loader stopped before baseline decode: a suffix matched both `model.llm.embed.weight` and `model.llm.unembed.weight`. No tokenizer, prompt, embedding row or model output had been read by that run. Its receipt remains unchanged in `runs/original-inputs.json`. The 03:46:36Z amendment in `PREREG.md` was committed and pushed alone before any new code or run. It binds the exact input embedding name, BF16 shape [201024,2304], and the row-1 file start (1144416), retaining row SHA-256 verification. No change to either set, the candidate, run order, bars, gates or kill criteria.
+At 03:36:44Z on 2026-12-02, the first loader stopped before baseline decode: a suffix matched both `model.llm.embed.weight` and `model.llm.unembed.weight`. Its receipt remains unchanged in `runs/original-inputs.json`. The registration as first committed had no rule for resuming after a fail-closed input stop. The project coordinator authorized one continuation outside the registration because neither the baseline nor the candidate had run, nothing had been scored, and no tokenizer, prompt or embedding data had been read. Readers may weigh the result accordingly.
+
+The 03:46:36Z amendment in `PREREG.md` was committed and pushed alone before any new code or run. It binds the exact input embedding name, BF16 shape [201024,2304], and the row-1 file start (1144416), retaining row SHA-256 verification. No change to either set, the candidate, run order, bars, gates or kill criteria.
 
 ## NOT established
 
 These open-loop measurements cover only the pinned layer-0 routed MLP before its post-MLP convolution and residual, against PR #230’s float64 reference. They do not establish native activation-quantized parity, a proved router, other layers, closed-loop replies, universal error bounds, GPU performance, or that a different repair would fail. No hardware rental is authorized.
+
+## Review corrections (2026-12-02)
+
+The headline now names the single setting tested instead of drawing a conclusion about finer grids generally. The deviation now identifies who authorized the continuation and why. Held-out B2 is reported as a count against its allowance rather than a percentage; the B1 note identifies the missing held-out baseline. The run-field note distinguishes completion from a fidelity pass. No measurements or verdicts changed.
