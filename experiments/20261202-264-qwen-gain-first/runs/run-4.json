@@ -1,0 +1,237 @@
+{
+  "utc_start": "2026-12-02T12:35:24.136256+00:00",
+  "source_sha256": "f19edefaa588cf9175aed6a1d4ec0f842b92d696722d9aeee0e6907367e0465a",
+  "baseline": [
+    {
+      "token": 760,
+      "state_diff": 0,
+      "pre_norm_diff": 0,
+      "mismatches": 24,
+      "max_abs": 10,
+      "bad_storage": 0,
+      "state_sha256": "c9cd6ef720c8144921a2aa9582b48eb7729f9a9a62929bfad814e403dd911198",
+      "pre_norm_sha256": "e9ad89bed5f036f272509c107bb1ddd20ebfd887906aa72a2ddeec9bad178d2f",
+      "oracle_y_sha256": "558dd17a1cd63049293c4f8d700a0171059c747c078ca1462821254e8a300592",
+      "legacy_y_sha256": "ab2b53fd5d310db228591a3b15f308d0f348651c1fdcf7cee8b0ec6a372a4c21"
+    },
+    {
+      "token": 6511,
+      "state_diff": 0,
+      "pre_norm_diff": 0,
+      "mismatches": 2,
+      "max_abs": 3,
+      "bad_storage": 0,
+      "state_sha256": "f06d311d32cb5ae793a5796abc87eddfd7de8b84a5d639ffa191407bdc44e2a5",
+      "pre_norm_sha256": "2ac38529eeb5fe4e6a826e8aed6c11897fb237550bfd1b0b53f97fc87b66c59b",
+      "oracle_y_sha256": "f9e8758dbf31fdc1c94daf13b19385c97bf6936634099d6bc0517fba08e21727",
+      "legacy_y_sha256": "862bb6c3369892b6ca4ab654c4035576d4870e759455080408976a68afae1637"
+    },
+    {
+      "token": 314,
+      "state_diff": 0,
+      "pre_norm_diff": 0,
+      "mismatches": 25,
+      "max_abs": 10,
+      "bad_storage": 0,
+      "state_sha256": "a2474e227e1b82a8e85293d5a0698ebf1c004a95a4ce5186f6386cb7132bf190",
+      "pre_norm_sha256": "8000cc038660cfff936ebcd5a027d21b816504e42aa07076a3b862250b1dfa8a",
+      "oracle_y_sha256": "ddd69fc7b1657944a2e6ccdbfbcb50a8c1c0c127d1495ca14a765b858f39fcff",
+      "legacy_y_sha256": "00c6322def4a3e41ac58e260d3d860583768172ba5cbd44e94f9fc2b9d4ffd31"
+    },
+    {
+      "token": 14898,
+      "state_diff": 0,
+      "pre_norm_diff": 0,
+      "mismatches": 18,
+      "max_abs": 9,
+      "bad_storage": 0,
+      "state_sha256": "2fc955ee0d45e4dc7f2534ffdef269650562bbdeac277d928e0ae9e1b0784cba",
+      "pre_norm_sha256": "02622126cfce37b97a05efe81a579cdb9f60b9554d0f8aa8de14316fc0c0b73e",
+      "oracle_y_sha256": "4e91ba653e77652c7a08e33b32ed6434d4bb037079b38849a1592de93cfcc1c8",
+      "legacy_y_sha256": "753e135b4b5317c91e8e9c04be075ca3bc0ddd900b43de42e24f3b48db869fa7"
+    }
+  ],
+  "controls": [
+    {
+      "input": [
+        1,
+        128,
+        4096
+      ],
+      "expected": [
+        0,
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        0,
+        0
+      ],
+      "pass_check": true
+    },
+    {
+      "input": [
+        3,
+        128,
+        4096
+      ],
+      "expected": [
+        2,
+        2,
+        0
+      ],
+      "actual": [
+        2,
+        2,
+        0
+      ],
+      "pass_check": true
+    },
+    {
+      "input": [
+        -1,
+        128,
+        4096
+      ],
+      "expected": [
+        0,
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        0,
+        0
+      ],
+      "pass_check": true
+    },
+    {
+      "input": [
+        -3,
+        128,
+        4096
+      ],
+      "expected": [
+        -2,
+        -2,
+        0
+      ],
+      "actual": [
+        -2,
+        -2,
+        0
+      ],
+      "pass_check": true
+    },
+    {
+      "input": [
+        1,
+        256,
+        -1
+      ],
+      "expected": [
+        1,
+        -1,
+        4095
+      ],
+      "actual": [
+        1,
+        -1,
+        4095
+      ],
+      "pass_check": true
+    },
+    {
+      "wrong_answer": "negative remainder",
+      "input": [
+        1,
+        256,
+        -1
+      ],
+      "stored": 0,
+      "remainder": -1,
+      "accepted": false
+    },
+    {
+      "wrong_answer": "changed low digit",
+      "input": [
+        3,
+        128,
+        4096
+      ],
+      "stored": 3,
+      "remainder": 0,
+      "accepted": false
+    }
+  ],
+  "candidate": [
+    {
+      "token": 760,
+      "coordinates": 128,
+      "mismatches": 2,
+      "max_abs": 3,
+      "invalid": 0,
+      "high_nonzero": 0,
+      "recompose_bad": 0,
+      "remainder_bad": 0,
+      "stored_bytes_sha256": "e1372f60bcece49e959e0f83aa885a2612bee3ae97f29f1647b2e1317db6cb8c",
+      "decoded_y_sha256": "142599ee5dfbd2a7f7dd24b50f949b7f47bd7c68651ec33d3b00522ec4e41086"
+    },
+    {
+      "token": 6511,
+      "coordinates": 128,
+      "mismatches": 1,
+      "max_abs": 2,
+      "invalid": 0,
+      "high_nonzero": 0,
+      "recompose_bad": 0,
+      "remainder_bad": 0,
+      "stored_bytes_sha256": "61ec6d33adaa0df6ade9369a7850812b909009628a470f48152d672978a7d847",
+      "decoded_y_sha256": "c2410076fb62751f407e6ba2dccd7a3fb38aa94ee9735441147add79bdf4fb86"
+    },
+    {
+      "token": 314,
+      "coordinates": 128,
+      "mismatches": 2,
+      "max_abs": 3,
+      "invalid": 0,
+      "high_nonzero": 0,
+      "recompose_bad": 0,
+      "remainder_bad": 0,
+      "stored_bytes_sha256": "1168c9f42a0879e5ae084956f5cb001c2e74a4cce1250665a593fd2c5405a618",
+      "decoded_y_sha256": "9397b5ab6a1b4639fe3db05ab93b7a9bb5b0bf9e21994f184b7554fcb78f1acd"
+    },
+    {
+      "token": 14898,
+      "coordinates": 128,
+      "mismatches": 2,
+      "max_abs": 1,
+      "invalid": 0,
+      "high_nonzero": 0,
+      "recompose_bad": 0,
+      "remainder_bad": 0,
+      "stored_bytes_sha256": "a8bf18dae3135faa49bcf19e617531e8738f073e3c4a203f6b4073b44b4049c6",
+      "decoded_y_sha256": "8eaccf9c411efe5879ec8fb85e7413b953d7c3245cfcd314facee9a3ad262bad"
+    }
+  ],
+  "first_difference": {
+    "token": 760,
+    "channel": 113,
+    "expected": -3,
+    "actual": 0,
+    "synthetic_analogue": {
+      "token": "synthetic",
+      "channel": 0,
+      "s": 1,
+      "G": 512,
+      "w": 4096,
+      "expected": 3,
+      "actual": 2,
+      "unrounded_scaled_gate": "149/100",
+      "gain_multiplier": 2
+    }
+  },
+  "total_mismatches": 7,
+  "verdict": "FAIL: candidate"
+}
