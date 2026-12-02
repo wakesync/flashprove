@@ -12,5 +12,6 @@ Files:
 - `text.py`: F0 rendering and token IDs.
 
 Reproduce (numpy 2.3.5 and tokenizers 0.22.1 in a venv; no torch, no transformers):
-1. Put the 7 pinned files of each revision (`contract.PINNED_FILES`) into `<hub>/stock/` and `<hub>/edit/` and check their sha256 against `experiments/20261202-253-inkling-contract/ENV.json`.
-2. `python experiments/20261202-253-inkling-contract/run.py 0 <hub> <out.json>` (refuses to overwrite).
+1. Put the 7 pinned files of each revision (`contract.PINNED_FILES`) into `<hub>/stock/` and `<hub>/edit/` and check their SHA-256 against `experiments/20261202-253-inkling-contract/pinned-inputs.json` (the 14 values from `runs/summary.json`, `expected_values.F0_pinned_file_sha256`).
+2. `python experiments/20261202-253-inkling-contract/run.py 0 <hub> <out.json>` in five separate processes, writing `run-1.json` through `run-5.json` in a new directory (refuses to overwrite).
+3. `python experiments/20261202-253-inkling-contract/summarise.py <new directory>` writes `summary-v2.json` there. A per-run comparison PASS does not certify the registered five-run set. Run `python experiments/20261202-253-inkling-contract/test_summarise.py` to exercise the verifier.
