@@ -1,0 +1,38 @@
+{
+  "utc_start": "2026-12-02T12:36:34.620880+00:00",
+  "raw_files": [
+    "run-1.json",
+    "run-2.json",
+    "run-3.json",
+    "run-4.json",
+    "run-5.json"
+  ],
+  "identical_except_utc_start": true,
+  "coordinates": 512,
+  "candidate_counts": [
+    7,
+    7,
+    7,
+    7,
+    7
+  ],
+  "legacy_counts": [
+    69,
+    69,
+    69,
+    69,
+    69
+  ],
+  "candidate": {
+    "median": 7,
+    "sd": 0.0,
+    "min": 7,
+    "max": 7
+  },
+  "legacy": {
+    "median": 69,
+    "sd": 0.0,
+    "min": 69,
+    "max": 69
+  }
+}
