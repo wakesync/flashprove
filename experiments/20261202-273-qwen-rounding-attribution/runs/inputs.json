@@ -1,0 +1,73 @@
+{
+  "utc_start": "2026-12-02T18:18:30.719966+00:00",
+  "payload_bytes_read": 168888768,
+  "verified": [
+    {
+      "file": "model.language_model.layers.0.linear_attn.A_log.bin",
+      "content_range": "bytes 55640-55735/3966730552",
+      "sha256": "429d53cd15ec0ea1a2d638100c3bbdf8d53505e69110fb17ee09d055c1fdbd34"
+    },
+    {
+      "file": "model.language_model.layers.0.linear_attn.conv1d.weight.bin",
+      "content_range": "bytes 55736-137655/3966730552",
+      "sha256": "803a2591c4f5e7b1c2a7bdbbad78bbd0b68acdd0deab9552933ee7c337489dad"
+    },
+    {
+      "file": "model.language_model.layers.0.linear_attn.dt_bias.bin",
+      "content_range": "bytes 137656-137751/3966730552",
+      "sha256": "969ce6b2149d20f0c365373fd89613167e373905c15f0e1cf5af62adf52228de"
+    },
+    {
+      "file": "model.language_model.layers.0.linear_attn.in_proj_a.weight.bin",
+      "content_range": "bytes 137752-629271/3966730552",
+      "sha256": "ff9e6d0a05fc85c2a61e5f73200d6778c84d76df3df2ce6c80e1e9a4c99c0ce1"
+    },
+    {
+      "file": "model.language_model.layers.0.linear_attn.in_proj_b.weight.bin",
+      "content_range": "bytes 629272-1120791/3966730552",
+      "sha256": "9694f11c0393c563dcbc8c1ba120c2eaebc36b200d6d19bf8761034acde4ac33"
+    },
+    {
+      "file": "model.language_model.layers.0.linear_attn.in_proj_qkv.weight.bin",
+      "content_range": "bytes 1120792-105978391/3966730552",
+      "sha256": "2417986b44e8f6cd23a1ae5230515a9d5d1ed074aaf573f2ee308c1d9d41c9e2"
+    },
+    {
+      "file": "model.language_model.layers.0.linear_attn.in_proj_z.weight.bin",
+      "content_range": "bytes 105978392-168892951/3966730552",
+      "sha256": "2b98edf85caa94f5bf81b46865b24202d4fc80117c406a3a814f83adbda56b53"
+    },
+    {
+      "file": "model.language_model.layers.0.linear_attn.norm.weight.bin",
+      "content_range": "bytes 168892952-168893207/3966730552",
+      "sha256": "70d11f294923a94aac97bedd27e596dbf496746c6b9e3b2b7c38798a0d2522cc"
+    },
+    {
+      "file": "model.language_model.layers.0.input_layernorm.weight.bin",
+      "content_range": "bytes 45400-55639/3966730552",
+      "sha256": "853b5989bfb677b1761540ee97c09bbf8d90fd825c9ae6ca74ef5853cba3c075"
+    },
+    {
+      "file": "embed_row_760.bin",
+      "content_range": "bytes 7782552-7792791/2542796952",
+      "sha256": "69f7c987fa3baa37a4e7586b5be51aa1e6b028d58e1c3a20a685da82364b716a"
+    },
+    {
+      "file": "embed_row_6511.bin",
+      "content_range": "bytes 66672792-66683031/2542796952",
+      "sha256": "a0c791763798ec8b916f0a216e7961ffb251578188520bf6860d92335b004229"
+    },
+    {
+      "file": "embed_row_314.bin",
+      "content_range": "bytes 3215512-3225751/2542796952",
+      "sha256": "78b25fa83df9bc46f3c34b4a636d075f89144e0705336fa204c508072ff2cd18"
+    },
+    {
+      "file": "embed_row_14898.bin",
+      "content_range": "bytes 152555672-152565911/2542796952",
+      "sha256": "93c568d0a4882fb159024909cc1fd15ccc37e428b27b8d011cea25dd9084e161"
+    }
+  ],
+  "stage": "embed_row_14898.bin",
+  "status": "PASS"
+}
