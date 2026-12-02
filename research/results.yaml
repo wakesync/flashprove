@@ -2256,7 +2256,7 @@ results:
       - {"name": "fold214_run_tests_head_passed", "stat": "count", "value": 27, "total": 27, "unit": "count", "n": 1, "spread": null, "source": "experiments/20261129-214-fold-constants/runs/run_tests.head.txt", "note": "Measured, unreplicated; weight_sums/tests/run_tests.sh steps passed at head, 0 skipped; base 26 of 26 (runs/run_tests.base.txt); deterministic", "hardware": "cpu-epyc-rome-kvm-16", "date": "2026-11-29", "commit": "b1939005f282493a42157df073b63439fd097d7d"}
 
   - id: prefix-index-support
-    title: "When prefix length fixes sparse attention addresses in DeepSeek-V4.1-Flash and GLM-5.3-Flash (#270)"
+    title: "In a local translation of pinned DeepSeek-V4.1-Flash and GLM-5.3-Flash source with synthetic scores, prefix length fixes sparse attention addresses up to a boundary (#270)"
     status: "measured"
     replication: "unreplicated"
     pr: 271

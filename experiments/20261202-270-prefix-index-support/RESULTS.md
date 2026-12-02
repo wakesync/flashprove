@@ -1,6 +1,6 @@
-# Result: the cutoff is on compressed positions, not raw window length
+# Result: in a local translation of two pinned source files, with synthetic scores, the cutoff is on compressed positions, not raw window length
 
-**PASS, measured in the translation, unreplicated.** For an unpadded request starting at zero, prefix length alone determined all completed DeepSeek ratio-2 addresses and the GLM raw-position mask throughout the registered range. For ratio 1 it determined the compressed addresses through 512 tokens, but not at 513. At that first over-budget query, the two distinct score orders read the same number of latents yet omit different eligible IDs. See [the boundary witness](runs/replay-1.json) (`omitted_at_513`) and the [pinned source analysis and domains](PREREG.md).
+**PASS, measured in the translation, unreplicated.** For an unpadded request starting at zero, prefix length alone determined all completed DeepSeek ratio-2 addresses and the GLM raw-position mask throughout the registered range. The ratio-2 result was registered and measured only through 1,024 tokens; it should not be extended beyond that limit. For ratio 1 it determined the compressed addresses through 512 tokens, but not at 513. At that first over-budget query, the two distinct score orders read the same number of latents yet omit different eligible IDs. See [the boundary witness](runs/replay-1.json) (`omitted_at_513`) and the [pinned source analysis and domains](PREREG.md).
 
 | Registered item | Verdict | Exact comparison and evidence |
 |---|---|---|
@@ -16,3 +16,7 @@
 ## NOT established
 
 Synthetic finite scores, not model logits. Addresses only, not attention values, latent contents or the physical loads of an eager kernel. No model runtime match, independent replication, native precision result, source-layer/cache provenance check, proof, verifier relation or measured savings. Nothing about padding, static caches, other revisions, or lengths above 1,024. Five replays establish stability of the same code and inputs, not independent evidence about the publisher's runtime. See [environment](ENV.json) and [reproduction commands](README.md).
+
+## Review corrections (2026-12-02 18:15 UTC)
+
+The headline now identifies the translated source and synthetic scores. The opening paragraph makes the registered limit explicit. Neither the measurements nor their interpretation changed.
