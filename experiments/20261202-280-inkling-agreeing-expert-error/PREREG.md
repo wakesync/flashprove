@@ -1,0 +1,48 @@
+# PREREG: Inkling layer 0, four frozen prompts, ordered attribution
+
+Issue: #280. UTC: 2026-12-02. Base main: `82d0cf81785be256273d3842093413274d18d9ae`. No checkpoint byte opened or experimental score computed before registration.
+
+## Hypothesis
+
+In **each** of p02-ordinary-paragraph, h02, h07 and h08 (109, 17, 16 and 9 positions), replacing the six-fractional-bit expert input with its float64 precursor contributes a median signed projection of at least 0.5 along the one path below.
+
+## Metric
+
+**Inputs and source audit.** Under `experiments/`, let F = `20261121-228-inkling-layer0-fidelity` (tree `49efdac75511f793a54a4872e7681e2a112006b2`), R = `20261202-254-inkling-router-repair` (`44fa8cec5d87b0eb922581b714fbe91324f7bb7d`), W = `20261202-262-inkling-router-input` (`2fcdc3151a2487db035013b772e15cd2bcd285c5`, same tree on main and at #267 head `b06013c49d70e4842a6c56cc101422f4623b1a7b`). None is changed. Compare complete original set in the lossless order and IDs of F/prompts-inkling.json, then complete held-out set in the lossless order defined by the ten UTF-8 strings in R/PREREG.md (JSON block), pinned tokenizer.json, tokenizers 0.22.1 `encode(add_special_tokens=False).ids`, checked against each ID-list SHA-256, token count, text hash and prompt ID in R/runs/heldout-inputs-b.json. No token exclusion or prompt reselection. W/runs/candidate-1.json has seven token-median misses, of which exactly these four have zero membership differences. W's 26/2426 and 2/199 differing sets were measured after its own fixture STOP: its erroneous expert midpoint expectation was corrected and its coordinator authorised continuation outside its registration, which had no resumption rule. Candidate code preceded its baseline and was unchanged.
+
+Use `thinkingmachines/Inkling-2-Mini@ed40e7da625f594fc9c4990f5f66be24873c22d7/model-00001-of-00001.safetensors` (tokenizer at the same pin). Every raw operand is specified by F/runs/{manifest-tensors.json,embed_rows.json,requests.jsonl}, F/ENV.json and R/runs/{original-inputs-b.json,heldout-inputs-b.json}: dtype, shape, half-open tensor or inclusive HTTP range, original sorted IDs and packed digest, or exact supplemental row ranges and digests. Validate in place before use. Manifest arithmetic: 32 base entries (28 tensors, two header ranges, packed rows, tokenizer), 655588670 bytes; 94 additional BF16 rows of 4608 bytes, 433152 bytes; sum 656021822. F/ENV.json has historical corrected metadata: use actual 28 entries and packed original byte length, not historical transfer volume. Local filenames and lengths support the base, not its integrity; no cache content assumed valid. Supplemental bytes are not guaranteed present. No base downloads or copies; at most 94 exact pinned HTTP 206 ranges if absent. Abort on wrong status, range, length, digest or budget. Never execute model code.
+
+**Baseline first.** Run W/score.capture(W/widened.compute) with untouched W arithmetic and R/router.table. Compare *all* recorded integer/table hashes, reference output and float choice hashes, denominators, differing positions/counts (26/2426 original, 2/199 held-out) and four registered prompts' counts and median/max to W/runs/candidate-1.json. No attribution until both sets pass. W does not return the intermediate arrays through its public return value: read-only observation of `compute`'s return frame can retain only the registered token slices (`U,m,sel,fsel,fw,oi,ref`), gain and exponents; no replacement arithmetic in the baseline. This is an implementation clarification, not a change to the question. Require matching sorted ID sets at all four prompts; keep frozen candidate/output, reference, choices and weights read-only, hash private inputs. Recompute new path stages from these verified operands and the same expert slices. No observable requires modifying old modules on disk.
+
+**Score and substitution order.** Both selectors order corrected score descending, lowest ID for ties, then sort the eight chosen IDs for membership. The integer unbiased scores and mass determine integer weights as in R/router.route. Float route uses unbiased sigmoid scores `s`, `8*s/(sum(s)+1e-20)` over the selected IDs, not corrected scores. In each stage after Y0, join float weights by expert ID (not rank), and add weighted outputs in increasing expert ID. All vectors are pre-MLP-convolution and pre-residual in decoded real output units. Let `(G,V,D)` be F/run.Experts.get(i)'s decoded gate, up and down matrices; `gain` is the original MLP norm gain. Exactly one expert is decoded at a time for the diagnostic. Each step retains earlier substitutions:
+
+0. Y0 = unchanged rounded integer output `oi / 4096`; Yref = independent unchanged `ref`. Here `oi=shift(sum_i wi*y_i,13)`, integer weights belong to the candidate.
+1. Reproduce W's integer expert body on `m` (W weight exponents from full sets, `rn32_gain` on gate/up, RNE integer weights, exact bounded dot, signed shift to `gw,uw`, key handling, table product `prod`, quantized down dot and shift to `y_i`). Sum the float weights times `y_i/4096` with no final rounding.
+2. Replace integer down with `(prod / 2**(9+7)) @ D.T`, no down shift/rounding. The two exponents come from F/inkcore.E_A,E_B.
+3. Replace integer-key table product with `fA(gw/256)*fB(uw/256)` on pre-key projections, then `@ D.T`. In F/inkcore, `fA(z)=(4*tanh(z/4))/(1+exp(-z))`, i.e. soft-cap times sigmoid, and `fB(z)=25*tanh(z/25)`. Use that division order for fA, not a separate rounded sigmoid multiply.
+4. Replace projected inputs by `((m/64)*gain) @ G.T` and `((m/64)*gain) @ V.T`, retaining continuous activations, decoded down, float weights. W explicitly obtains `m` by six-bit fractional conversion of U then clipping.
+5. Change only `m/64` to U, so projections are `(U*gain) @ G.T` and `(U*gain) @ V.T`, as in W's float calculation. Do not fold gain into decoded matrices.
+
+For each position compute `r=Y0-Yref`; first compare `norm(Y5-Yref)/max(1,norm(Yref)) <= 1e-12`. For nonzero r take `a[j]=dot(Y[j-1]-Y[j],r)/dot(r,r)` for j=1..5 in order; require `abs(sum(a)-1)<=1e-8`. Exact zero error retains the position with five zero shares; report count. Compute baseline token ratio `norm(r)/norm(Yref)` (0/0=0, nonzero/0=infinity), median and maximum by prompt, with exact comparisons to W's unrounded recorded median/max. No direct historical per-token array is published: matching endpoint hashes, per-prompt summaries and a hash of the recomputed ordered ratios document what can be checked. Take medians separately for all five shares and for the per-token **sum** a2+a4. Signed shares can be negative or exceed one; prompt medians need not sum to one.
+
+## Acceptance threshold
+
+HOLDS only if all four medians of a5 are >=0.5 in all five processes with every integrity gate passing. Otherwise DOES NOT HOLD for a completed valid measurement. Name the first subthreshold prompt in the stated order, and whichever individual other stages reach 0.5 across all four, or no common stage. Report the combined matrix diagnostic separately; it is not a sixth step or an alternative success condition.
+
+What could make this fail, and on which observable that does not depend on the code under test? The historic float output and integer endpoint have frozen, external-to-this-diagnostic full-set hashes and error summaries. A large activation-table or matrix error parallel to their difference could leave the expert input with a median below half on even one prompt while both endpoint and closure checks pass. Reconstruction alone cannot support the hypothesis.
+
+## Kill criterion
+
+Missing/mismatched input, baseline drift (`baseline not reproduced`), unexpected nonfinite, zero denominator outside the specified conventions, endpoint/closure fault, accepted wrong answer, harness fault or resource breach: STOP, first receipt preserved, no attribution verdict, no self-retry. No rule for resuming. Hard lane stop 22:27:07 UTC including queue waits. At most 9 elapsed minutes per scoring process after heavy-slot admission, 4 GB process-tree RSS, six CPU cores, zero GPU or spend, 50 MB new disk outside checkout, stop at <10000 MB free. Delete private views and derived operands on exit.
+
+## Runs
+
+One input gate, one baseline gate on both sets in order, then one synthetic fixture gate before any attribution, then five fresh processes on the four frozen prompts in order; no warmup, exclusions, debug runs, random choices or seeds. On the synthetic scalar path Y=[4,3,5,3,2,0], Yref=0, r=4 and dot(r,r)=16. Old minus new differences are 1,-2,2,1,2. Multiplying by 4 and dividing by 16 yields [0.25,-0.5,0.5,0.25,0.5]; sum 1, endpoint difference 0. Reverse **only** the second share after projection to +0.5, sum 2, absolute closure error 1 > 1e-8: must reject. First require genuine path and signed shares, then try the wrong answer against the same closure check. No other synthetic fixture or seed. Report run hashes, denominators, and median/sample SD/min/max across the five repeats of each prompt statistic, not five independent samples.
+
+## Prior art
+
+F supplied decoded pre-convolution reference, R the integer routed candidate, W changed router input only. #201 used diagnostic substitutions in Qwen; its result does not transfer. Here I5 (continuous vs integer soft-capped expert activation) and E (post-down weighting) enter a single fixed path; I7 native activation quantization is not the reference.
+
+Not in this step: no changed selection or weighting relation, alternate precision, order-free causal fraction, repair, alternative order, model-wide or other-layer inference, native-runtime fidelity, proof or wider port. This is only Inkling layer 0 on four already selected prompts, unreplicated.
+
+## Amendments
