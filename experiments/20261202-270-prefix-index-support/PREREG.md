@@ -1,0 +1,49 @@
+# PREREG: Can prefix length determine what sparse attention can see?
+
+Issue: #270. Date: 2026-12-02 UTC. Base: `5767cccb88b66e8c4805500bfbfeab6cc4afe6f0`.
+
+## Hypothesis
+
+For one unpadded stream starting at zero, with prefix length `1 <= n <= 1024`, the DeepSeek input to sparse attention contains every completed ratio-2 latent once and every ratio-1 latent once **only through n=512**; the GLM indexed attention mask enables every arrived raw token and no other token. The raw DeepSeek window is separate. This concerns logical support, not all memory loads a backend issues.
+
+## Prior art
+
+I read these four pinned text files. Sizes are bytes; identifiers below are SHA-256 of the entire file. No outside code will run.
+
+|Repository and revision|Path|Bytes|SHA-256|
+|---|---|---:|---|
+|`deepseek-ai/DeepSeek-V4.1-Flash` `314113f8a7dadb388215396ba5fbee2c610a04d6`|`config.json`|3311|`8be45ce0476004a3f529fd896115a4a2e800a129ad2d3ec05b16050f52e21879`|
+|same|`inference/model.py`|61669|`e5decd76fe70fd56ef2f10124d245c6f64fb6a0003cc9068a1d3182a168b8d2d`|
+|`zai-org/GLM-5.3-Flash` `46a050bec13002ad29ee795c16e61cf4fa3c4a9c`|`config.json`|69416|`bb8f01c42cb92a52ca72e65afb4d5bd8d11aef083cd210e8de25dfb904f23e9f`|
+|`huggingface/transformers` `f90e93c4f83974f634860e246cdfd2c68666d605`|`src/transformers/models/glm5_next/modeling_glm5_next.py`|103858|`9eb13f2de8e481b8edd4d7911d17a47649ce4ce5463f0b67f1e487772a71ca87`|
+
+* DeepSeek config lines 59-127 and source 499-505, 650-664: the block filter is **not** applied indiscriminately to both ratios. The ratio-2 index sources precede the candidate source. Layer 20 (ratio 1) publishes blocks but ranks its own positions directly; later ratio-1 index sources consume the block mask with their own scores. Between sources the addresses are reused. Lines 458-486, 534-550, 557-581, 594-611: only completed groups yield keys. Causal visibility is per query, top-k width is per call. Blocks use maxima, pin the newest visible block, discard `-inf` block picks. Final selected positions are sorted by ID, then future IDs become `-1`, not offset-minus-one. Up to 128 blocks fit the 2048 block budget. If all eligible positions fit the final budget too, finite scores cannot displace one with a masked future position. At ratio 1, any `n>512` instead leaves eligible positions out, and reversing distinct scores can change which ones.
+* DeepSeek source 410-426, 701-721, 723-765, 775-781: prefill reads raw indices into the **whole chunk**, decode reads a ring. The compressed offset is the raw KV **storage width**, not the number of valid raw indices; `compress_len==0` bypasses scoring. Compare the addresses supplied to the sparse kernel, not an implementation of that kernel.
+* GLM text config lines 22-26 and source 833-859, 870-914, 916-935, 964-1000, 1006-1010, 1040-1061: in a single unpadded request globally incomplete pools are removed before ranking. A complete pool in storage can still be future for a query. Invalid ranks receive the lowest finite score and selected validity is gathered again. There are at most 256 complete pools versus a budget of 512, so **all pool columns** fit, irrespective of ties (even at the masking sentinel). Selected pools expand to four raw addresses each; an incomplete *query-visible* tail is appended separately. Actual width is 2048+3, not the shape suggested in the indexer's return docstring. Source 1195-1234, 1250-1276: clamped scatter indices are counted only when valid. The nonzero counts, not a list of pool IDs, define the boolean mask (additive zero/minimum in eager).
+* These qualifications refine the issue's description, not its predicted domain. What is new here is an exact address comparison with a score-free arrival ledger plus negative controls, not a new attention algorithm. Assume a dynamic logical cache of the arrived tokens, valid query/key bits, finite input scores and the source's post-score masking. No statement about physical reads in dense eager attention.
+
+## Metric
+
+A row is one model/profile, call mode, visible query prefix and score input. DeepSeek: remove only `-1`, normalize by the **independently expected** physical base (call length for prefill, 128 for noninitial decode), and compare the entire sorted list including repetitions with the arrival ledger's latent IDs. Resolve raw slots to token IDs through the seeded ring on decode; compare the ordered valid sequence to the last 128 arrivals or fewer. GLM: expand and scatter through the consumer, compare all mask bits, including positions after the query, with the ledger's emitted complete pools plus its live tail. Record per-profile rows, missing/extra/future IDs, multiplicity mismatches and raw-window mismatches where applicable. Record first disagreement with model, ratio, mode, n, order, expected and actual. For n>512 on ratio 1, compare ascending/descending selections to their explicit predicted IDs, **not** to the all-completed ledger; also record the boundary witness.
+
+What could make this fail, and on which observable that does not depend on the code under test? A one-token lookahead can replace a legitimate address without changing length. A wrong base can turn a legal physical index into the wrong latent. The reference receives only arrivals: it issues a sequential latent ID when a group fills, retains a sliding list of raw arrivals, and keeps a separate four-token accumulator for GLM. It never uses the candidate, its mask, indexing routines or top-k. Literal hand labels below anchor both the group boundary and the physical/visible distinction.
+
+## Acceptance threshold
+
+Zero missing, extra, future, repeated/missing multiplicities or wrong raw windows in the positive domain, all registered hand labels exact, and both wrong-answer controls must disagree in exactly the specified way. At `r=1,n=513` ascending must omit 0 and descending must omit 512, in both modes and in each ratio-1 profile; allow no errors on the other ascending/descending outside-domain rows. Equal scores need not resolve ties identically across libraries: within capacity, IDs cannot depend on ordering. Five complete replays must give identical comparison data; not independent replication.
+
+## Runs
+
+* Five fresh, sequential Python processes, identical inputs in each, no warm-up, no debug run. Each processes both controls and hand cases first, then all rows. One 1024-token prefill (query n-1 for every n); independent final-step cases after a prefill of n-1, n=2..1024. For n=1 use the actual one-token initial call in the continuation series, **not** a nonzero-start decode. Both model profiles use these modes. No padding or static capacity on GLM. DeepSeek profiles: ratio-2 direct, ratio-1 block producer/direct, ratio-1 filtered consumer. Score-free expectation for r=2 is ledger IDs `0..floor(n/2)-1`, r=1 through 512 is `0..n-1`; raw GLM enabled IDs `0..n-1`; raw DeepSeek arrivals `max(0,n-128)..n-1` for every profile, even outside the all-compressed domain.
+* For every row, j is the zero-based stored column ID (latent, or complete GLM pool). In order: `s(j)=j`, `-j`, `0`, `(17*j+17)%1031`, `(73*j+73)%1031`. Seeds 17 and 73 are the multipliers and offsets of the two modular permutations; no PRNG or other seed. Use `s` for the index being tested, `-s` for the source producing blocks for the filtered consumer. Ties in the translation favor lower column ID for reproducibility, not a runtime guarantee. Outside the positive ratio-1 domain, ascending predicts `n-512..n-1` and descending `0..511`; the other three orders run with no claim about which eligible IDs win beyond capacity.
+* Hand labels: one prefill of eight, all keys valid, inspect n=4 and 5. Ascending scores. DeepSeek r=2 starts with columns `[0,1,2,3]` and scores `[0,1,2,3]`; both rows have arrived pairs `(0,1),(2,3)`, so only IDs `[0,1]`: physical `[8,9,-1,-1]` in both. Raw valid `[0,1,2,3]` / `[0,1,2,3,4]`, padded on the right with `-1` to eight. Mutant at n=5: use ceil instead of floor for **query visibility** with the same four stored columns. The prefix now appears to include latent 2: physical `[8,9,10,-1]`, normalized `[0,1,2]` instead of `[0,1]`. An extra `2` must be observable, not just an error or failed setup.
+* Same eight-token operand, GLM pools `(0,1,2,3),(4,5,6,7)` score `[0,1]`. At n=4 the first is visible, the second is not, tail empty: mask `11110000` in increasing key order. At n=5 the same first pool plus singleton tail 4: `11111000`. Mutant **omit tail append**, retain scatter: `11110000` at n=5, exactly raw ID 4 missing. The two wrong answers must reach the same comparison used on the honest row.
+* DeepSeek r=1 witness at 513: `s(j)=j` vs `-j`, base 1024 in the long prefill and 128 in decode, sorted normalized selections `[1..512]` vs `[0..511]`. Just before ring wrap at n=128 valid logical `[0..127]`; n=129 continuation physical `[1..127,0]` holds logical `[1..128]`. These are address predictions, not claims about tensor contents. Save raw counters, witnesses and comparison digest per replay; report median, SD and range across replay mismatch counts.
+
+## Kill criterion
+
+Stop on an unresolved source contract, a differing positive or hand row, an accepted wrong-answer control, resource limit or process error. FAIL only for an observed wrong comparison; startup/translation/resource failure before comparison is STOP, not a rejection. No in-step repair of a missed control. CPU only, two cores, budget 1 GB RAM / 100 MB temporary disk; six minutes elapsed per replay after admission, hard lane deadline 16:01:19 UTC including queueing. No exclusion or weakening on failure.
+
+This step does not calculate scores, expert choices, latent or attention values, native precision, provenance, padding behavior, a prover relation or savings. It makes no claim about a model runtime, measured speed, or lengths above 1024; no weights are required.
+
+## Amendments
