@@ -1,0 +1,831 @@
+{
+  "stage": "summary",
+  "utc_start": "2026-12-03T01:14:27+00:00",
+  "status": "PASS",
+  "sets": {
+    "original": {
+      "passes": false,
+      "first_failure": "set_flips",
+      "four": {
+        "p02-ordinary-paragraph": true
+      },
+      "prompts": {
+        "p01-ordinary-short": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.0047558022208141785,
+            "sample_sd": 0.0,
+            "minimum": 0.0047558022208141785,
+            "maximum": 0.0047558022208141785
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.005421812224169508,
+            "sample_sd": 0.0,
+            "minimum": 0.005421812224169508,
+            "maximum": 0.005421812224169508
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.006959730667267277,
+            "sample_sd": 0.0,
+            "minimum": 0.006959730667267277,
+            "maximum": 0.006959730667267277
+          },
+          "flips": {
+            "n": 5,
+            "median": 0,
+            "sample_sd": 0.0,
+            "minimum": 0,
+            "maximum": 0
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 12,
+            "sample_sd": 0.0,
+            "minimum": 12,
+            "maximum": 12
+          }
+        },
+        "p02-ordinary-paragraph": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.005249966496687354,
+            "sample_sd": 0.0,
+            "minimum": 0.005249966496687354,
+            "maximum": 0.005249966496687354
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.0056139382438694626,
+            "sample_sd": 0.0,
+            "minimum": 0.0056139382438694626,
+            "maximum": 0.0056139382438694626
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.00769964999199303,
+            "sample_sd": 0.0,
+            "minimum": 0.00769964999199303,
+            "maximum": 0.00769964999199303
+          },
+          "flips": {
+            "n": 5,
+            "median": 0,
+            "sample_sd": 0.0,
+            "minimum": 0,
+            "maximum": 0
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 66,
+            "sample_sd": 0.0,
+            "minimum": 66,
+            "maximum": 66
+          }
+        },
+        "p03-repeat-word": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.003740207333269041,
+            "sample_sd": 0.0,
+            "minimum": 0.003740207333269041,
+            "maximum": 0.003740207333269041
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.003736109184195282,
+            "sample_sd": 0.0,
+            "minimum": 0.003736109184195282,
+            "maximum": 0.003736109184195282
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.004142720421900747,
+            "sample_sd": 0.0,
+            "minimum": 0.004142720421900747,
+            "maximum": 0.004142720421900747
+          },
+          "flips": {
+            "n": 5,
+            "median": 0,
+            "sample_sd": 0.0,
+            "minimum": 0,
+            "maximum": 0
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 30,
+            "sample_sd": 0.0,
+            "minimum": 30,
+            "maximum": 30
+          }
+        },
+        "p04-repeat-punct": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.005003475056092126,
+            "sample_sd": 0.0,
+            "minimum": 0.005003475056092126,
+            "maximum": 0.005003475056092126
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.005210759684361306,
+            "sample_sd": 0.0,
+            "minimum": 0.005210759684361306,
+            "maximum": 0.005210759684361306
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.005702600375209861,
+            "sample_sd": 0.0,
+            "minimum": 0.005702600375209861,
+            "maximum": 0.005702600375209861
+          },
+          "flips": {
+            "n": 5,
+            "median": 0,
+            "sample_sd": 0.0,
+            "minimum": 0,
+            "maximum": 0
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 61,
+            "sample_sd": 0.0,
+            "minimum": 61,
+            "maximum": 61
+          }
+        },
+        "p05-code": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.015665630934940746,
+            "sample_sd": 0.0,
+            "minimum": 0.015665630934940746,
+            "maximum": 0.015665630934940746
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.0055697235335699065,
+            "sample_sd": 0.0,
+            "minimum": 0.0055697235335699065,
+            "maximum": 0.0055697235335699065
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.1966949130477484,
+            "sample_sd": 0.0,
+            "minimum": 0.1966949130477484,
+            "maximum": 0.1966949130477484
+          },
+          "flips": {
+            "n": 5,
+            "median": 2,
+            "sample_sd": 0.0,
+            "minimum": 2,
+            "maximum": 2
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 62,
+            "sample_sd": 0.0,
+            "minimum": 62,
+            "maximum": 62
+          }
+        },
+        "p06-digits": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.007962226639488623,
+            "sample_sd": 0.0,
+            "minimum": 0.007962226639488623,
+            "maximum": 0.007962226639488623
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.005234768532533292,
+            "sample_sd": 0.0,
+            "minimum": 0.005234768532533292,
+            "maximum": 0.005234768532533292
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.07321165783533543,
+            "sample_sd": 0.0,
+            "minimum": 0.07321165783533543,
+            "maximum": 0.07321165783533543
+          },
+          "flips": {
+            "n": 5,
+            "median": 2,
+            "sample_sd": 0.0,
+            "minimum": 2,
+            "maximum": 2
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 168,
+            "sample_sd": 0.0,
+            "minimum": 168,
+            "maximum": 168
+          }
+        },
+        "p07-chat-ordinary": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.007825331486301513,
+            "sample_sd": 0.0,
+            "minimum": 0.007825331486301513,
+            "maximum": 0.007825331486301513
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.005478705439267097,
+            "sample_sd": 0.0,
+            "minimum": 0.005478705439267097,
+            "maximum": 0.005478705439267097
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.06410713909843964,
+            "sample_sd": 0.0,
+            "minimum": 0.06410713909843964,
+            "maximum": 0.06410713909843964
+          },
+          "flips": {
+            "n": 5,
+            "median": 1,
+            "sample_sd": 0.0,
+            "minimum": 1,
+            "maximum": 1
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 17,
+            "sample_sd": 0.0,
+            "minimum": 17,
+            "maximum": 17
+          }
+        },
+        "p08-chat-refusal": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.0037439552888394833,
+            "sample_sd": 0.0,
+            "minimum": 0.0037439552888394833,
+            "maximum": 0.0037439552888394833
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.005380181458397734,
+            "sample_sd": 0.0,
+            "minimum": 0.005380181458397734,
+            "maximum": 0.005380181458397734
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.007895520364443917,
+            "sample_sd": 0.0,
+            "minimum": 0.007895520364443917,
+            "maximum": 0.007895520364443917
+          },
+          "flips": {
+            "n": 5,
+            "median": 0,
+            "sample_sd": 0.0,
+            "minimum": 0,
+            "maximum": 0
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 4,
+            "sample_sd": 0.0,
+            "minimum": 4,
+            "maximum": 4
+          }
+        },
+        "p09-multilingual": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.021509497396212506,
+            "sample_sd": 0.0,
+            "minimum": 0.021509497396212506,
+            "maximum": 0.021509497396212506
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.005046636474852541,
+            "sample_sd": 0.0,
+            "minimum": 0.005046636474852541,
+            "maximum": 0.005046636474852541
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.134682729835992,
+            "sample_sd": 0.0,
+            "minimum": 0.134682729835992,
+            "maximum": 0.134682729835992
+          },
+          "flips": {
+            "n": 5,
+            "median": 1,
+            "sample_sd": 0.0,
+            "minimum": 1,
+            "maximum": 1
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 2,
+            "sample_sd": 0.0,
+            "minimum": 2,
+            "maximum": 2
+          }
+        },
+        "p10-long-mixed": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.016125233597625754,
+            "sample_sd": 0.0,
+            "minimum": 0.016125233597625754,
+            "maximum": 0.016125233597625754
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.0059527877274174745,
+            "sample_sd": 0.0,
+            "minimum": 0.0059527877274174745,
+            "maximum": 0.0059527877274174745
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.2654872888812119,
+            "sample_sd": 0.0,
+            "minimum": 0.2654872888812119,
+            "maximum": 0.2654872888812119
+          },
+          "flips": {
+            "n": 5,
+            "median": 20,
+            "sample_sd": 0.0,
+            "minimum": 20,
+            "maximum": 20
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 499,
+            "sample_sd": 0.0,
+            "minimum": 499,
+            "maximum": 499
+          }
+        }
+      },
+      "set_statistics": {
+        "median": {
+          "n": 5,
+          "median": 0.0065376489914944335,
+          "sample_sd": 0.0,
+          "minimum": 0.0065376489914944335,
+          "maximum": 0.0065376489914944335
+        },
+        "maximum": {
+          "n": 5,
+          "median": 0.021509497396212506,
+          "sample_sd": 0.0,
+          "minimum": 0.021509497396212506,
+          "maximum": 0.021509497396212506
+        },
+        "flips": {
+          "n": 5,
+          "median": 26,
+          "sample_sd": 0.0,
+          "minimum": 26,
+          "maximum": 26
+        },
+        "tokens": {
+          "n": 5,
+          "median": 2426,
+          "sample_sd": 0.0,
+          "minimum": 2426,
+          "maximum": 2426
+        }
+      }
+    },
+    "heldout": {
+      "passes": false,
+      "first_failure": "set_flips",
+      "four": {
+        "h02": true,
+        "h07": true,
+        "h08": true
+      },
+      "prompts": {
+        "h01": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.004447139325134093,
+            "sample_sd": 0.0,
+            "minimum": 0.004447139325134093,
+            "maximum": 0.004447139325134093
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.004584543763318067,
+            "sample_sd": 0.0,
+            "minimum": 0.004584543763318067,
+            "maximum": 0.004584543763318067
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.005564813250856816,
+            "sample_sd": 0.0,
+            "minimum": 0.005564813250856816,
+            "maximum": 0.005564813250856816
+          },
+          "flips": {
+            "n": 5,
+            "median": 0,
+            "sample_sd": 0.0,
+            "minimum": 0,
+            "maximum": 0
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 3,
+            "sample_sd": 0.0,
+            "minimum": 3,
+            "maximum": 3
+          }
+        },
+        "h02": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.005046298708035813,
+            "sample_sd": 0.0,
+            "minimum": 0.005046298708035813,
+            "maximum": 0.005046298708035813
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.0057720041604035315,
+            "sample_sd": 0.0,
+            "minimum": 0.0057720041604035315,
+            "maximum": 0.0057720041604035315
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.007286760189665854,
+            "sample_sd": 0.0,
+            "minimum": 0.007286760189665854,
+            "maximum": 0.007286760189665854
+          },
+          "flips": {
+            "n": 5,
+            "median": 0,
+            "sample_sd": 0.0,
+            "minimum": 0,
+            "maximum": 0
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 11,
+            "sample_sd": 0.0,
+            "minimum": 11,
+            "maximum": 11
+          }
+        },
+        "h03": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.00967177886510627,
+            "sample_sd": 0.0,
+            "minimum": 0.00967177886510627,
+            "maximum": 0.00967177886510627
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.005312247361965585,
+            "sample_sd": 0.0,
+            "minimum": 0.005312247361965585,
+            "maximum": 0.005312247361965585
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.10427280608655465,
+            "sample_sd": 0.0,
+            "minimum": 0.10427280608655465,
+            "maximum": 0.10427280608655465
+          },
+          "flips": {
+            "n": 5,
+            "median": 1,
+            "sample_sd": 0.0,
+            "minimum": 1,
+            "maximum": 1
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 21,
+            "sample_sd": 0.0,
+            "minimum": 21,
+            "maximum": 21
+          }
+        },
+        "h04": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.004748849176167211,
+            "sample_sd": 0.0,
+            "minimum": 0.004748849176167211,
+            "maximum": 0.004748849176167211
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.005367233780140129,
+            "sample_sd": 0.0,
+            "minimum": 0.005367233780140129,
+            "maximum": 0.005367233780140129
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.006996031519283719,
+            "sample_sd": 0.0,
+            "minimum": 0.006996031519283719,
+            "maximum": 0.006996031519283719
+          },
+          "flips": {
+            "n": 5,
+            "median": 0,
+            "sample_sd": 0.0,
+            "minimum": 0,
+            "maximum": 0
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 18,
+            "sample_sd": 0.0,
+            "minimum": 18,
+            "maximum": 18
+          }
+        },
+        "h05": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.004412697719714661,
+            "sample_sd": 0.0,
+            "minimum": 0.004412697719714661,
+            "maximum": 0.004412697719714661
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.005557509760576132,
+            "sample_sd": 0.0,
+            "minimum": 0.005557509760576132,
+            "maximum": 0.005557509760576132
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.006661522530132009,
+            "sample_sd": 0.0,
+            "minimum": 0.006661522530132009,
+            "maximum": 0.006661522530132009
+          },
+          "flips": {
+            "n": 5,
+            "median": 0,
+            "sample_sd": 0.0,
+            "minimum": 0,
+            "maximum": 0
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 13,
+            "sample_sd": 0.0,
+            "minimum": 13,
+            "maximum": 13
+          }
+        },
+        "h06": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.023581404233416366,
+            "sample_sd": 0.0,
+            "minimum": 0.023581404233416366,
+            "maximum": 0.023581404233416366
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.005691678969423769,
+            "sample_sd": 0.0,
+            "minimum": 0.005691678969423769,
+            "maximum": 0.005691678969423769
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.1617562750136904,
+            "sample_sd": 0.0,
+            "minimum": 0.1617562750136904,
+            "maximum": 0.1617562750136904
+          },
+          "flips": {
+            "n": 5,
+            "median": 1,
+            "sample_sd": 0.0,
+            "minimum": 1,
+            "maximum": 1
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 3,
+            "sample_sd": 0.0,
+            "minimum": 3,
+            "maximum": 3
+          }
+        },
+        "h07": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.004897162645995311,
+            "sample_sd": 0.0,
+            "minimum": 0.004897162645995311,
+            "maximum": 0.004897162645995311
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.005801888022280955,
+            "sample_sd": 0.0,
+            "minimum": 0.005801888022280955,
+            "maximum": 0.005801888022280955
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.006630107427608501,
+            "sample_sd": 0.0,
+            "minimum": 0.006630107427608501,
+            "maximum": 0.006630107427608501
+          },
+          "flips": {
+            "n": 5,
+            "median": 0,
+            "sample_sd": 0.0,
+            "minimum": 0,
+            "maximum": 0
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 13,
+            "sample_sd": 0.0,
+            "minimum": 13,
+            "maximum": 13
+          }
+        },
+        "h08": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.004252967777575272,
+            "sample_sd": 0.0,
+            "minimum": 0.004252967777575272,
+            "maximum": 0.004252967777575272
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.005665005887251089,
+            "sample_sd": 0.0,
+            "minimum": 0.005665005887251089,
+            "maximum": 0.005665005887251089
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.007062736992245347,
+            "sample_sd": 0.0,
+            "minimum": 0.007062736992245347,
+            "maximum": 0.007062736992245347
+          },
+          "flips": {
+            "n": 5,
+            "median": 0,
+            "sample_sd": 0.0,
+            "minimum": 0,
+            "maximum": 0
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 5,
+            "sample_sd": 0.0,
+            "minimum": 5,
+            "maximum": 5
+          }
+        },
+        "h09": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.004617829792644193,
+            "sample_sd": 0.0,
+            "minimum": 0.004617829792644193,
+            "maximum": 0.004617829792644193
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.0054105571920497805,
+            "sample_sd": 0.0,
+            "minimum": 0.0054105571920497805,
+            "maximum": 0.0054105571920497805
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.0068404206816202896,
+            "sample_sd": 0.0,
+            "minimum": 0.0068404206816202896,
+            "maximum": 0.0068404206816202896
+          },
+          "flips": {
+            "n": 5,
+            "median": 0,
+            "sample_sd": 0.0,
+            "minimum": 0,
+            "maximum": 0
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 12,
+            "sample_sd": 0.0,
+            "minimum": 12,
+            "maximum": 12
+          }
+        },
+        "h10": {
+          "rel_y": {
+            "n": 5,
+            "median": 0.004721434513516801,
+            "sample_sd": 0.0,
+            "minimum": 0.004721434513516801,
+            "maximum": 0.004721434513516801
+          },
+          "token_median": {
+            "n": 5,
+            "median": 0.005524910552360306,
+            "sample_sd": 0.0,
+            "minimum": 0.005524910552360306,
+            "maximum": 0.005524910552360306
+          },
+          "token_max": {
+            "n": 5,
+            "median": 0.007406257844763939,
+            "sample_sd": 0.0,
+            "minimum": 0.007406257844763939,
+            "maximum": 0.007406257844763939
+          },
+          "flips": {
+            "n": 5,
+            "median": 0,
+            "sample_sd": 0.0,
+            "minimum": 0,
+            "maximum": 0
+          },
+          "worst_position": {
+            "n": 5,
+            "median": 4,
+            "sample_sd": 0.0,
+            "minimum": 4,
+            "maximum": 4
+          }
+        }
+      },
+      "set_statistics": {
+        "median": {
+          "n": 5,
+          "median": 0.004735141844842006,
+          "sample_sd": 0.0,
+          "minimum": 0.004735141844842006,
+          "maximum": 0.004735141844842006
+        },
+        "maximum": {
+          "n": 5,
+          "median": 0.023581404233416366,
+          "sample_sd": 0.0,
+          "minimum": 0.023581404233416366,
+          "maximum": 0.023581404233416366
+        },
+        "flips": {
+          "n": 5,
+          "median": 2,
+          "sample_sd": 0.0,
+          "minimum": 2,
+          "maximum": 2
+        },
+        "tokens": {
+          "n": 5,
+          "median": 199,
+          "sample_sd": 0.0,
+          "minimum": 199,
+          "maximum": 199
+        }
+      }
+    }
+  },
+  "overall_pass": false,
+  "four_pass": true,
+  "utc_end": "2026-12-03T01:14:27+00:00",
+  "peak_rss_kib": 22528
+}
