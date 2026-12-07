@@ -1,0 +1,14 @@
+id: kda-fixedpoint-slice
+title: "KDA micro-slice: signed staged-floor fixed-point recurrence (PR #19)"
+status: measured
+replication: unreplicated
+pr: 19
+summary: "11,840-byte proof, 56 product gates; 50 hostile proofs rejected; fixed point differs from scalar FP32 by up to 1.73 (numerical equivalence fails, as expected)"
+conditions: one token, one head, dimension 1, synthetic inputs, no weights, CPU
+evidence: [research/operators/glm_kda_fixedpoint/README.md]
+metrics:
+  - {name: proof_bytes, series: operator-proof-bytes, arm: kda-fixedpoint, stat: single, value: 11840, unit: B, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: aeebf5ffeea8fbf0b048a156aad3c298ad2b02e1, source: research/operators/glm_kda_fixedpoint/evidence.json}
+  - {name: product_gates, stat: count, value: 56, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: aeebf5ffeea8fbf0b048a156aad3c298ad2b02e1, source: research/operators/glm_kda_fixedpoint/reference.json}
+  - {name: hostile_proofs_rejected, stat: count, value: 50, total: 50, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: aeebf5ffeea8fbf0b048a156aad3c298ad2b02e1, source: research/operators/glm_kda_fixedpoint/evidence.json}
+  - {name: max_divergence_vs_fp32, stat: max, value: 1.734375, unit: abs_diff, n: 1940, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: aeebf5ffeea8fbf0b048a156aad3c298ad2b02e1, source: research/operators/glm_kda_fixedpoint/reference.json, note: "over 1,940 in-range reference cases; reference-only, not proved statements"}
+

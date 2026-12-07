@@ -1,0 +1,12 @@
+id: cpu-accounting-reuse
+title: "Accounting-reuse candidate, with a stage profile (PR #18 follow-up)"
+status: negative
+replication: unreplicated
+pr: 18
+summary: "0.04 s median difference, inside run-to-run spread: no speedup claimed"
+conditions: alternating pairs, same setup as the baseline
+evidence: [research/performance/followup/README.md]
+metrics:
+  - {name: verify_wall_upstream, series: verifier-wall-j1-accounting, arm: upstream, stat: median, value: 2.63, unit: s, n: 5, spread: {sd: 0.0404, min: 2.56, max: 2.66}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 63bdfc469204578ed8ec629dc830de017c4642ba, source: research/performance/followup/cpu-account-reuse-evidence/results.json}
+  - {name: verify_wall_candidate, series: verifier-wall-j1-accounting, arm: candidate, stat: median, value: 2.59, unit: s, n: 5, spread: {sd: 0.0924, min: 2.46, max: 2.71}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 63bdfc469204578ed8ec629dc830de017c4642ba, source: research/performance/followup/cpu-account-reuse-evidence/results.json, note: "ranges overlap; not an improvement"}
+

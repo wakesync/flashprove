@@ -1,0 +1,12 @@
+id: cpu-commit-profile
+title: "CPU reference commit/prove profile and one hashing candidate (PR #40)"
+status: negative
+replication: unreplicated
+pr: 40
+summary: "candidate (direct 8-byte hash feeding) cut the median reference generation time 6.5% (1.489 to 1.392 s) but wall ranges overlap: FAIL, not adopted; artifacts byte-identical on 6 seeds"
+conditions: "10 alternating AB/BA pairs per arm, CPU 13 pinned, shared loaded VM; CPU reference fixture, not the GPU cp_commit/cp_prove path"
+evidence: [experiments/20261103-7-cpu-commit/RESULTS.md]
+metrics:
+  - {name: generate_wall_baseline, series: cpu-reference-generate-wall, arm: baseline, stat: median, value: 1.489418, unit: s, n: 10, spread: {sd: 0.184686, min: 1.452337, max: 1.942321}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 6bcf1be422bd6c55672fa1e4abb426ce1b6f6cc7, source: experiments/20261103-7-cpu-commit/results/summary.json}
+  - {name: generate_wall_candidate, series: cpu-reference-generate-wall, arm: candidate, stat: median, value: 1.392443, unit: s, n: 10, spread: {sd: 0.178384, min: 1.347229, max: 1.951097}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 6bcf1be422bd6c55672fa1e4abb426ce1b6f6cc7, source: experiments/20261103-7-cpu-commit/results/summary.json, note: "ranges overlap; registered FAIL"}
+

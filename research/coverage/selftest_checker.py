@@ -16,6 +16,10 @@ Mutations (each on a fresh in-memory copy of inventory.yaml):
   M12 OUT-09 dropped from G-OB2 (same review)
   M13 each row fixed in check_inventory.OBLIGATIONS in turn dropped from its group (one case per row)
   M14 OUT-09 relabelled proof_constraint (a fixed obligation row changing kind)
+  M15 a new row with a numeric id (OP-R24) citing a research directory (issue #290)
+  M16 a new row OP-R-qwen_ops whose first site is in another directory (mismatched slug)
+  M17 an existing row renumbered (OP-R19 -> OP-R24)
+  P1  a new row OP-R-qwen_ops whose first site is in research/operators/qwen_ops/ (must pass)
 Every case must give at least one fault; the real inventory must give none.
 Not tested, because the checker cannot see it: a row moved to another valid kind outside a plain
 gap and outside OBLIGATIONS, a disabled check that keeps its text, a row that loses one of two sites.
@@ -107,7 +111,34 @@ def main():
     next(r for r in m["rows"] if r["id"] == "OUT-09")["enforcement"] = "proof_constraint"
     out["M14_OUT-09_kind_changed"] = {"faults": nf(m, root), "expected": ">0"}
 
-    ok = out["real"]["faults"] == 0 and all(v["faults"] > 0 for k, v in out.items() if k != "real")
+    # issue #290: frozen numeric ids, OP-R-<dir> for new research rows
+    src = next(r for r in inv["rows"] if r["id"] == "OP-R19")
+    m = copy.deepcopy(inv)
+    new = copy.deepcopy(src)
+    new["id"] = "OP-R24"
+    m["rows"].append(new)
+    out["M15_new_numeric_id"] = {"faults": nf(m, root), "expected": ">0"}
+    # a proof_constraint row (so P1 needs no gap membership) whose first site is in qwen_ops
+    qwen_ops_row = next(r for r in inv["rows"] if r["enforcement"] == "proof_constraint"
+                        and (r.get("sites") or [{}])[0].get("file", "").startswith("research/operators/qwen_ops/"))
+    m = copy.deepcopy(inv)
+    new = copy.deepcopy(src)  # first site in qwen_ops_followups, id names qwen_ops
+    new["id"] = "OP-R-qwen_ops"
+    m["rows"].append(new)
+    out["M16_mismatched_slug"] = {"faults": nf(m, root), "expected": ">0"}
+    m = copy.deepcopy(inv)
+    next(r for r in m["rows"] if r["id"] == "OP-R19")["id"] = "OP-R24"
+    out["M17_row_renumbered"] = {"faults": nf(m, root), "expected": ">0"}
+    m = copy.deepcopy(inv)
+    new = copy.deepcopy(qwen_ops_row)
+    new["id"] = "OP-R-qwen_ops"
+    m["rows"].append(new)
+    p1_faults = check_inventory.check(m, root)[0]
+    p1 = len(p1_faults)
+    out["P1_slug_row_accepted"] = {"faults": p1, "expected": "0", "detail": p1_faults}
+
+    ok = out["real"]["faults"] == 0 and p1 == 0 and all(
+        v["faults"] > 0 for k, v in out.items() if k not in ("real", "P1_slug_row_accepted"))
     ok = ok and out["M3_gap_dropped"]["cases"] == out["M3_gap_dropped"]["cases_with_faults"] > 0
     ok = ok and out["M13_obligation_row_dropped"]["cases"] == out["M13_obligation_row_dropped"]["cases_with_faults"] > 0
     out["ok"] = ok

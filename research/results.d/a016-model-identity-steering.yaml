@@ -1,0 +1,13 @@
+id: model-identity-steering
+title: "Model identity under runtime steering, synthetic model, CPU score only (PR #46)"
+status: negative
+status_note: (killed)
+replication: unreplicated
+pr: 46
+summary: "KILLED: 0 fresh commitments and 0 fresh proofs (CPU cannot commit or prove); in the tested grid the strict and lenient scores rejected 56 of 56 changed steered replies and accepted the 4 unchanged ones"
+conditions: "5 prompt seeds x 12 nonzero doses (0.05 to 1.0, both signs), 4-token replies, one neuron, synthetic 8-layer model; Python score, not cp_verify"
+evidence: [experiments/20261103-model-identity/RESULTS.md]
+metrics:
+  - {name: fresh_proofs, stat: count, value: 0, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: bcc32c2ae1cda9751022b9c6975a3239ff9c0b73, source: experiments/20261103-model-identity/numbers.json, note: "registered threshold needed 15 fresh commitments + proofs"}
+  - {name: changed_replies_score_rejected_lenient, stat: count, value: 56, total: 56, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: bcc32c2ae1cda9751022b9c6975a3239ff9c0b73, source: experiments/20261103-model-identity/numbers.json, note: "60 nonzero-dose cases, 56 changed; scored, not verified"}
+

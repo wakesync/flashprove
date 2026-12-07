@@ -1,0 +1,17 @@
+id: clipped-gap-rejection
+title: "Clipped-gap limits vs attacked replies, small synthetic model, scored not proved (PR #45)"
+status: measured
+replication: unreplicated
+pr: 45
+summary: "clause 1 PASS: 12 grid points reject every gross attack class by median (7 at every seed), e.g. `C=p99.9 theta=p100 cap=0` with median FRR 4.7%; clause 2 holds: no point stops a one-token second-choice swap at FRR <= 5% (best 4.7% accepted); 19 of 19 cp_verify binding spot checks NO"
+conditions: "5 prompt seeds x 64 held-out honest replies, Python score of the integer-model package (not cp_verify), CPU, synthetic weights; swap positions random, so rates are lower bounds; no limits recommended for any real model"
+evidence: [research/acceptance/clipped-gap/README.md, experiments/20261103-6-clipped-gap-rejection/RESULTS.md]
+metrics:
+  - {name: gross_pass_points_median, series: clipped-gap-clause1, stat: count, value: 12, unit: count, n: 5, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: c96d9593ff1facdad0d8b3d9c21cf7d6916894c1, source: research/acceptance/clipped-gap/numbers.json, note: "grid points whose median acceptance is 0 in every gross class with median FRR <= 5% (verdict.gross.points_median)"}
+  - {name: gross_pass_points_every_seed, series: clipped-gap-clause1, stat: count, value: 7, unit: count, n: 5, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: c96d9593ff1facdad0d8b3d9c21cf7d6916894c1, source: research/acceptance/clipped-gap/numbers.json, note: "verdict.gross.points_every_seed"}
+  - {name: frr_p999_p100_cap0, series: clipped-gap-frr, arm: "C=p99.9 theta=p100 cap=0", stat: median, value: 0.046875, unit: fraction, n: 5, spread: {sd: 0.02096, min: 0.0, max: 0.046875}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: c96d9593ff1facdad0d8b3d9c21cf7d6916894c1, source: research/acceptance/clipped-gap/numbers.json, note: "median over 5 seeds of 64 honest replies each; scored"}
+  - {name: frr_shipped_cap0, series: clipped-gap-frr, arm: "C=shipped theta=shipped cap=0", stat: median, value: 0.015625, unit: fraction, n: 5, spread: {sd: 0.015625, min: 0.0, max: 0.03125}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: c96d9593ff1facdad0d8b3d9c21cf7d6916894c1, source: research/acceptance/clipped-gap/numbers.json}
+  - {name: fp2nd1_accept_best_point, series: clipped-gap-clause2, arm: "C=p99.5 theta=p95 cap=1", stat: median, value: 0.046875, unit: fraction, n: 5, spread: {sd: 0.015625, min: 0.03125, max: 0.0625}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: c96d9593ff1facdad0d8b3d9c21cf7d6916894c1, source: research/acceptance/clipped-gap/numbers.json, note: "lowest one-token fp second-choice acceptance among points with median FRR <= 5%"}
+  - {name: int2nd1_accept_best_point, series: clipped-gap-clause2, arm: "C=p99.5 theta=p95 cap=1", stat: median, value: 0.0625, unit: fraction, n: 5, spread: {sd: 0.00699, min: 0.046875, max: 0.0625}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: c96d9593ff1facdad0d8b3d9c21cf7d6916894c1, source: research/acceptance/clipped-gap/numbers.json}
+  - {name: cp_verify_binding_spot_rejected, series: clipped-gap-cp-verify, stat: count, value: 19, total: 19, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: c96d9593ff1facdad0d8b3d9c21cf7d6916894c1, source: research/acceptance/clipped-gap/numbers.json, note: "NO: proof-refused on the stored proof with an attacked reply; binding, not a limits rejection"}
+

@@ -1,0 +1,12 @@
+id: qwen-gain-first
+title: "Qwen head 0: gain-first rounding does not reproduce the stored M2 output (#264)"
+status: "measured"
+replication: "unreplicated"
+pr: 266
+summary: "Measured, unreplicated: legacy 69/512 differences reproduced with identical state and pre-normalization output. Gain-first leaves 7/512 (bar 0); first difference token 760, channel 113, M2 -3 vs decoded 0. Signed and final-floor checks passed. Fixture only; no proof, commitment tie or BF16 fidelity."
+conditions: "Stock layer 0, V head 0, four tokens from sequence start, F=12. Five fresh processes; deterministic repeats of one fixture, not independent samples. One registered integer rule; no parameter sweep."
+evidence: ["experiments/20261202-264-qwen-gain-first/RESULTS.md", "experiments/20261202-264-qwen-gain-first/PREREG.md", "experiments/20261202-264-qwen-gain-first/ENV.json", "experiments/20261202-264-qwen-gain-first/runs/inputs.json", "experiments/20261202-264-qwen-gain-first/runs/summary.json", "experiments/20261202-264-qwen-gain-first/runs/run-1.json"]
+metrics:
+  - {"name": "qwen_gain_first_legacy_differing_coordinates", "stat": "median", "value": 69, "total": 512, "unit": "count", "n": 5, "spread": {"sd": 0.0, "min": 69, "max": 69}, "hardware": "cpu-epyc-rome-kvm-16", "date": "2026-12-02", "commit": "8e178f408ff075db14e039551cf9cd7e98bab641", "source": "experiments/20261202-264-qwen-gain-first/runs/summary.json", "note": "Measured, unreplicated. Median number of unequal decoded coordinates per execution of the same four-token fixture, against M2. Five deterministic executions, denominator 512 each."}
+  - {"name": "qwen_gain_first_candidate_differing_coordinates", "stat": "median", "value": 7, "total": 512, "unit": "count", "n": 5, "spread": {"sd": 0.0, "min": 7, "max": 7}, "hardware": "cpu-epyc-rome-kvm-16", "date": "2026-12-02", "commit": "8e178f408ff075db14e039551cf9cd7e98bab641", "source": "experiments/20261202-264-qwen-gain-first/runs/summary.json", "note": "Measured, unreplicated. Median number of unequal decoded coordinates per execution of the same four-token fixture, against M2. Five deterministic executions, denominator 512 each."}
+

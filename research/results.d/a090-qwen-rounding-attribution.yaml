@@ -1,0 +1,12 @@
+id: qwen-rounding-attribution
+title: "Which rounding accounts for the seven Qwen gain-first differences? (#273)"
+status: "measured"
+replication: "unreplicated"
+pr: 276
+summary: "FAIL: 5 of 7 historical differences meet the gate-only bar (required 7). At token 314, channel 37, M2 and gate alone give -1435, gain alone and both give -1436; at token 14898, channel 51 either alone gives the wrong output. No joint-only case. Both endpoints reconstructed on all 512 positions. With both factors rounded, the output floor hides 462 coefficient differences. Fixture only; no replacement rule, proof or BF16 fidelity claim."
+conditions: "Measured, unreplicated. Pinned stock layer 0, V/QK head 0, F=12, four tokens from sequence start. Five fresh serial CPU processes; deterministic repeats, not independent samples. One registered attribution table, no amended thresholds."
+evidence: ["experiments/20261202-273-qwen-rounding-attribution/RESULTS.md", "experiments/20261202-273-qwen-rounding-attribution/PREREG.md", "experiments/20261202-273-qwen-rounding-attribution/ENV.json", "experiments/20261202-273-qwen-rounding-attribution/runs/summary.json", "experiments/20261202-273-qwen-rounding-attribution/runs/run-1.json"]
+metrics:
+  - {"name": "qwen_attribution_sites_meeting_gate_only_bar", "stat": "median", "value": 5, "total": 7, "unit": "count", "n": 5, "spread": {"sd": 0.0, "min": 5, "max": 5}, "hardware": "cpu-epyc-rome-kvm-16", "date": "2026-12-02", "commit": "5f12e5bacc1d11a91a06e8822da7d5272cb73006", "source": "experiments/20261202-273-qwen-rounding-attribution/runs/summary.json", "note": "Measured, unreplicated. Among the seven historical differences, gate alone equals the decoded gain-first output and gain alone equals M2. Required: all seven."}
+  - {"name": "qwen_attribution_hidden_coefficient_differences", "stat": "median", "value": 462, "total": 512, "unit": "count", "n": 5, "spread": {"sd": 0.0, "min": 462, "max": 462}, "hardware": "cpu-epyc-rome-kvm-16", "date": "2026-12-02", "commit": "5f12e5bacc1d11a91a06e8822da7d5272cb73006", "source": "experiments/20261202-273-qwen-rounding-attribution/runs/summary.json", "note": "Measured, unreplicated. Both factors rounded vs M2: different integer coefficients and identical integer outputs on this fixture."}
+

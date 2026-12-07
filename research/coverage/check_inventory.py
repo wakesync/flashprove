@@ -14,7 +14,13 @@ Fails (exit 1) if:
     of the rows fixed for it, or one of those rows is missing or of another kind than fixed here
     (review of PR #97: deleting G-OB2, or dropping OUT-09 from it, used to pass);
   - a directory under research/operators/ is neither cited by some row's site nor listed, with a
-    reason, under `excluded`; or an `excluded` entry names a directory that does not exist.
+    reason, under `excluded`; or an `excluded` entry names a directory that does not exist;
+  - (issue #290) a row id that is not one of the numeric ids frozen in FROZEN_IDS below (the inventory
+    at main 91ea6241) and does not have the form <PREFIX>-R-<dir> (PREFIX one of OP, RR, IS, OUT),
+    where <dir> is a directory under research/operators/ and the row's first site is a file in it.
+    New numeric ids collided when lanes ran in parallel; a slug named after the operator directory
+    cannot. Existing rows keep their ids (none is renumbered), and a frozen id may not be reused for
+    a row whose first site moved to another research directory.
 Prints counts by category and kind, and with --json writes them as JSON.
 
 What it does not check: that a row's kind is right. A row moved from verifier_validation to
@@ -29,6 +35,7 @@ import argparse
 import collections
 import json
 import os
+import re
 import sys
 
 import yaml
@@ -53,6 +60,19 @@ OBLIGATIONS = {
     "G-OB3": {"OP-01": "proof_constraint", "OP-05": "proof_constraint",
               "OP-14": "proof_constraint", "RR-03": "proof_constraint"},
 }
+# Numeric row ids as of the migration base (main 91ea6241fc7275968a2de1f954615e04ec940e94, issue #290).
+# Frozen: no id is added here; new rows use NEW_ID_RE.
+FROZEN_IDS = frozenset("""
+OP-01 OP-02 OP-03 OP-04 OP-05 OP-06 OP-07 OP-08 OP-09 OP-10 OP-11 OP-12 OP-13 OP-14 OP-15
+OP-R1 OP-R2 OP-R3 OP-R4 OP-R5 OP-R6 OP-R7 OP-R8 OP-R9 OP-R10 OP-R11 OP-R12 OP-R13 OP-R14 OP-R15
+OP-R16 OP-R17 OP-R18 OP-R19 OP-R20 OP-R21 OP-R22 OP-R23
+RR-01 RR-02 RR-03 RR-04 RR-05 RR-06 RR-07 RR-08 RR-09 RR-10 RR-11 RR-12 RR-13 RR-14 RR-15 RR-16
+RR-17 RR-18 RR-19 RR-20 RR-21 RR-R1 RR-R2 RR-R3 RR-R4 RR-R5 RR-R6
+IS-01 IS-02 IS-03 IS-04 IS-05 IS-06 IS-07 IS-08 IS-09 IS-10 IS-11 IS-12 IS-13 IS-14 IS-15 IS-16
+IS-17 IS-18 IS-19 IS-20 IS-21 IS-22 IS-23 IS-24 IS-25 IS-26 IS-27 IS-28 IS-29 IS-30
+OUT-01 OUT-02 OUT-03 OUT-04 OUT-05 OUT-06 OUT-07 OUT-08 OUT-09
+""".split())
+NEW_ID_RE = re.compile(r"^(OP|RR|IS|OUT)-R-([a-z0-9_]+)$")
 MIN_ROWS = 40
 MIN_SYMBOL = 12
 RESEARCH_DIR = "research/operators"
@@ -77,6 +97,17 @@ def check(inv, root):
         if rid in ids:
             faults.append("%s: duplicate id" % rid)
         ids.add(rid)
+        if rid not in FROZEN_IDS:
+            m = NEW_ID_RE.match(str(rid))
+            first = ((r.get("sites") or [{}])[0] or {}).get("file") or ""
+            if not m:
+                faults.append("%s: new row id is not <PREFIX>-R-<research/operators dir>; numeric ids are frozen "
+                              "at main 91ea6241 (issue #290)" % rid)
+            elif not first.startswith(RESEARCH_DIR + "/" + m.group(2) + "/"):
+                faults.append("%s: first site %r is not under %s/%s/ (the directory the id names)"
+                              % (rid, first, RESEARCH_DIR, m.group(2)))
+            elif not os.path.isdir(os.path.join(root, RESEARCH_DIR, m.group(2))):
+                faults.append("%s: %s/%s is not a directory" % (rid, RESEARCH_DIR, m.group(2)))
         kind_of[rid] = r.get("enforcement")
         if r.get("category") not in CATEGORIES:
             faults.append("%s: unknown category %r" % (rid, r.get("category")))

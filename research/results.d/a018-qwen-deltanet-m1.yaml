@@ -1,0 +1,18 @@
+id: qwen-deltanet-m1
+title: "Qwen Gated DeltaNet head at real shape, M1 (PR #47)"
+status: negative
+replication: unreplicated
+pr: 47
+summary: "FAIL (NO-GO for M2 as registered): 10 of 10 honest proofs accepted (prove median 51.4 s, verify 11.6 s, 50.4 MB) and 40 of 40 hostile proofs rejected, but under heavy-tailed values delta reaches 422,167 > 2^18 at F = 12 (0 of 5 seeds fit)"
+conditions: "one head, 128 x 128 state, T = 4, F = 12, synthetic inputs, research test security settings (target 10 bits), CPU, shared loaded VM; range study 1,024 steps x 4 distributions x 5 seeds, integer reference only"
+evidence: [research/operators/qwen_deltanet/README.md, experiments/20261104-11-qwen-deltanet-m1/RESULTS.md]
+metrics:
+  - {name: honest_accepted, stat: count, value: 10, total: 10, unit: count, n: 10, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 305ba6a09a7ad84708e8d27f03c0f312ba9bb664, source: experiments/20261104-11-qwen-deltanet-m1/runs/honest.jsonl}
+  - {name: prove_wall, stat: median, value: 51.4315, unit: s, n: 10, spread: {sd: 0.635, min: 50.988, max: 52.763}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 305ba6a09a7ad84708e8d27f03c0f312ba9bb664, source: experiments/20261104-11-qwen-deltanet-m1/runs/honest.jsonl, note: "indicative only, shared loaded VM"}
+  - {name: verify_wall, stat: median, value: 11.626, unit: s, n: 10, spread: {sd: 0.119, min: 11.419, max: 11.789}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 305ba6a09a7ad84708e8d27f03c0f312ba9bb664, source: experiments/20261104-11-qwen-deltanet-m1/runs/honest.jsonl}
+  - {name: proof_bytes, stat: median, value: 50365792, unit: B, n: 10, spread: {sd: 157, min: 50365456, max: 50365968}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 305ba6a09a7ad84708e8d27f03c0f312ba9bb664, source: experiments/20261104-11-qwen-deltanet-m1/runs/honest.jsonl}
+  - {name: peak_rss, stat: median, value: 6728278, unit: KiB, n: 10, spread: {sd: 68, min: 6728212, max: 6728348}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 305ba6a09a7ad84708e8d27f03c0f312ba9bb664, source: experiments/20261104-11-qwen-deltanet-m1/runs/honest.jsonl}
+  - {name: hostile_rejected, stat: count, value: 40, total: 40, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 305ba6a09a7ad84708e8d27f03c0f312ba9bb664, source: research/operators/qwen_deltanet/evidence.json, note: "seed 1, 8 sampled classes; not exhaustive"}
+  - {name: r3_max_abs_delta, stat: max, value: 422167, unit: int, n: 5, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 98fc7ffb566f6737878ae7668a60a1c95a32da55, source: experiments/20261104-11-qwen-deltanet-m1/runs/ranges.json, note: "bound 2^18 = 262,144; R3 inputs also exceed the 19-bit input contract"}
+  - {name: r3_seeds_fit, stat: count, value: 0, total: 5, unit: count, n: 5, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 98fc7ffb566f6737878ae7668a60a1c95a32da55, source: experiments/20261104-11-qwen-deltanet-m1/runs/ranges.json}
+

@@ -15,6 +15,10 @@ Checks, reading the rendered markdown (not re-rendering it):
   - no public text outside the generated block (README.md, and every .md under docs/
     and guide/) says "independent measurements" / "two independent", or
     "independent(ly) replicated" on a line that does not name a file-backed replication.
+  - (issue #290) the fragment store research/results.d/ is read independently of the generator:
+    its row ids, in code-point filename order, must equal the ids of the generated
+    research/results.yaml, CLAIMS.md and the README block (same count, same order); every
+    fragment filename names its mapping's id; research/results.yaml carries the generated banner.
 Limits (see the PR #29 body): values are not matched to their sources (a wrong number
 that fits its spread passes); the phrase guard is a fixed regex list, so a paraphrase
 passes, and a line carrying an allowlist token (REPLICATED_OK) is exempt.
@@ -65,11 +69,54 @@ def table_rows(text):
             and not ln.startswith("| id |")]
 
 
-def main():
+FRAG_DIR = os.path.join(ROOT, "research", "results.d")
+FRAG_RE = re.compile(r"^(?:a\d{3}|p\d{5})-([a-z0-9][a-z0-9.-]*)\.yaml$")
+BANNER_PREFIX = "# GENERATED FILE: rendered by scripts/update-results.py from research/results.d/"
+
+
+def fragment_ids(errs, frag_dir=FRAG_DIR):
+    # Deliberately not scripts/ledger.py: a second reading of the fragment directory.
+    if not os.path.isdir(frag_dir):
+        errs.append("research/results.d/ missing")
+        return []
+    ids = []
+    for name in sorted(os.listdir(frag_dir)):
+        if name in ("_head.yaml", "README.md"):
+            continue
+        m = FRAG_RE.match(name)
+        if not m:
+            errs.append(f"research/results.d/{name}: unexpected file")
+            continue
+        with open(os.path.join(frag_dir, name), encoding="utf-8") as h:
+            row = yaml.safe_load(h)
+        rid = row.get("id") if isinstance(row, dict) else None
+        if rid != m.group(1):
+            errs.append(f"research/results.d/{name}: filename id {m.group(1)!r} != mapping id {rid!r}")
+        ids.append(rid)
+    return ids
+
+
+def main(argv=None):
+    # --dir/--yaml/--readme/--claims point the checker at a temporary copy (fixtures, merge-ref CI step)
+    argv = sys.argv[1:] if argv is None else argv
+
+    def opt(name, default):
+        return argv[argv.index(name) + 1] if name in argv else default
+    SRC, README, CLAIMS = opt("--yaml", globals()["SRC"]), opt("--readme", globals()["README"]), opt("--claims", globals()["CLAIMS"])
+    frag_dir = opt("--dir", FRAG_DIR)
     errs = []
-    doc = yaml.safe_load(open(SRC))
+    with open(SRC, encoding="utf-8") as h:
+        src_text = h.read()
+    if not src_text.startswith(BANNER_PREFIX):
+        errs.append("research/results.yaml: generated-file banner missing (edit research/results.d/, then run scripts/update-results.py)")
+    doc = yaml.safe_load(src_text)
     results = doc.get("results") or []
     by_id = {r["id"]: r for r in results}
+    frag_ids = fragment_ids(errs, frag_dir)
+    if len(set(frag_ids)) != len(frag_ids):
+        errs.append("research/results.d/: duplicate ids " + str(sorted({i for i in frag_ids if frag_ids.count(i) > 1})))
+    if frag_ids != [r["id"] for r in results]:
+        errs.append(f"research/results.d/ ids ({len(frag_ids)}) != research/results.yaml ids ({len(results)}) in count or order")
 
     if not os.path.exists(CLAIMS):
         print("check-claims: FAIL\n  CLAIMS.md missing: run python3 scripts/update-results.py", file=sys.stderr)
@@ -119,6 +166,10 @@ def main():
     readme_rows = table_rows(block)
     if len(readme_rows) != len(results):
         errs.append(f"README block has {len(readme_rows)} rows, results.yaml {len(results)}")
+    if len(readme_rows) != len(frag_ids):
+        errs.append(f"README block has {len(readme_rows)} rows, research/results.d/ {len(frag_ids)} fragments")
+    if [row[0] for row in readme_rows if row] != [by_id[i]["title"] for i in frag_ids if i in by_id]:
+        errs.append("README block row order differs from research/results.d/ order")
     for row in readme_rows:
         if len(row) != 5:
             errs.append(f"README block: malformed row {row[:1]}")

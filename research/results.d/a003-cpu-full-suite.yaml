@@ -1,0 +1,17 @@
+id: cpu-full-suite
+title: "Full confined CPU suite on the repaired integration (PR #4)"
+status: measured
+status_note: (grandfathered, not a headline)
+replication: unreplicated
+pr: 31
+summary: "aggregate exit 77: 89 rows passed, 2 in part, 0 failed, 1 not run (13 GPU rows left out by design)"
+conditions: "n = 1, not pre-registered (predates the research standards), one run on a shared 16-CPU VM at PR #4 head `133da749`; its 4,371 s is wall time, not a performance number"
+evidence: [research/cpu-full-suite/README.md, docs/research-evidence.md]
+metrics:
+  - {name: aggregate_exit, stat: single, value: 77, unit: exit_code, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 594f5c2e3b9d788a2363da68aea6f7c70d8d5956, source: research/cpu-full-suite/full.exit}
+  - {name: rows_passed, series: suite-rows, arm: passed, stat: count, value: 89, total: 92, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 594f5c2e3b9d788a2363da68aea6f7c70d8d5956, source: research/cpu-full-suite/full-rows.json}
+  - {name: rows_partial, series: suite-rows, arm: partial, stat: count, value: 2, total: 92, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 594f5c2e3b9d788a2363da68aea6f7c70d8d5956, source: research/cpu-full-suite/full-rows.json}
+  - {name: rows_failed, series: suite-rows, arm: failed, stat: count, value: 0, total: 92, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 594f5c2e3b9d788a2363da68aea6f7c70d8d5956, source: research/cpu-full-suite/full.log, note: "from the last line of full.log; full-rows.json has no failed class"}
+  - {name: rows_not_run, series: suite-rows, arm: not-run, stat: count, value: 1, total: 92, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 594f5c2e3b9d788a2363da68aea6f7c70d8d5956, source: research/cpu-full-suite/full-rows.json}
+  - {name: suite_wall, stat: single, value: 4370.89, unit: s, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 594f5c2e3b9d788a2363da68aea6f7c70d8d5956, source: research/cpu-full-suite/full-result.json, note: "wall time of one run on a shared host; not a performance number, do not chart as one"}
+

@@ -1,0 +1,10 @@
+id: fixture-beta
+title: "Fixture beta"
+status: measured
+replication: unreplicated
+pr: 902
+summary: "fixture row fixture-beta, not a result"
+conditions: "fixture"
+evidence: [experiments/20261202-280-inkling-agreeing-expert-error/RESULTS.md]
+metrics:
+  - {"name": "fixture_902", "stat": "single", "value": 1, "unit": "count", "n": 1, "spread": null, "hardware": "cpu-epyc-rome-kvm-16", "date": "2026-12-02", "commit": "41d6c9f4628243d12bc6c37bc59057c467f68ea6", "source": "experiments/20261202-280-inkling-agreeing-expert-error/runs/summary.json"}

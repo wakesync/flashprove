@@ -1,0 +1,12 @@
+id: cpu-verifier-baseline
+title: "Matched upstream/fork CPU verifier baseline (PR #18)"
+status: negative
+replication: unreplicated
+pr: 18
+summary: "median 2.67 s upstream vs 2.68 s fork, identical binaries: no speedup"
+conditions: 5 alternating runs per arm, `-j 1`, one pinned CPU, shared VM
+evidence: [research/performance/README.md]
+metrics:
+  - {name: verify_wall_upstream, series: verifier-wall-j1-pr18, arm: upstream, stat: median, value: 2.67, unit: s, n: 5, spread: {sd: 0.0497, min: 2.59, max: 2.72}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 6851f4221fd29f3184853f9a160c837552b4b2df, source: research/performance/evidence/results.json}
+  - {name: verify_wall_fork, series: verifier-wall-j1-pr18, arm: fork, stat: median, value: 2.68, unit: s, n: 5, spread: {sd: 0.0991, min: 2.62, max: 2.87}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 6851f4221fd29f3184853f9a160c837552b4b2df, source: research/performance/evidence/results.json, note: "binary byte-identical to upstream; the difference is noise"}
+

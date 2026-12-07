@@ -1,0 +1,17 @@
+id: qwen38-27b-port-feasibility
+title: "Qwen3.8-27B port feasibility, paper study from config and shard headers (PR #28)"
+status: measured
+status_note: "(PASS, with a caveat)"
+replication: unreplicated
+pr: 28
+summary: "committed parameters 26.9 B, 0.067 of Maverick's committed set (threshold <= 0.25); 7 new operator families vs 11 for GLM-5.3-Flash (counting rule written after registration, GLM list from unmerged notes); per-token matrix MACs 1.59x Maverick's"
+conditions: "deterministic count from the pinned revision's config and 18 safetensors headers, 5 byte-identical runs; no weights downloaded, no proof run, prove-cost figures are estimates"
+evidence: [research/ports/qwen3.8-27b/FEASIBILITY.md, experiments/20261103-11-qwen38-27b-feasibility/RESULTS.md]
+metrics:
+  - {name: committed_params, stat: count, value: 26895998464, unit: count, n: 5, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 2911549dcda2b7c8634357a17d9e978a12812624, source: experiments/20261103-11-qwen38-27b-feasibility/runs/run1.json, note: "deterministic count; runs 1-5 byte-identical"}
+  - {name: total_params, stat: count, value: 27781427952, unit: count, n: 5, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 2911549dcda2b7c8634357a17d9e978a12812624, source: experiments/20261103-11-qwen38-27b-feasibility/runs/run1.json, note: "includes vision and MTP heads"}
+  - {name: committed_ratio_vs_maverick, stat: single, value: 0.067121, unit: ratio, n: 5, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 2911549dcda2b7c8634357a17d9e978a12812624, source: experiments/20261103-11-qwen38-27b-feasibility/runs/run1.json, note: "deterministic; Maverick side from docs/model.md shape numbers"}
+  - {name: per_token_macs_ratio_vs_maverick, stat: single, value: 1.586527, unit: ratio, n: 5, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 2911549dcda2b7c8634357a17d9e978a12812624, source: experiments/20261103-11-qwen38-27b-feasibility/runs/run1.json, note: "deterministic; not part of the threshold"}
+  - {name: new_operator_families_qwen, series: new-op-families, arm: qwen3.8-27b, stat: count, value: 7, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 2911549dcda2b7c8634357a17d9e978a12812624, source: research/ports/qwen3.8-27b/FEASIBILITY.md, note: "judgement under a post-registration counting rule (PREREG amendment A1)"}
+  - {name: new_operator_families_glm, series: new-op-families, arm: glm-5.3-flash, stat: count, value: 11, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 2911549dcda2b7c8634357a17d9e978a12812624, source: research/ports/qwen3.8-27b/FEASIBILITY.md, note: "from prior feasibility notes not on main (PREREG amendment A2); a lower bound"}
+

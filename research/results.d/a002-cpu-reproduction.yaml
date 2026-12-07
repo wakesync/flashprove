@@ -1,0 +1,18 @@
+id: cpu-reproduction
+title: CPU verification of upstream's stored synthetic proofs
+status: reproduced
+replication: replicated
+replicated_by: research/reproduction/REVIEW.md
+replication_note: "independent review in a separate clone (closed PR #3)"
+pr: null
+pr_note: "evidence from closed PR #3, integrated into main by merge commit `1e5cddc8`"
+summary: "stored exact-match and clipped-gap proofs: `YES` / `WITHIN LIMITS`, about 1.57 s each; 10 of 10 altered sets rejected in each table"
+conditions: one clean build at upstream `9e2bdd8f`, synthetic weights, CPU only; plus an independent review in a separate clone that added 19 negative cases
+evidence: [research/reproduction/README.md]
+metrics:
+  - {name: verify_exact_match_wall, series: stored-proof-verify, arm: exact-match, stat: single, value: 1.572, unit: s, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 848815f4cdb0b6dda2b25e9cd6ec4ffb2f03777b, source: research/reproduction/evidence/results.json}
+  - {name: verify_clipped_gap_wall, series: stored-proof-verify, arm: clipped-gap, stat: single, value: 1.571, unit: s, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 848815f4cdb0b6dda2b25e9cd6ec4ffb2f03777b, source: research/reproduction/evidence/results.json}
+  - {name: exact_match_altered_sets_rejected, series: negatives, arm: exact-match, stat: count, value: 10, total: 10, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 848815f4cdb0b6dda2b25e9cd6ec4ffb2f03777b, source: research/reproduction/evidence/results.json}
+  - {name: clipped_gap_altered_sets_rejected, series: negatives, arm: clipped-gap, stat: count, value: 10, total: 10, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 848815f4cdb0b6dda2b25e9cd6ec4ffb2f03777b, source: research/reproduction/evidence/results.json}
+  - {name: review_added_negative_cases, stat: count, value: 19, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: bf66eecdac3f5329d2f8e53867c867318720d1dd, source: research/reproduction/REVIEW.md}
+

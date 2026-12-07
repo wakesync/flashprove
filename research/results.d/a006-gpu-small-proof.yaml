@@ -1,0 +1,19 @@
+id: gpu-small-proof
+title: "One H100, upstream small synthetic example, proof checked on a separate CPU machine (PR #23)"
+status: reproduced
+replication: replicated
+replicated_by: gpu-replication-1
+pr: 23
+summary: "proof accepted (`YES`), 5 of 5 altered inputs rejected; proof 4,149,564 bytes; $1.19 all in"
+conditions: "n = 1 cold run, synthetic weights, `-M 1`, one request; timings from file timestamps (±1 s)"
+evidence: [research/gpu/README.md]
+metrics:
+  - {name: proof_bytes, series: gpu-proof-bytes, arm: original, stat: single, value: 4149564, unit: B, n: 1, spread: null, hardware: gpu-h100-rental-a, date: 2026-11-03, commit: 6a46883f0a52b07fe74af36b49a4690d0fd8fcbf, source: research/gpu/bundle/out/example.proof}
+  - {name: cp_commit_wall, series: gpu-commit-wall, arm: original, stat: single, value: 13, unit: s, n: 1, spread: {resolution: 1}, hardware: gpu-h100-rental-a, date: 2026-11-03, commit: 6a46883f0a52b07fe74af36b49a4690d0fd8fcbf, source: research/gpu/README.md, note: "from file timestamps, not a timer"}
+  - {name: cp_prove_wall, series: gpu-prove-wall, arm: original, stat: single, value: 3, unit: s, n: 1, spread: {resolution: 1}, hardware: gpu-h100-rental-a, date: 2026-11-03, commit: 6a46883f0a52b07fe74af36b49a4690d0fd8fcbf, source: research/gpu/README.md, note: "from file timestamps, not a timer"}
+  - {name: gpu_mem_peak_sampled, series: gpu-mem-peak, arm: original, stat: max, value: 74165, unit: MiB, n: 1, spread: null, hardware: gpu-h100-rental-a, date: 2026-11-03, commit: 6a46883f0a52b07fe74af36b49a4690d0fd8fcbf, source: research/gpu/logs/gpu-samples.csv, note: "max of 500 ms samples, reached during cp_commit"}
+  - {name: cost_all_in, series: gpu-cost, arm: original, stat: single, value: 1.186, unit: USD, n: 1, spread: null, hardware: gpu-h100-rental-a, date: 2026-11-03, commit: ae70e447b57f0f466c5012c88c9e41bf5a9d5712, source: research/gpu/README.md, note: "final invoice, includes the about 18.6 min prover build"}
+  - {name: mutations_rejected, series: gpu-mutations, arm: original, stat: count, value: 5, total: 5, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 6a46883f0a52b07fe74af36b49a4690d0fd8fcbf, source: research/gpu/local-verify/result.json}
+  - {name: review_extra_corruptions_rejected, stat: count, value: 11, total: 11, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 4c16ffaae87904d48e180c56f5b7c30049cd17c8, source: research/gpu/review/result.txt}
+  - {name: review_cpu_verify_wall, stat: median, value: 1.580, unit: s, n: 7, spread: {sd: 0.026, min: 1.549, max: 1.620}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 4c16ffaae87904d48e180c56f5b7c30049cd17c8, source: research/gpu/review/result.txt, note: "includes process start"}
+

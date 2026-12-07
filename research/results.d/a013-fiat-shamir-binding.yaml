@@ -1,0 +1,16 @@
+id: fiat-shamir-binding
+title: "Fiat-Shamir transcript binding probe on the stored proof (PR #41)"
+status: negative
+status_note: "(fixed-ID rejection PASS)"
+replication: unreplicated
+pr: 41
+summary: "0 of 50 semantic mutations accepted at the published ID (55 of 55 baselines accepted); the registered universal early-binding clause FAILS: the next token y leaves the first challenge unchanged in 5 of 5 runs and is rejected later (`reply-differs`), as documented upstream; not a forgery"
+conditions: "one shipped fixture (`examples/accepted-proof`), 11 single-field cases x 5 paired runs, CPU; a binding probe, not a soundness proof or audit"
+evidence: [experiments/20261103-fiat-shamir-binding/RESULTS.md, research/security/fiat-shamir-attacks.md]
+metrics:
+  - {name: semantic_mutations_accepted, stat: count, value: 0, total: 50, unit: count, n: 5, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 2e0634408aadef265d19f6606901c31d35939a1e, source: experiments/20261103-fiat-shamir-binding/summary.json, note: "10 semantic cases x 5 paired runs; layout-comment control excluded"}
+  - {name: baselines_accepted, stat: count, value: 55, total: 55, unit: count, n: 5, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 2e0634408aadef265d19f6606901c31d35939a1e, source: experiments/20261103-fiat-shamir-binding/summary.json}
+  - {name: request_word_first_challenge_changed, stat: count, value: 20, total: 20, unit: count, n: 5, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 2e0634408aadef265d19f6606901c31d35939a1e, source: experiments/20261103-fiat-shamir-binding/summary.json, note: "4 request-word cases x 5"}
+  - {name: next_token_first_challenge_changed, stat: count, value: 0, total: 5, unit: count, n: 5, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 2e0634408aadef265d19f6606901c31d35939a1e, source: experiments/20261103-fiat-shamir-binding/summary.json, note: "deferred binding of y; the counterexample to the early-binding clause"}
+  - {name: build_verdict_agreement, stat: count, value: 55, total: 55, unit: count, n: 5, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-04, commit: 2e0634408aadef265d19f6606901c31d35939a1e, source: experiments/20261103-fiat-shamir-binding/summary.json, note: "production vs diagnostic trace build"}
+

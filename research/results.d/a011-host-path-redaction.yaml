@@ -1,0 +1,11 @@
+id: host-path-redaction
+title: "Host-path redaction of published evidence (PR #21)"
+status: done
+status_note: (hygiene)
+replication: n/a
+pr: 21
+summary: "no result number; adds `scripts/check-no-host-paths.sh`"
+conditions: applies to all evidence trees
+evidence: [scripts/check-no-host-paths.sh]
+metrics: []
+

@@ -1,8 +1,16 @@
 # Runs the claim-ledger checkers on every pull request and on pushes to main:
-#   scripts/update-results.py --check  (results.yaml valid, README block + CLAIMS.md in sync)
-#   scripts/check-claims.py            (README block, CLAIMS.md and results.yaml agree)
-#   research/coverage/check_inventory.py and selftest_checker.py (cited coverage sites still exist, issue #6)
-# Unlike host-path-guard, this runs the PR's own copy of the scripts (they change with the ledger).
+#   scripts/update-results.py --check  (results.d valid; results.yaml, README block + CLAIMS.md rendered from it)
+#                                      exit 1 = validation failure, exit 3 = render lag only (source valid)
+#   scripts/check-claims.py            (results.d, results.yaml, README block and CLAIMS.md agree)
+#   scripts/check-ledger-diff.py       (no prior row deleted/renamed, no prior metric identity or evidence changed)
+#   research/coverage/check_inventory.py and selftest_checker.py (cited coverage sites still exist, issue #6;
+#                                      frozen numeric ids and OP-R-<dir> slugs, issue #290)
+# Exact-head job: runs the PR's own copy of the scripts on the PR head (they change with the ledger).
+# Merge-ref job (pull requests only, issue #290): checks out the PR head, then builds the merge with the
+# current base in a temporary copy outside the workspace, regenerates the aggregates there and validates
+# the merged tree; the frozen-metric diff uses the BASE's copy of check-ledger-diff.py when the base has
+# one, so a PR cannot relax the rule it is checked by. Old/new rendered rows go to the job summary and
+# an artifact. On a moving base, rerun this job: a stale green check is not sufficient.
 # Read-only token, no secrets, full history (metric commits are checked for ancestry).
 name: claims-check
 
@@ -28,10 +36,95 @@ jobs:
       - name: PyYAML (use the image's copy if present)
         run: python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user --break-system-packages --quiet "PyYAML==6.0.2"
       - name: update-results --check
-        run: python3 scripts/update-results.py --check
+        run: |
+          set +e
+          python3 scripts/update-results.py --check
+          rc=$?
+          if [ "$rc" = 3 ] && [ "${{ github.event_name }}" = push ]; then
+            echo "::warning::render lag on main only (source valid): the publishing job must regenerate the aggregates"
+            exit 0
+          fi
+          exit $rc
       - name: check-claims
         run: python3 scripts/check-claims.py
+      - name: check-ledger-diff (against the merge base with main)
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/check-ledger-diff.py --base "$(git merge-base HEAD ${{ github.event.pull_request.base.sha }})"
       - name: coverage inventory (cited sites exist)
         run: python3 research/coverage/check_inventory.py
       - name: coverage inventory checker self-test
         run: python3 research/coverage/selftest_checker.py
+
+  merge-ref:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out the PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: PyYAML (use the image's copy if present)
+        run: python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user --break-system-packages --quiet "PyYAML==6.0.2"
+      - name: Build the merge with the current base in a temporary copy
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --quiet origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          BASE_SHA=$(git rev-parse "origin/${BASE_REF}")
+          echo "BASE_SHA=$BASE_SHA" >> "$GITHUB_ENV"
+          M="$RUNNER_TEMP/merge"
+          git worktree add --detach "$M" "$BASE_SHA"
+          cd "$M"
+          # Aggregates are generated: on conflict in them only, take either side and regenerate below.
+          if ! git -c user.name=ci -c user.email=ci@invalid merge --no-ff --no-edit "$HEAD_SHA"; then
+            bad=$(git diff --name-only --diff-filter=U | grep -vxE 'research/results.yaml|README.md|CLAIMS.md' || true)
+            if [ -n "$bad" ]; then echo "::error::merge conflict outside the generated aggregates: $bad"; exit 1; fi
+            git checkout --theirs -- research/results.yaml README.md CLAIMS.md
+            git -c user.name=ci -c user.email=ci@invalid commit --no-edit -qa
+          fi
+          echo "MERGE_DIR=$M" >> "$GITHUB_ENV"
+      - name: Regenerate and validate the merged tree
+        run: |
+          set -euo pipefail
+          cd "$MERGE_DIR"
+          if [ -d research/results.d ]; then
+            git show "$BASE_SHA:README.md" > "$RUNNER_TEMP/base-README.md"
+            git show "$BASE_SHA:CLAIMS.md" > "$RUNNER_TEMP/base-CLAIMS.md"
+            python3 scripts/update-results.py
+            python3 scripts/update-results.py --check
+            python3 scripts/check-claims.py
+            # frozen-metric check: the base's own checker when it has one (bootstrap otherwise)
+            if git cat-file -e "$BASE_SHA:scripts/check-ledger-diff.py" 2>/dev/null; then
+              mkdir -p "$RUNNER_TEMP/basechk"
+              git show "$BASE_SHA:scripts/check-ledger-diff.py" > "$RUNNER_TEMP/basechk/check-ledger-diff.py"
+              git show "$BASE_SHA:scripts/ledger.py" > "$RUNNER_TEMP/basechk/ledger.py"
+              python3 "$RUNNER_TEMP/basechk/check-ledger-diff.py" --base "$BASE_SHA"
+            else
+              python3 scripts/check-ledger-diff.py --base "$BASE_SHA"
+            fi
+            {
+              echo "### Merge-ref ledger render (base ${BASE_SHA:0:12} + PR head)"
+              echo '```diff'
+              diff -U0 "$RUNNER_TEMP/base-README.md" README.md || true
+              diff -U0 "$RUNNER_TEMP/base-CLAIMS.md" CLAIMS.md || true
+              echo '```'
+            } | tee "$RUNNER_TEMP/merge-render.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            python3 scripts/update-results.py --check
+            python3 scripts/check-claims.py
+            echo "base has no research/results.d/: pre-migration checks only" | tee "$RUNNER_TEMP/merge-render.md"
+          fi
+          python3 research/coverage/check_inventory.py
+          python3 research/coverage/selftest_checker.py > /dev/null
+      - name: Upload the merged render
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: merge-ref-ledger-render
+          path: ${{ runner.temp }}/merge-render.md
+          if-no-files-found: ignore

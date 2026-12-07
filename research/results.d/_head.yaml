@@ -1,0 +1,79 @@
+# Single source of truth for the README "Fork status & results" table.
+#
+#   python3 scripts/update-results.py          # validate, then rewrite the README block
+#   python3 scripts/update-results.py --check  # validate; exit 1 if the README is stale
+#
+# Every result PR adds or edits an entry here and reruns the script. The reviewer
+# checks each metric against its `source` file at its `commit`.
+#
+# Schema (version 1). Prose fields render the README row. `metrics` is the
+# machine-readable part, meant for plotting later; nothing renders it today.
+#
+#   results[]:
+#     id          stable slug
+#     title       README "Result" cell
+#     status      reproduced | measured | negative | in progress | done
+#     status_note optional text appended in the Status cell, e.g. "(held)"
+#     replication replicated | unreplicated | n/a. Required. "replicated" only when a
+#                 separate lane reproduced the result with a receipt in a file
+#                 (STANDARDS #5); it then needs replicated_by. Rendered into the
+#                 Status cell ("measured, unreplicated"). n/a only for done/in progress.
+#     replicated_by required when replicated: another result id in this file, or a
+#                 tracked repo path holding the replication receipt. Both scripts
+#                 resolve it; free text is refused.
+#     replication_note optional prose shown next to replicated_by in CLAIMS.md
+#     pr          PR number that put the evidence on main, or null
+#     pr_note     optional: why pr is null or unusual (e.g. a closed PR integrated by a
+#                 merge commit); shown in the CLAIMS.md PR cell
+#     summary     README "Key number" cell (prose)
+#     conditions  README "n + conditions" cell (prose)
+#     evidence    list of repo paths; the first is the README link
+#     evidence_note optional text after the link
+#     metrics[]:
+#       name      stable slug, unique within the result
+#       series    optional: groups metrics that belong on one chart
+#       arm       optional: which side of a comparison (e.g. stock, candidate)
+#       stat      single | median | mean | max | count
+#       value     number
+#       unit      s | B | KiB | MiB | USD | count | exit_code | abs_diff | fraction | ratio | int
+#                 (fraction = rate in [0, 1]; int = a raw fixed-point integer magnitude)
+#       total     optional: denominator for count metrics (e.g. 10 of 10)
+#       n         number of independent observations behind `value`
+#       spread    null, or {sd, min, max} (any may be null), or {resolution}
+#       hardware  key into `hardware` below
+#       date      YYYY-MM-DD (UTC) of the evidence commit
+#       commit    full SHA of the commit that added the source on main's history
+#       source    repo path holding the raw number (or "commit-message", which
+#                 then needs a note; it is not a file receipt)
+#       note      optional caveat that a chart caption must carry
+#
+# update-results.py checks that each source exists at its commit, not that the value
+# appears in it: matching values to sources is the reviewer's job. It also writes
+# CLAIMS.md; scripts/check-claims.py checks README block, CLAIMS.md and this file agree.
+
+schema_version: 1
+
+hardware:
+  cpu-epyc-rome-kvm-16:
+    kind: cpu
+    description: AMD EPYC-Rome KVM VM, 16 vCPUs (1 thread per core), about 30 GiB RAM, Ubuntu 24.04, g++ 13.3.0; shared host, no exclusive core
+  gpu-h100-rental-a:
+    kind: gpu
+    description: one NVIDIA H100 80GB HBM3 of an 8-GPU marketplace host (unverified listing), driver 615.71.09, Xeon Platinum 8480+, cgroup about 26.9 cores
+  gpu-h100-rental-b:
+    kind: gpu
+    description: one NVIDIA H100 80GB HBM3, whole-machine 1-GPU marketplace host (provider-verified listing), driver 595.91.07, 500 W power limit, cgroup about 23.0 cores
+  gpu-h100-rental-c:
+    kind: gpu
+    description: one NVIDIA H100 80GB HBM3 SXM (GPU index 1) of a 2-GPU marketplace host (unverified listing, appeared CPU-throttled), driver 615.71.09, Xeon Platinum 8480+, cgroup about 53.8 cores; the other GPU ran a separate workload at the same time
+  gpu-h100-rental-d:
+    kind: gpu
+    description: one NVIDIA H100 80GB HBM3 SXM (GPU index 0, 81,559 MiB) of a 2-GPU marketplace host (unverified listing), driver 615.71.09, Xeon Platinum 8480+, cgroup about 53.8 cores, process bound to 23 CPUs of the GPU's NUMA node; the host reported its CPUs at 24% of maximum frequency; the other GPU ran other lanes' small proofs at the same time
+  gpu-h200-rental-a:
+    kind: gpu
+    description: one NVIDIA H200 (143,771 MiB), 1-GPU marketplace host (provider-verified listing), driver 580.178.04, Xeon Platinum 8568Y+, cgroup about 23.0 cores, process bound to 23 CPUs of the GPU's NUMA node
+  route-h200-attested-shared:
+    kind: gpu
+    description: "one H200 of an attested serving deployment (vLLM, BF16, confidential computing on), reached from the client host through a local bridge and attested TLS; card shared with a second loaded engine and other callers; engine configuration not controlled; client-side wall time, not GPU time"
+
+results:

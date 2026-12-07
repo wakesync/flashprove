@@ -1,0 +1,20 @@
+id: gpu-replication-1
+title: "Independent replication of that run (PR #26)"
+status: reproduced
+status_note: (agree)
+replication: replicated
+replicated_by: research/gpu/replication-1/README.md
+replication_note: this row is the replication of gpu-small-proof
+pr: 26
+summary: "`cp_prove` mean 2.35 s (SD 0.13); `cp_commit` mean 18.8 s (SD 2.2); 4 of 4 proofs accepted, 20 of 20 mutations rejected; same answer token on every run"
+conditions: "separate rental and lane; 1 cold + 3 warm runs, n = 3 timed under `/usr/bin/time`; one machine"
+evidence: [research/gpu/replication-1/README.md]
+metrics:
+  - {name: cp_prove_wall, series: gpu-prove-wall, arm: replication-1, stat: mean, value: 2.347, unit: s, n: 3, spread: {sd: 0.127, min: 2.21, max: 2.46}, hardware: gpu-h100-rental-b, date: 2026-11-03, commit: ae70e447b57f0f466c5012c88c9e41bf5a9d5712, source: research/gpu/replication-1/numbers.json, note: "warm runs under /usr/bin/time"}
+  - {name: cp_commit_wall, series: gpu-commit-wall, arm: replication-1, stat: mean, value: 18.83, unit: s, n: 3, spread: {sd: 2.18, min: 17.15, max: 21.29}, hardware: gpu-h100-rental-b, date: 2026-11-03, commit: ae70e447b57f0f466c5012c88c9e41bf5a9d5712, source: research/gpu/replication-1/numbers.json, note: "warm runs under /usr/bin/time; slower than rental-a in the key-file phase"}
+  - {name: proof_bytes, series: gpu-proof-bytes, arm: replication-1, stat: mean, value: 4156212, unit: B, n: 4, spread: {sd: 6033, min: 4149084, max: 4161860}, hardware: gpu-h100-rental-b, date: 2026-11-03, commit: ae70e447b57f0f466c5012c88c9e41bf5a9d5712, source: research/gpu/replication-1/numbers.json, note: "size varies by commitment seed"}
+  - {name: gpu_mem_peak_sampled, series: gpu-mem-peak, arm: replication-1, stat: max, value: 74123, unit: MiB, n: 4, spread: null, hardware: gpu-h100-rental-b, date: 2026-11-03, commit: ae70e447b57f0f466c5012c88c9e41bf5a9d5712, source: research/gpu/replication-1/numbers.json, note: "same value on all 4 runs; max of 500 ms samples during cp_commit"}
+  - {name: cost_all_in, series: gpu-cost, arm: replication-1, stat: single, value: 0.92, unit: USD, n: 1, spread: null, hardware: gpu-h100-rental-b, date: 2026-11-03, commit: ae70e447b57f0f466c5012c88c9e41bf5a9d5712, source: research/gpu/replication-1/README.md, note: "includes build, 3 repeats and export"}
+  - {name: proofs_accepted, stat: count, value: 4, total: 4, unit: count, n: 4, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: ae70e447b57f0f466c5012c88c9e41bf5a9d5712, source: research/gpu/replication-1/local-verify}
+  - {name: mutations_rejected, series: gpu-mutations, arm: replication-1, stat: count, value: 20, total: 20, unit: count, n: 4, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: ae70e447b57f0f466c5012c88c9e41bf5a9d5712, source: research/gpu/replication-1/local-verify}
+

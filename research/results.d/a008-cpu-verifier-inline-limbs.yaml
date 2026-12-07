@@ -1,0 +1,20 @@
+id: cpu-verifier-inline-limbs
+title: "Verifier speedup: inline limbs for exact planning arithmetic (PR #27)"
+status: measured
+replication: unreplicated
+pr: 27
+summary: "complete stored-proof verification about 18% faster single-thread (2.610 to 2.145 s median, -17.8%; -18.0% on the final source); verdicts and output byte-identical on 9 cases. A reviewer re-run recorded only in a commit message saw -15.4%; no file receipt, so not a replication"
+conditions: "single thread (`-j 1`), one pinned CPU, 12 and 10 alternating rounds, non-overlapping ranges; at `-j 4` the gain is -10.1% wall"
+evidence: [research/performance/real/README.md]
+evidence_note: "; reviewer -15.4% only in the commit message of `29907e5f`"
+metrics:
+  - {name: verify_wall_stock_j1, series: verifier-wall-j1-limbs, arm: stock, stat: median, value: 2.610, unit: s, n: 12, spread: {sd: 0.107, min: 2.55, max: 2.94}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 29907e5fbe648b9ec246cebf9d757511a751fca2, source: research/performance/real/results/single/results.json}
+  - {name: verify_wall_candidate_j1, series: verifier-wall-j1-limbs, arm: candidate, stat: median, value: 2.145, unit: s, n: 12, spread: {sd: 0.058, min: 2.09, max: 2.28}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 29907e5fbe648b9ec246cebf9d757511a751fca2, source: research/performance/real/results/single/results.json}
+  - {name: verify_wall_stock_j1_confirm, series: verifier-wall-j1-limbs-confirm, arm: stock, stat: median, value: 2.70, unit: s, n: 10, spread: {sd: 0.089, min: 2.59, max: 2.89}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 29907e5fbe648b9ec246cebf9d757511a751fca2, source: research/performance/real/results/single-final/results.json}
+  - {name: verify_wall_candidate_j1_confirm, series: verifier-wall-j1-limbs-confirm, arm: candidate, stat: median, value: 2.215, unit: s, n: 10, spread: {sd: 0.080, min: 2.12, max: 2.38}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 29907e5fbe648b9ec246cebf9d757511a751fca2, source: research/performance/real/results/single-final/results.json, note: "final source with the test-only switch"}
+  - {name: verify_wall_stock_j1_reviewer, series: verifier-wall-j1-limbs-reviewer, arm: stock, stat: median, value: 2.592, unit: s, n: 12, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 29907e5fbe648b9ec246cebf9d757511a751fca2, source: commit-message, note: "reviewer run; only the median and \"ranges non-overlapping\" are recorded"}
+  - {name: verify_wall_candidate_j1_reviewer, series: verifier-wall-j1-limbs-reviewer, arm: candidate, stat: median, value: 2.194, unit: s, n: 12, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 29907e5fbe648b9ec246cebf9d757511a751fca2, source: commit-message, note: "reviewer run; only the median and \"ranges non-overlapping\" are recorded"}
+  - {name: verify_wall_stock_j4, series: verifier-wall-j4-limbs, arm: stock, stat: median, value: 1.535, unit: s, n: 12, spread: {sd: 0.037, min: 1.49, max: 1.61}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 29907e5fbe648b9ec246cebf9d757511a751fca2, source: research/performance/real/results/threads4/results.json}
+  - {name: verify_wall_candidate_j4, series: verifier-wall-j4-limbs, arm: candidate, stat: median, value: 1.380, unit: s, n: 12, spread: {sd: 0.030, min: 1.33, max: 1.41}, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 29907e5fbe648b9ec246cebf9d757511a751fca2, source: research/performance/real/results/threads4/results.json}
+  - {name: differential_cases_identical, stat: count, value: 9, total: 9, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: 29907e5fbe648b9ec246cebf9d757511a751fca2, source: research/performance/real/results/differential-final/results.json}
+

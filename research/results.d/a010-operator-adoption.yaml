@@ -1,0 +1,16 @@
+id: operator-adoption
+title: "Adoption of top-k and operator PRs #14 to #16 onto the repaired integration (PR #20)"
+status: in progress
+status_note: (held)
+replication: n/a
+pr: 20
+summary: "targeted gaps closed: clang build exit 0, weight_sums 0 skipped, integrations unit 1961 passed / 3 skipped; not approved for adoption"
+conditions: CPU only, confined runner
+evidence: [research/integration-adoption/README.md]
+metrics:
+  - {name: clang_build_exit, stat: single, value: 0, unit: exit_code, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: abbca36492369298f46ec31a9c829f238aac8825, source: research/integration-adoption/clang-result.json}
+  - {name: weight_sums_skipped, stat: count, value: 0, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: abbca36492369298f46ec31a9c829f238aac8825, source: research/integration-adoption/README.md}
+  - {name: unit_passed, series: unit-tests, arm: passed, stat: count, value: 1961, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: abbca36492369298f46ec31a9c829f238aac8825, source: research/integration-adoption/README.md}
+  - {name: unit_skipped, series: unit-tests, arm: skipped, stat: count, value: 3, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: abbca36492369298f46ec31a9c829f238aac8825, source: research/integration-adoption/README.md}
+  - {name: unit_deselected, series: unit-tests, arm: deselected, stat: count, value: 20, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: 2026-11-03, commit: abbca36492369298f46ec31a9c829f238aac8825, source: research/integration-adoption/README.md, note: "root-only cases, not executed"}
+
