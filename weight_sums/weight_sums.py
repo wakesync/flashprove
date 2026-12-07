@@ -143,12 +143,80 @@ GGUF_PY_VERSION = "0.19.0"  # the only gguf-py version tested (by weight_sums/te
 #    Quantization for Deep Learning Inference: Principles and Empirical Evaluation",
 #    arXiv:2004.09602, section 3.4.
 
-# NORM_CONSTANT and QUERY_CONSTANT are valid only for this width (embedding_length in GGUF) and this
-# head dimension. QUERY_CONSTANT includes the attention scale, 1 / sqrt(HEAD_DIMENSION).
+
+def rn32_sqrt_word(numerator, denominator):
+    """Return the binary32 bit pattern of RN32(sqrt(numerator / denominator)), for positive integers.
+
+    RN32 rounds the exact real root to the nearest binary32 number, ties to even, once. The work is in
+    integers only: m = sqrt(q) * 2^k is brought into [2^23, 2^24), m0 = floor(m) is an integer square
+    root, and m is compared with m0 + 1/2 by squaring. The result must be a normal binary32 number.
+    """
+    if numerator <= 0 or denominator <= 0:
+        raise ValueError("the operand of the root must be positive")
+    # k with 2^46 <= q * 4^k < 2^48, that is 2^23 <= sqrt(q) * 2^k < 2^24. k may be negative.
+    k = 23 - (numerator.bit_length() - denominator.bit_length()) // 2
+    while True:
+        scaled_num = numerator << (2 * k) if k >= 0 else numerator
+        scaled_den = denominator if k >= 0 else denominator << (-2 * k)
+        if scaled_num < scaled_den << 46:
+            k += 1
+        elif scaled_num >= scaled_den << 48:
+            k -= 1
+        else:
+            break
+    m = math.isqrt(scaled_num // scaled_den)  # floor(sqrt(N / D)) = isqrt(floor(N / D))
+    # Compare sqrt(N / D) with m + 1/2: 4 N against (2 m + 1)^2 D.
+    left, right = 4 * scaled_num, (2 * m + 1) ** 2 * scaled_den
+    if left > right or (left == right and m % 2 == 1):
+        m += 1
+    exponent = 23 - k  # sqrt(q) is about m * 2^-k = (m / 2^23) * 2^exponent
+    if m == 1 << 24:
+        m, exponent = m >> 1, exponent + 1
+    if not -126 <= exponent <= 127:
+        raise ValueError("the root is not a normal binary32 number")
+    return ((exponent + 127) << 23) | (m - (1 << 23))
+
+
+def fold_constants(width, head):
+    """Return (c_0, c_q), the binary32 bit patterns of the two fold constants for a width and a head size.
+
+    What this function computes: t is the largest integer with 4^t <= width, c = sqrt(width) / 2^t (so
+    1 <= c < 2), c_0 = RN32(c) is multiplied in with the gains of a norm, and c_q = RN32(c / sqrt(head)),
+    which also holds the attention scale, with the gains of the norm that the query matrix reads. Each
+    word is one rounding of the exact real value.
+    What the documents state: docs/model.md, section 11.3, gives the constants as RN32(sqrt(d) / 64) and,
+    for the query matrix, RN32(sqrt(d) / 64 / sqrt(dh)), and says they are right for d = 5,120 and
+    dh = 128 only. scales/README.md gives the conversion's constant as sqrt(d) / 64 too. Neither states
+    sqrt(d) / 2^t as the conversion's constant. For 4,096 <= width < 16,384, t = 6 and c =
+    sqrt(width) / 64, the documented constant; at (5120, 128) the words are the documented bit patterns.
+    For every other width (t != 6), using c is a choice made with this function, not a rule that those
+    documents state. c is what scales/README.md ("The exponent of each cell", step 2) defines for the
+    exponents of the fit's norm sites, and that README says sqrt(d) / 64 cancels c only where t = 6. For
+    t != 6 the words differ from the documented form: at (2048, 64), c_0 is 0x3FB504F3 (sqrt(2)), while
+    sqrt(2048) / 64 is half of that, 0x3F3504F3. The choice is argued in
+    experiments/20261129-214-fold-constants/PREREG.md and is not tested against the scales of scales/.
+    What is tested is the arithmetic, not the choice: weight_sums/tests/fold_constants_test.py compares
+    the words with a second exact computation of the same formula at a fixed list of shapes, (2048, 64)
+    among them, and weight_sums/tests/unit_test.cpp pins words of bin/weight_sums. The shape gates
+    below accept (5120, 128) only, so no other shape reaches a sums file.
+    Width and head size are whole numbers from 1 to 2^32 - 1 (bin/weight_sums has the same limits).
+    """
+    for what, value in (("width", width), ("head size", head)):
+        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value < 2**32:
+            raise ValueError(f"the {what} must be a whole number from 1 to 2^32 - 1")
+    t = (width.bit_length() - 1) // 2  # 4^t <= width < 4^(t + 1)
+    return rn32_sqrt_word(width, 4**t), rn32_sqrt_word(width, 4**t * head)
+
+
+# The shape gates below accept this width (embedding_length in GGUF) and this head dimension only. The
+# two constants are computed by fold_constants() for them; at (5120, 128) the rule gives the bit patterns
+# 0x3F8F1BBD and 0x3DCA62C2 (weight_sums/tests/fold_constants_test.py checks this). QUERY_CONSTANT
+# includes the attention scale, 1 / sqrt(HEAD_DIMENSION).
 WIDTH = 5120
 HEAD_DIMENSION = 128
-NORM_CONSTANT = np.uint32(0x3F8F1BBD).view(np.float32)  # sqrt(5120) / 64, rounded to binary32
-QUERY_CONSTANT = np.uint32(0x3DCA62C2).view(np.float32)  # sqrt(5120) / 64 / sqrt(128), rounded to binary32
+_NORM_WORD, _QUERY_WORD = fold_constants(WIDTH, HEAD_DIMENSION)
+NORM_CONSTANT = np.uint32(_NORM_WORD).view(np.float32)  # RN32(sqrt(5120) / 64)
+QUERY_CONSTANT = np.uint32(_QUERY_WORD).view(np.float32)  # RN32(sqrt(5120) / 64 / sqrt(128))
 
 # A layer's matrices are named blk.<layer>.<kind>.weight, with <layer> in decimal and no leading
 # zero. Each kind maps to the norm of the same layer whose output it reads, and to the constant that

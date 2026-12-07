@@ -1,0 +1,17 @@
+{
+ "utc_start": "2026-12-02T03:50:30+00:00",
+ "stage": "decode",
+ "status": "PASS",
+ "checks": [
+  {
+   "name": "pinned packages",
+   "passed": true
+  },
+  {
+   "name": "D1-D4 complete record",
+   "passed": true
+  }
+ ],
+ "decode_file_sha256": "727ec9b33a9d41a58ec395e82795a36976fcbc1972af8e270e6cb5f253a73e46",
+ "utc_end": "2026-12-02T03:50:58+00:00"
+}

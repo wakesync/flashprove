@@ -1,0 +1,18 @@
+{
+  "profiles": ["pair", "producer", "filtered", "glm"],
+  "score_patterns": ["ascending", "descending", "equal", "perm17", "perm73"],
+  "scores_by_column_j": ["j", "-j", "0", "(17*j+17)%1031", "(73*j+73)%1031"],
+  "filtered_producer_scores": "negative of the consumer's input scores before masking",
+  "max_prefix": 1024,
+  "modes": ["prefill", "continuation"],
+  "raw_window": 128,
+  "compressed_topk": 512,
+  "candidate_blocks": 2048,
+  "block_width": 8,
+  "glm_token_budget": 2048,
+  "pool_width": 4,
+  "hand_prefill": {"length": 8, "prefixes": [4,5], "score_pattern": "ascending"},
+  "controls": ["early pair on prefix 5 of 8", "omit GLM tail on prefix 5 of 8"],
+  "seeded_orders": [17, 73],
+  "weights_bytes": 0
+}

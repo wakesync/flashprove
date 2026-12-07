@@ -1,0 +1,16 @@
+{
+ "start_utc": "2026-11-29T02:30:18Z",
+ "args": [
+  "qm3a1.bin",
+  "M.i32",
+  "case",
+  "C1-dt-78848"
+ ],
+ "exit": 0,
+ "wall_s": 4.803,
+ "stdout": [
+  "{\"mode\":\"completeness\",\"case\":\"C1-dt-78848\",\"accepted\":true,\"trace_accepted\":true,\"trace_why\":\"accepted\",\"lin_accepted\":true,\"lin_why\":\"accepted\",\"cells\":1666,\"product_columns_used\":23329,\"log_length\":15,\"relations\":44992,\"table_matrix\":[595,8192],\"table_rows\":128,\"table_ell\":38083,\"table_log_n\":18,\"trace_proof_bytes\":421144,\"lin_proof_bytes\":224952,\"commit_s\":3.621,\"prove_s\":0.977,\"verify_s\":0.110,\"peak_rss_kb\":493348}"
+ ],
+ "max_rss_kb_time": 493348,
+ "stderr_tail": []
+}

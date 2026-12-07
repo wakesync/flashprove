@@ -378,6 +378,16 @@ rows:
       - {file: research/operators/qwen_m3a1/qm3a1.cpp, symbol: 'static std::vector<WideRelation> relations('}
       - {file: research/operators/qwen_m3a1/qm3a1.cpp, symbol: 'static bool lin_check('}
     note: "does not bound the 3,287,040 matrix weights (rows 1 to 594 of the table); research harness, no security level"
+  - id: OP-R21
+    category: operator
+    scope: research
+    element: "Qwen M3a-1 weight side on layer 17, stock vs abliterated (research/operators/qwen_m3a1l17, issue #238): OP-R20's statement on a layer the abliteration changes, and a proof made over one checkpoint's table checked under the other's key"
+    relation: "experiments/20261129-238-qwen-m3a1-layer17; cross and regrind in ql17.cpp test inherited enforcement, not new constraints. The class relations and tie are OP-R20's. In qm3a1.cpp, trace_bind binds the table name into the trace transcript (line 91); lin_check calls the existing LIN verifier (line 241), whose table-opening check compares the opened columns to the verifier's root (blocks/iop/foldeq.h:778)"
+    enforcement: proof_constraint
+    sites:
+      - {file: research/operators/qwen_m3a1l17/ql17.cpp, symbol: 'static void regrind(const World &W'}
+      - {file: research/operators/qwen_m3a1/qm3a1.cpp, symbol: 'static bool lin_check('}
+    note: "the abliteration edit is in out_proj (table rows 515 to 594), which only the table root and LIN's proximity test constrain; no relation on those values, no range on any matrix weight; research harness, no security level"
   - id: OP-R22
     category: operator
     scope: research
@@ -389,6 +399,17 @@ rows:
       - {file: research/operators/qwen_m3a1c/qm3a1c.cpp, symbol: 'static Row input_row('}
       - {file: research/operators/qwen_m3a1c/qm3a1c.cpp, symbol: 'static bool lin_check('}
     note: "an equation in the field only: it does not bound the matrix weights (no Qwen layout of the WF range proof), so integer rounding is not guaranteed without a no-wrap bound; small weights suffice but are not necessary. C1 and C2 accepted out-of-class tables; N4a failed at trace BASE before LIN. Only nonzero input coefficients contribute to this token's products, not a restriction on LIN's table test or evaluations; no head computation after in_proj; one token; LIN on hand-made unpriced plans, research harness, no security level"
+  - id: OP-R23
+    category: operator
+    scope: research
+    element: "Qwen M3a-1 weight table in WF units (research/operators/qwen_m3a1w, issue #237): every cell of the head's digit matrix N a signed byte, and every two-digit number (the 3,287,040 in_proj and out_proj weights of one head, and the padding of their rows) in -4,096 .. 4,095. N is a different committed table from PR #231's, its root changes with the commit seed, and no proof ties it to PR #231's table or to PR #242's claims (the tie is written in the PREREG and checked outside the proof by relay() when N is built)"
+    relation: "experiments/20261129-237-qwen-wf-head-table; world() takes the two lookups from wf_shape_of_units() and wf_lines() for the units {rows 0..3, four digits} and {rows 4..1,191, two digits}; run() calls the unchanged one-time session of blocks/iop/tests/wf_world.h (WF, BATT, LIN under ONE_TIME), whose verifier side is wf_verify_view()"
+    enforcement: proof_constraint
+    sites:
+      - {file: research/operators/qwen_m3a1w/qm3a1w.cpp, symbol: 'const WfShape shape = wf_shape_of_units(KCOL, N_ROWS, N_ROWS, units());'}
+      - {file: research/operators/qwen_m3a1w/qm3a1w.cpp, symbol: 'accepted = wf_verify_view(W.w, c.key, view, v, &why);'}
+      - {file: blocks/iop/wf.h, symbol: '[[nodiscard]] inline bool wf_verify(VerifierContext &V'}
+    note: "no range on the four-digit unit's numbers (row 0 of the PR #231 table: taps, gains, cA, dt_bias) beyond four bytes each; the PR #231 tie is not run on this layout; no product; plans hand-made and unpriced (test-only macros), no security level; the hostile runs do not include a forged lookup on out-of-range keys"
   # ---------------------------------------------------------------- range and rounding rules
   - id: RR-01
     category: range_rounding
@@ -1024,6 +1045,8 @@ excluded:
     reason: "counting and cost model, no proof and no relation that enforces anything"
   - path: research/operators/qwen_packed_ref
     reason: "CPU layout with preassigned limb counts and fixture checks (issue #240); M2 replay passes, packed y differs at 69/512 coordinates; no proof, no relation, no verifier: it constrains no prover and enforces nothing"
+  - path: research/operators/inkling_contract
+    reason: "CPU reference fixtures for the Inkling 2 Mini text contract (#253): 88 cross-reader, 34 single-reader (25 self-consistency and 9 literal), 9 shared-tokenizer sites. One author, shared contract.py and fixtures.py; imported #230 Experts.get, rn32_gain and inkcore helpers, retyped arm/router glue. Six controls, 30 checks, 18 stale-cache (history half true by construction). No proof, relation or verifier; it constrains no prover."
   - path: research/operators/qwen_deltanet_m2_build
     reason: "reached main after this inventory's base (PR #73, main 0bdf8326); its two-lookup relations are not inventoried here (follow-up)"
   - path: research/operators/qwen_handoff
