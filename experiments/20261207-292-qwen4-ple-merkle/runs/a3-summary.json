@@ -1,0 +1,268 @@
+{
+ "content_hashes_excluding_run_id_and_timing": [
+  "dc8d7a25fdf153e930bf3e6c2ea1a37ddd25f5f861778533db6edb444511564c",
+  "dc8d7a25fdf153e930bf3e6c2ea1a37ddd25f5f861778533db6edb444511564c",
+  "dc8d7a25fdf153e930bf3e6c2ea1a37ddd25f5f861778533db6edb444511564c",
+  "dc8d7a25fdf153e930bf3e6c2ea1a37ddd25f5f861778533db6edb444511564c",
+  "dc8d7a25fdf153e930bf3e6c2ea1a37ddd25f5f861778533db6edb444511564c"
+ ],
+ "content_hashes_identical": true,
+ "controls": {
+  "C1_refused_modes": 8,
+  "C2_refused_modes": 8,
+  "C3_info": {
+   "C3_partial_C3a_parts_0_1_swapped": {
+    "loader_rows_moved": 2,
+    "loader_section_only": {
+     "reason": "root mismatch at 1250027",
+     "refused": true
+    },
+    "targets_moved": 2,
+    "targets_section_only": {
+     "reason": "root mismatch at 2302223",
+     "refused": true
+    }
+   },
+   "C3_partial_C3b_lexicographic_shard_order": {
+    "loader_rows_moved": 0,
+    "loader_section_only": {
+     "reason": null,
+     "refused": false
+    },
+    "targets_moved": 126,
+    "targets_section_only": {
+     "reason": "root mismatch at 15210690",
+     "refused": true
+    }
+   }
+  },
+  "C3a_refused": true,
+  "C3b_refused": true,
+  "C4_required_refused": 6,
+  "C4_split4": {
+   "identical_to_valid": true,
+   "reason": null,
+   "refused": false,
+   "required": false
+  },
+  "C5": {
+   "refused": 130,
+   "sub_controls": 130
+  },
+  "C6a": {
+   "refused": 128,
+   "sub_controls": 128
+  },
+  "C6b": {
+   "refused": 128,
+   "sub_controls": 128
+  },
+  "C7a_refused": true,
+  "C7b_refused": true,
+  "C8": {
+   "-1": {
+    "reason": "index out of range",
+    "refused": true
+   },
+   "160003086": {
+    "reason": "padding or unused slot",
+    "refused": true
+   },
+   "160003583": {
+    "reason": "padding or unused slot",
+    "refused": true
+   },
+   "160003584": {
+    "reason": "padding or unused slot",
+    "refused": true
+   },
+   "268435455": {
+    "reason": "padding or unused slot",
+    "refused": true
+   },
+   "268435456": {
+    "reason": "index out of range",
+    "refused": true
+   },
+   "empty_paths_reconstruct_root": {
+    "160003086": true,
+    "160003583": true,
+    "160003584": true,
+    "268435455": true
+   }
+  },
+  "C9": {
+   "duplicate_1250027": {
+    "pre_a3_gate_refused": false,
+    "reason": "loader: slot 1 index 1250027 != expected 1250028",
+    "refused": true
+   },
+   "duplicate_1250028": {
+    "pre_a3_gate_refused": false,
+    "reason": "loader: slot 0 index 1250028 != expected 1250027",
+    "refused": true
+   },
+   "empty_section": {
+    "pre_a3_gate_refused": false,
+    "reason": "loader: 0 entries, expected 2",
+    "refused": true
+   },
+   "extra_third_row": {
+    "pre_a3_gate_refused": false,
+    "reason": "loader: 3 entries, expected 2",
+    "refused": true
+   },
+   "omit_boundary_0_1250027": {
+    "pre_a3_gate_refused": false,
+    "reason": "loader: 1 entries, expected 2",
+    "refused": true
+   },
+   "omit_boundary_1_1250028": {
+    "pre_a3_gate_refused": false,
+    "reason": "loader: 1 entries, expected 2",
+    "refused": true
+   },
+   "reordered": {
+    "pre_a3_gate_refused": false,
+    "reason": "loader: slot 0 index 1250028 != expected 1250027",
+    "refused": true
+   },
+   "section_missing": {
+    "pre_a3_gate_refused": false,
+    "reason": "loader: section missing",
+    "refused": true
+   },
+   "slot0_mislabelled_as_1_0": {
+    "pre_a3_gate_refused": false,
+    "reason": "loader: slot 0 identity (1, 0) != expected (0, 1250027)",
+    "refused": true
+   },
+   "slot1_index_as_float": {
+    "pre_a3_gate_refused": true,
+    "reason": "loader: slot 1 index 1250028.0 != expected 1250028",
+    "refused": true
+   },
+   "slot1_mislabelled_as_0_1250028": {
+    "pre_a3_gate_refused": false,
+    "reason": "loader: slot 1 identity (0, 1250028) != expected (1, 0)",
+    "refused": true
+   },
+   "substitute_slot0_last_used_row": {
+    "pre_a3_gate_refused": false,
+    "reason": "loader: slot 0 index 160003085 != expected 1250027",
+    "refused": true
+   },
+   "substitute_slot0_relabelled_as_0_1250027": {
+    "pre_a3_gate_refused": false,
+    "reason": "loader: slot 0 index 160003085 != expected 1250027",
+    "refused": true
+   },
+   "substitute_slot1_relabelled_as_1_0": {
+    "pre_a3_gate_refused": false,
+    "reason": "loader: slot 1 index 2302223 != expected 1250028",
+    "refused": true
+   },
+   "substitute_slot1_target_row": {
+    "pre_a3_gate_refused": false,
+    "reason": "loader: slot 1 index 2302223 != expected 1250028",
+    "refused": true
+   }
+  },
+  "C9_loader_identity_cases": 15,
+  "C9_loader_identity_refused": 15,
+  "C9_pre_a3_gate_refused": 1
+ },
+ "elapsed_s": {
+  "max": 2.422,
+  "median": 2.355,
+  "min": 2.266,
+  "sd": 0.06368123742516318
+ },
+ "final_cache_one_shot": [
+  [
+   13,
+   248319
+  ]
+ ],
+ "fixture_bytes": 191200,
+ "fixture_sha256": "a0309f86e53c0b81c24dc970e29c4402c097d6ed667ce14ae47a69386c59a3b2",
+ "loader_controls": {
+  "1250027": {
+   "accepted": true,
+   "bytes_match_a": true,
+   "expected": [
+    0,
+    1250027
+   ],
+   "resolved": [
+    0,
+    1250027
+   ]
+  },
+  "1250028": {
+   "accepted": true,
+   "bytes_match_a": true,
+   "expected": [
+    1,
+    0
+   ],
+   "resolved": [
+    1,
+    0
+   ]
+  }
+ },
+ "max_rss_kib": {
+  "max": 35364,
+  "median": 35316,
+  "min": 35312
+ },
+ "modes": [
+  "one-shot",
+  "split_at=1",
+  "split_at=2",
+  "split_at=3",
+  "split_at=4",
+  "split_at=5",
+  "split_at=6",
+  "split_at=7"
+ ],
+ "one_shot_row_ids_sha256": "dd9fda1d4db42c11220b6c25d14a03d673d65c4e01c9820959a845892605acb5",
+ "one_shot_rows_sha256": "5e8d73be44ba806b4c5b54a06884828d1c892b4a8cd7b7c0b5aed61726362591",
+ "populated_rows": 262,
+ "record_sha256_as_written": [
+  "7e3bbac61526ea0ee654fe4774fd843cd6a697680df4c52268af9205dda4bb51",
+  "f58d046d42e9684c2d248bb0e704560a7ec7abb1f754a924a9dc45b72908d1b2",
+  "7f3b747915c156745eeb7a66c2eadc584a78a9c5de179c9c617ca0be922cff02",
+  "e60f5dd06ea79cb49f2d97480d53de60d8298e736802a545c46e7180088e9f41",
+  "30d9eb0c88ff3871a8f47368b7e9e327b859fa154c41a726a1886ca82bee8c7d"
+ ],
+ "record_sha256_note": "record_sha256 written by run.py includes the run number, so it differs by construction; content_hashes exclude run number, timestamps, elapsed time and RSS.",
+ "root_hex": "e2b97300f22677a726c74ebc6102b5c38aac576a2122253b63d913d9eb9af687",
+ "row_ids_compared_per_mode": 128,
+ "summary_flags_run1": {
+  "C1": true,
+  "C2": true,
+  "C3": true,
+  "C4": true,
+  "C5": true,
+  "C6": true,
+  "C7": true,
+  "C8": true,
+  "C9": true,
+  "agreement": true,
+  "constants": true,
+  "loader_controls": true,
+  "root": true,
+  "size_and_sparsity": true,
+  "valid_accepted": true
+ },
+ "verdict": "PASS",
+ "verdicts": [
+  "PASS",
+  "PASS",
+  "PASS",
+  "PASS",
+  "PASS"
+ ]
+}
