@@ -77,6 +77,15 @@ hardware:
     description: "one H200 of an attested serving deployment (vLLM, BF16, confidential computing on), reached from the client host through a local bridge and attested TLS; card shared with a second loaded engine and other callers; engine configuration not controlled; client-side wall time, not GPU time"
 
 results:
+  - id: qwen4-synthetic-moe-router-shared-306
+    title: "Qwen4-35B-A3B synthetic 8-of-256 softmax MoE router and gated shared expert: Q16 misses Gaussian fidelity gates"
+    status: negative
+    replication: unreplicated
+    summary: "FAIL. All four selected sets agreed, but unit Gaussian block relative L2 0.26632 exceeded 0.06 and max weight error 0.129486 exceeded 0.025. Four one-token synthetic fixtures only, zero real Qwen4 weights; BF16/FP32 NumPy emulation, five deterministic CPU repeats, unreplicated. Arithmetic counts only, no full-model fidelity or cryptographic proof."
+    conditions: "Four one-token synthetic fixtures only, zero real Qwen4 weights; BF16/FP32 NumPy emulation, five deterministic CPU repeats, unreplicated. Arithmetic counts only, no full-model fidelity or cryptographic proof."
+    evidence: [experiments/20261207-306-qwen4-moe-router-shared/RESULTS.md, experiments/20261207-306-qwen4-moe-router-shared/PREREG.md, experiments/20261207-306-qwen4-moe-router-shared/one-run.json, experiments/20261207-306-qwen4-moe-router-shared/repeats.json]
+    metrics:
+      - {name: qwen4_moe_gaussian_relative_l2, stat: median, value: 0.2663199202101652, unit: ratio, n: 5, spread: {sd: 0, min: 0.2663199202101652, max: 0.2663199202101652}, hardware: cpu-epyc-rome-kvm-16, date: "2026-12-07", commit: 857c7084d554abe101be15da457e644978f4255e, source: experiments/20261207-306-qwen4-moe-router-shared/one-run.json, note: "First arm, synthetic only; five deterministic repeats, not independent samples."}
   - id: cpu-reader-dense-table-parity
     title: "CPU reader dense table-line release parity, partial milestone (#182)"
     status: measured
@@ -2454,6 +2463,18 @@ results:
     evidence: [experiments/20261207-293-qwen4-contract-qsa/RESULTS.md, experiments/20261207-293-qwen4-contract-qsa/runs/summary.json, experiments/20261207-293-qwen4-contract-qsa/CONTRACT.json]
     metrics:
       - {name: qsa_prefix_exact_rows, stat: median, value: 8192, unit: count, n: 5, spread: {sd: 0, min: 8192, max: 8192}, hardware: cpu-epyc-rome-kvm-16, date: 2026-12-07, commit: b31422159bce411478f0684e5ce4f3959ae25b8f, source: experiments/20261207-293-qwen4-contract-qsa/runs/replay-1.json, note: "Sum of the eight exact counters in one deterministic replay; 1,024 prefixes x four orders x two modes, five identical replays. Synthetic addresses only."}
+
+  - id: expert-cap-full-up-298
+    title: "Synthetic DeepSeek/GLM routed-expert activation, no executed layer, full signed-14-bit Q8 grid: the 13-up slice contained a worst case"
+    status: measured
+    replication: unreplicated
+    pr: 305
+    summary: "PASS. Zero cap disagreements and zero raw pairs above absolute real error 0.000198050379 out of 268,435,456 per source (55,066,113 distinct capped pairs). First maximum at (-3092,-8192), approximately 0.000198050378054516. Synthetic supplied inputs and two local source transcriptions only; no evidence upstream projections occupy this domain. No executed layer, weights, native framework, routing, Inkling soft caps, casts, down projection, model fidelity, proof or runtime comparison. Five deterministic CPU repeats, unreplicated. Coordinator-authorized clean restart after a shell approval pause."
+    conditions: "Synthetic supplied inputs and two local source transcriptions only; no evidence upstream projections occupy this domain. No executed layer, weights, native framework, routing, Inkling soft caps, casts, down projection, model fidelity, proof or runtime comparison. Five deterministic CPU repeats, unreplicated. Coordinator-authorized clean restart after a shell approval pause."
+    evidence: [experiments/20261207-298-expert-cap-full-up/RESULTS.md, experiments/20261207-298-expert-cap-full-up/PREREG.md, experiments/20261207-298-expert-cap-full-up/ENV.json, experiments/20261207-298-expert-cap-full-up/runs/payload.json, experiments/20261207-298-expert-cap-full-up/runs/receipts.jsonl]
+    metrics:
+      - {name: cap298_deepseek_over_bar_raw, stat: median, value: 0, unit: count, n: 5, total: 268435456, spread: {sd: 0, min: 0, max: 0}, hardware: cpu-epyc-rome-kvm-16, date: "2026-12-07", commit: "0b49efb9efbc84495d4d20fd6cdcb2f3575528b5", source: experiments/20261207-298-expert-cap-full-up/runs/payload.json, note: "DeepSeek transcription; raw multiplicities checked independently before weighting. Measured, unreplicated."}
+      - {name: cap298_glm_over_bar_raw, stat: median, value: 0, unit: count, n: 5, total: 268435456, spread: {sd: 0, min: 0, max: 0}, hardware: cpu-epyc-rome-kvm-16, date: "2026-12-07", commit: "0b49efb9efbc84495d4d20fd6cdcb2f3575528b5", source: experiments/20261207-298-expert-cap-full-up/runs/payload.json, note: "GLM transcription; raw multiplicities checked independently before weighting. Measured, unreplicated."}
 
   - id: qwen4-synthetic-4stream-296
     title: "Qwen4-35B-A3B synthetic 4-stream residual mixer (Qwen4MoeTextGatedResidual): Q16 passes the registered mixer-only gates"
