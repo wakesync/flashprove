@@ -79,3 +79,5 @@ Build the fixture once (`build_fixture.py`), commit it with the root. Then five 
 A PASS licenses only a real-row follow-up and a circuit cost study. It says nothing about PLE output values, the four-stream injection, proof size or time, or real Qwen4 weights. No weight or header bytes, GPU or spend.
 
 ## Amendments
+
+- A1 (2026-12-07, after the registration commit, before any `run.py` execution). Committed together with the code. One harness smoke process `run.py 0` runs before the five registered processes; its receipt is kept as `runs/run-0.json` and does not count as a registered run. If it shows a harness fault (crash or a check that cannot be evaluated), the fault and fix are recorded here and the five registered runs use the fixed harness; if it shows a false acceptance or an A/B mismatch, that is the registered STOP. Controls C3 are counted as one refusal per wrong order for the registered unit (one-shot transcript plus both loader rows, all read through the wrong order); one-shot-only and loader-only sub-results are recorded as information.
