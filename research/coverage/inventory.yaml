@@ -1051,6 +1051,8 @@ excluded:
     reason: "reached main after this inventory's base (PR #73, main 0bdf8326); its two-lookup relations are not inventoried here (follow-up)"
   - path: research/operators/qwen_handoff
     reason: "reached main after the repair run (PR #98, main 2c180575); its joint two-chunk boundary relations are not inventoried here (follow-up). Verifier-side statement substitution, foreign transcript domain, malformed proofs and state-prefix cases on it are tested in experiments/20261111-6-substitution-suite (PR #108), without inventory rows"
+  - path: research/operators/qwen_q24_handoff
+    reason: "arrived after this inventory's base (issue #301, PR #311); research prototype of the Q24 lookup, gain-fused RNE and packed four-byte handoff relation on synthetic inputs with toy research coins. Verdict STOP under the registered proof-byte rule (proof bytes differ across the distinct per-run coin seeds), not PASS. Lookup uses public addresses; the 518-row sub-table is pinned by SHA-256 checked at admission, outside the proof. Not in cp_verify; its relations are not inventoried row by row here (follow-up)"
 
 # Open gaps: every prover_only and not_enforced row, plus open proof obligations, in plain language.
 # check_inventory.py fails if a prover_only or not_enforced row is in no gap.
