@@ -2454,3 +2454,15 @@ results:
     evidence: [experiments/20261207-293-qwen4-contract-qsa/RESULTS.md, experiments/20261207-293-qwen4-contract-qsa/runs/summary.json, experiments/20261207-293-qwen4-contract-qsa/CONTRACT.json]
     metrics:
       - {name: qsa_prefix_exact_rows, stat: median, value: 8192, unit: count, n: 5, spread: {sd: 0, min: 8192, max: 8192}, hardware: cpu-epyc-rome-kvm-16, date: 2026-12-07, commit: b31422159bce411478f0684e5ce4f3959ae25b8f, source: experiments/20261207-293-qwen4-contract-qsa/runs/replay-1.json, note: "Sum of the eight exact counters in one deterministic replay; 1,024 prefixes x four orders x two modes, five identical replays. Synthetic addresses only."}
+
+  - id: qwen4-synthetic-4stream-296
+    title: "Qwen4-35B-A3B synthetic 4-stream residual mixer (Qwen4MoeTextGatedResidual): Q16 passes the registered mixer-only gates"
+    status: measured
+    replication: unreplicated
+    pr: 297
+    summary: "PASS. Maximum relative L2 0.008386 (limit 0.04); all six semantic mutations detected, eight range controls refused. 342,360,064 mixer linear MACs/token across 80 combine sites plus final. Three one-token synthetic fixtures only, zero real Qwen4 weights; supplied branch outputs, BF16/FP32 eager emulation, five deterministic CPU repeats (unreplicated); operation counts only, no full-model fidelity or cryptographic proof."
+    conditions: "Three one-token synthetic fixtures only, zero real Qwen4 weights; supplied branch outputs, BF16/FP32 eager emulation, five deterministic CPU repeats (unreplicated); operation counts only, no full-model fidelity or cryptographic proof."
+    evidence: ["experiments/20261207-296-qwen4-4stream-mixer/RESULTS.md", "experiments/20261207-296-qwen4-4stream-mixer/PREREG.md", "experiments/20261207-296-qwen4-4stream-mixer/one-run.json", "experiments/20261207-296-qwen4-4stream-mixer/cost.json"]
+    metrics:
+      - {name: qwen4_mixed_rel_gaussian, stat: median, value: 0.008385718421784911, unit: ratio, n: 5, spread: {sd: 0.0, min: 0.008385718421784911, max: 0.008385718421784911}, hardware: cpu-epyc-rome-kvm-16, date: "2026-12-07", commit: "48a3a5a48298915d4e65ae9b86d7d62a793c8243", source: "experiments/20261207-296-qwen4-4stream-mixer/one-run.json", note: "Gaussian mixed relative L2, synthetic mixer only; five deterministic repeats, not independent samples."}
+      - {name: qwen4_mixer_total_macs, stat: single, value: 342360064, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: "2026-12-07", commit: "48a3a5a48298915d4e65ae9b86d7d62a793c8243", source: "experiments/20261207-296-qwen4-4stream-mixer/cost.json", note: "Derived MACs per token; not constraints or measured proving cost."}
