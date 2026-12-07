@@ -1,0 +1,230 @@
+{
+  "arms": [
+    {
+      "accum_bound": 194289437893459968,
+      "boundary_gap_q16": 37289,
+      "cancel_abs": 2.9802322387695312e-08,
+      "collapsed_probability_bins": 1,
+      "controls": {
+        "duplicate": true,
+        "invalid": true,
+        "lookup": true,
+        "swap": true
+      },
+      "early_max_integer": 32,
+      "fp32_topset_changed": false,
+      "ids": [
+        127,
+        101,
+        107,
+        0,
+        3,
+        155,
+        18,
+        39
+      ],
+      "output_sha": "32a7cda6e639712dd37d6838637bfd13c6b730a8d10c9f1b107f665fdda34f43",
+      "raw_weight_abs": 0.0008088052272796631,
+      "ref_ids": [
+        101,
+        127,
+        107,
+        0,
+        3,
+        18,
+        155,
+        39
+      ],
+      "relative_l2": 0.2663199202101652,
+      "sum_abs": 0.0,
+      "ungated_l2": 1.5227690380175396,
+      "weight_abs": 0.129486083984375,
+      "weights": [
+        40974,
+        24154,
+        408,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "accum_bound": 35184372088832,
+      "boundary_gap_q16": 1337,
+      "cancel_abs": 2.9802322387695312e-08,
+      "collapsed_probability_bins": 0,
+      "controls": {
+        "duplicate": true,
+        "invalid": true,
+        "lookup": true,
+        "swap": true
+      },
+      "early_max_integer": 5,
+      "fp32_topset_changed": false,
+      "ids": [
+        15,
+        126,
+        204,
+        216,
+        84,
+        58,
+        115,
+        242
+      ],
+      "output_sha": "556d130e8c9ab68a45e41b90031a6e0a61f8abb37607a97c12cb78aca1251228",
+      "raw_weight_abs": 0.1389971524477005,
+      "ref_ids": [
+        15,
+        126,
+        204,
+        216,
+        84,
+        58,
+        115,
+        242
+      ],
+      "relative_l2": 0.005792123395702398,
+      "sum_abs": 1.52587890625e-05,
+      "ungated_l2": 1.6553677565893476,
+      "weight_abs": 0.0007781982421875,
+      "weights": [
+        12852,
+        10152,
+        10020,
+        8681,
+        7400,
+        6835,
+        5085,
+        4510
+      ]
+    },
+    {
+      "accum_bound": 62397284876288,
+      "boundary_gap_q16": 512,
+      "cancel_abs": 1.4901161193847656e-08,
+      "collapsed_probability_bins": 0,
+      "controls": {
+        "duplicate": true,
+        "invalid": true,
+        "lookup": true,
+        "strict cutoff": true,
+        "swap": true
+      },
+      "early_max_integer": 5,
+      "fp32_topset_changed": false,
+      "ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8
+      ],
+      "output_sha": "433c69ab6ffb2e24a8c87614e9cf89ed6885eb5ff38c33ebeb2cce0aeaa140c5",
+      "raw_weight_abs": 0.0858321413397789,
+      "ref_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8
+      ],
+      "relative_l2": 0.0053649422626844264,
+      "sum_abs": 3.0517578125e-05,
+      "ungated_l2": 1.2598446426042653,
+      "weight_abs": 7.62939453125e-05,
+      "weights": [
+        8891,
+        8891,
+        8891,
+        8891,
+        8891,
+        8891,
+        8891,
+        3297
+      ]
+    },
+    {
+      "accum_bound": 68719476736000,
+      "boundary_gap_q16": 0,
+      "cancel_abs": 3.725290298461914e-09,
+      "collapsed_probability_bins": 0,
+      "controls": {
+        "duplicate": true,
+        "invalid": true,
+        "lookup": true,
+        "swap": true,
+        "tie cutoff": true
+      },
+      "early_max_integer": 5,
+      "fp32_topset_changed": false,
+      "ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "output_sha": "0d11a2dd8334999c26f509f4df2108389e13f2cabb429d1cdccc9ac0a13c8c92",
+      "raw_weight_abs": 0.08582495152950287,
+      "ref_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "relative_l2": 0.0047310837399471796,
+      "sum_abs": 1.52587890625e-05,
+      "ungated_l2": 0.7143067197826376,
+      "weight_abs": 0.0001220703125,
+      "weights": [
+        8895,
+        8895,
+        8895,
+        8895,
+        8895,
+        8895,
+        8895,
+        3272
+      ]
+    }
+  ],
+  "probe": {
+    "collapsed_bins": 1,
+    "logit_ids": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8
+    ],
+    "prob_ids": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "verdict": "FAIL"
+}
