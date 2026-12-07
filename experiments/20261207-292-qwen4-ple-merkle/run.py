@@ -14,6 +14,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MODES = [None] + list(range(1, 8))
 
 
+def vm_hwm_kib():
+    with open("/proc/self/status") as f:
+        for line in f:
+            if line.startswith("VmHWM:"):
+                return int(line.split()[1])
+    return None
+
+
 def mode_name(k):
     return "one-shot" if k is None else "split_at=%d" % k
 
@@ -276,8 +284,11 @@ def main(run_id):
     rec["record_sha256"] = hashlib.sha256(json.dumps(rec, sort_keys=True, default=str).encode()).hexdigest()
     rec["utc_start"] = start
     rec["elapsed_s"] = round(time.time() - t0, 3)
-    rec["max_rss_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # ru_maxrss carries the pre-exec high-water mark of the forking parent on Linux, so use VmHWM
+    rec["ru_maxrss_kib_inherited"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    rec["max_rss_kib"] = vm_hwm_kib()
     rec["rss_under_512mib"] = rec["max_rss_kib"] < 512 * 1024
+    rec["verdict"] = rec["verdict"] if rec["rss_under_512mib"] else "STOP"
     with open(os.path.join(HERE, "runs", "run-%d.json" % run_id), "w") as f:
         json.dump(rec, f, indent=1, sort_keys=True)
         f.write("\n")
