@@ -82,6 +82,17 @@ Per-prompt flip counts for the baseline:
 - **First acquisition attempt stopped at its own fixed budget.** `runs/acquisition-attempt-1.json`: the 80 MB budget did not cover the tokenizer (26.2 MB) plus the attention tensors (53.7 MB). The attempt fetched nothing from the expert tensors. Its partial cache was deleted. The budget was raised to 100 MB before any scoring code ran, and acquisition was rerun from scratch. This is a deviation in acquisition plumbing only: it changes no registered metric or rule.
 - **PASS: determinism.** `runs/run-1.json` to `runs/run-5.json` come from five fresh sequential processes. Their receipt bodies, excluding timestamps, are byte-identical (sha256 `676b9f43...`). `runs/summary.json` gives n=5, SD=0 for every count. These are deterministic repeats, not independent samples.
 
+## Provenance timeline (deviation disclosure)
+
+Times are UTC, from `git log` and the `utc_start`/`utc_end` fields of the receipts.
+
+- `bc78a922` (10:18:20): `PREREG.md` registered.
+- `runs/acquisition-attempt-1.json` (10:19:56 to 10:20:00): stopped at its 80 MB byte budget. `runs/acquisition.json` (10:20:09 to 10:20:31): rerun from scratch at a 100 MB budget, finished before any scoring. This budget increase is the only change to the acquisition plumbing and changes no registered metric or rule.
+- `794901f8` (10:22:47): `acquire.py`, `diag.py`, `summary.py`. Runs 1 to 5 span 10:22:47 to 10:24:52 (run 5: 10:24:28 to 10:24:52).
+- `7203f70c` (10:24:36): a duplicate lane in the same worktree committed a rewritten `PREREG.md`. This landed **during run 5**, after runs 1 to 4 had finished, not after all five runs. It touched only `PREREG.md`, which `diag.py` does not read, and `diag.py` never changed.
+- `1f82fef2` (10:27:04): receipts and this file; the duplicate lane's rewritten `acquire.py` was swept into this commit, after acquisition had already completed at 10:20:31. No receipt was produced by it.
+- `0596488f` (10:28:28): restores `PREREG.md` and `acquire.py` byte-identically to `bc78a922` and `794901f8`. `git diff bc78a922 HEAD -- PREREG.md` and `git diff 794901f8 HEAD -- acquire.py diag.py summary.py` are empty.
+
 ## NOT established
 
 - **No GO.** The registered rule returns STOP (structural). The ladder points clearing the float64 bar is reported, not acted on.
