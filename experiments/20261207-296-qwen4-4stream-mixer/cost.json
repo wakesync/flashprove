@@ -1,0 +1,38 @@
+{
+  "combine": {
+    "mac": 4227072,
+    "norm": 4,
+    "silu": 256,
+    "sigmoid": 8196,
+    "gate_product": 8192,
+    "branch_product": 8192,
+    "residual_add": 8192
+  },
+  "final": {
+    "mac": 4194304,
+    "norm": 4,
+    "silu": 256,
+    "sigmoid": 8192,
+    "gate_product": 8192,
+    "branch_product": 0,
+    "residual_add": 0
+  },
+  "layer": {
+    "mac": 8454144,
+    "norm": 8,
+    "silu": 512,
+    "sigmoid": 16392,
+    "gate_product": 16384,
+    "branch_product": 16384,
+    "residual_add": 16384
+  },
+  "total": {
+    "mac": 342360064,
+    "norm": 324,
+    "silu": 20736,
+    "sigmoid": 663872,
+    "gate_product": 663552,
+    "branch_product": 655360,
+    "residual_add": 655360
+  }
+}

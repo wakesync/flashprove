@@ -1,0 +1,204 @@
+{
+  "verdict": "PASS",
+  "run_sha256": {
+    "run-1.json": "6ed2581ad662a64a5253f45ea2006a0fedd0de979428a67bafefdb2f81a4987a",
+    "run-2.json": "e1e5dff16c7679d75fb4677d73c10249f6514af6308e5fc481c9773f58046c0d",
+    "run-3.json": "9fb8a0b5ddb7ffac52f2bdd8971e437e92e95d328d2f0905f0517053e901f558",
+    "run-4.json": "c55b8ba83f759c5c19a7bde9bed32a9e50cd15480c5be901317f1770c2956abe",
+    "run-5.json": "32e89270a4bccbc6b240d8fa5801c7ec4539358c8e9262f96f22b4dafd8ab2c9"
+  },
+  "positions_per_run": 512,
+  "distinct_fixture_words": {
+    "n": 5,
+    "median": 510,
+    "sample_sd": 0.0,
+    "min": 510,
+    "max": 510
+  },
+  "first_difference": null,
+  "by_token": {
+    "760": {
+      "differences": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "packed_differences": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "outside": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "equal_coefficients": {
+        "n": 5,
+        "median": 128,
+        "sample_sd": 0.0,
+        "min": 128,
+        "max": 128
+      },
+      "max_abs_difference": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      }
+    },
+    "6511": {
+      "differences": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "packed_differences": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "outside": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "equal_coefficients": {
+        "n": 5,
+        "median": 128,
+        "sample_sd": 0.0,
+        "min": 128,
+        "max": 128
+      },
+      "max_abs_difference": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      }
+    },
+    "314": {
+      "differences": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "packed_differences": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "outside": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "equal_coefficients": {
+        "n": 5,
+        "median": 128,
+        "sample_sd": 0.0,
+        "min": 128,
+        "max": 128
+      },
+      "max_abs_difference": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      }
+    },
+    "14898": {
+      "differences": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "packed_differences": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "outside": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "equal_coefficients": {
+        "n": 5,
+        "median": 128,
+        "sample_sd": 0.0,
+        "min": 128,
+        "max": 128
+      },
+      "max_abs_difference": {
+        "n": 5,
+        "median": 0,
+        "sample_sd": 0.0,
+        "min": 0,
+        "max": 0
+      }
+    }
+  },
+  "differences": {
+    "n": 5,
+    "median": 0,
+    "sample_sd": 0.0,
+    "min": 0,
+    "max": 0
+  },
+  "packed_differences": {
+    "n": 5,
+    "median": 0,
+    "sample_sd": 0.0,
+    "min": 0,
+    "max": 0
+  },
+  "outside": {
+    "n": 5,
+    "median": 0,
+    "sample_sd": 0.0,
+    "min": 0,
+    "max": 0
+  },
+  "equal_coefficients": {
+    "n": 5,
+    "median": 512,
+    "sample_sd": 0.0,
+    "min": 512,
+    "max": 512
+  },
+  "max_abs_difference": {
+    "n": 5,
+    "median": 0,
+    "sample_sd": 0.0,
+    "min": 0,
+    "max": 0
+  }
+}
