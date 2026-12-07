@@ -1,0 +1,1437 @@
+{
+  "stage": "candidate-4",
+  "utc_start": "2026-12-03T01:05:40+00:00",
+  "status": "PASS",
+  "sets": {
+    "original": {
+      "router_input_range": {
+        "events": 0,
+        "denominator": 5589504
+      },
+      "historical": {
+        "median": 0.0065376489914944335,
+        "maximum": 0.021509497396212506,
+        "flips": 26,
+        "tokens": 2426,
+        "B1": true,
+        "B2": false,
+        "B3": {
+          "m_clamp": {
+            "events": 0,
+            "denominator": 5589504
+          },
+          "router_domain": {
+            "events": 0,
+            "denominator": 310528
+          },
+          "gh_clamp": {
+            "events": 0,
+            "denominator": 22358016
+          },
+          "gh_cond6": {
+            "events": 0,
+            "denominator": 22358016
+          },
+          "keyA_dom": {
+            "events": 0,
+            "denominator": 22358016
+          },
+          "uh_clamp": {
+            "events": 0,
+            "denominator": 22358016
+          },
+          "uh_cond6": {
+            "events": 0,
+            "denominator": 22358016
+          },
+          "keyB_dom": {
+            "events": 0,
+            "denominator": 22358016
+          },
+          "uw_cond7": {
+            "events": 0,
+            "denominator": 22358016
+          }
+        }
+      },
+      "prompts": [
+        {
+          "id": "p01-ordinary-short",
+          "n_tokens": 13,
+          "rel_y": 0.0047558022208141785,
+          "token_median": 0.005421812224169508,
+          "token_max": 0.006959730667267277,
+          "worst_position": 12,
+          "flips": 0,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 29952
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 1664
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 119808
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 119808
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 119808
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 119808
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 119808
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 119808
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 119808
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 29952
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": true,
+            "choice_changes": true,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "p02-ordinary-paragraph",
+          "n_tokens": 109,
+          "rel_y": 0.005249966496687354,
+          "token_median": 0.0056139382438694626,
+          "token_max": 0.00769964999199303,
+          "worst_position": 66,
+          "flips": 0,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 251136
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 13952
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 1004544
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 1004544
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 1004544
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 1004544
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 1004544
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 1004544
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 1004544
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 251136
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": true,
+            "choice_changes": true,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "p03-repeat-word",
+          "n_tokens": 512,
+          "rel_y": 0.003740207333269041,
+          "token_median": 0.003736109184195282,
+          "token_max": 0.004142720421900747,
+          "worst_position": 30,
+          "flips": 0,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 1179648
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 65536
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 4718592
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 4718592
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 4718592
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 4718592
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 4718592
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 4718592
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 4718592
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 1179648
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": true,
+            "choice_changes": true,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "p04-repeat-punct",
+          "n_tokens": 64,
+          "rel_y": 0.005003475056092126,
+          "token_median": 0.005210759684361306,
+          "token_max": 0.005702600375209861,
+          "worst_position": 61,
+          "flips": 0,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 147456
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 8192
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 589824
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 589824
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 589824
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 589824
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 589824
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 589824
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 589824
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 147456
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": true,
+            "choice_changes": true,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "p05-code",
+          "n_tokens": 183,
+          "rel_y": 0.015665630934940746,
+          "token_median": 0.0055697235335699065,
+          "token_max": 0.1966949130477484,
+          "worst_position": 62,
+          "flips": 2,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 421632
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 23424
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 1686528
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 1686528
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 1686528
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 1686528
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 1686528
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 1686528
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 1686528
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 421632
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": false,
+            "choice_changes": false,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "p06-digits",
+          "n_tokens": 239,
+          "rel_y": 0.007962226639488623,
+          "token_median": 0.005234768532533292,
+          "token_max": 0.07321165783533543,
+          "worst_position": 168,
+          "flips": 2,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 550656
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 30592
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 2202624
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 2202624
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 2202624
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 2202624
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 2202624
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 2202624
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 2202624
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 550656
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": false,
+            "choice_changes": true,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "p07-chat-ordinary",
+          "n_tokens": 43,
+          "rel_y": 0.007825331486301513,
+          "token_median": 0.005478705439267097,
+          "token_max": 0.06410713909843964,
+          "worst_position": 17,
+          "flips": 1,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 99072
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 5504
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 396288
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 396288
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 396288
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 396288
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 396288
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 396288
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 396288
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 99072
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": false,
+            "choice_changes": false,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "p08-chat-refusal",
+          "n_tokens": 63,
+          "rel_y": 0.0037439552888394833,
+          "token_median": 0.005380181458397734,
+          "token_max": 0.007895520364443917,
+          "worst_position": 4,
+          "flips": 0,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 145152
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 8064
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 580608
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 580608
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 580608
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 580608
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 580608
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 580608
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 580608
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 145152
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": true,
+            "choice_changes": true,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "p09-multilingual",
+          "n_tokens": 28,
+          "rel_y": 0.021509497396212506,
+          "token_median": 0.005046636474852541,
+          "token_max": 0.134682729835992,
+          "worst_position": 2,
+          "flips": 1,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 64512
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 3584
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 258048
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 258048
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 258048
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 258048
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 258048
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 258048
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 258048
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 64512
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": false,
+            "choice_changes": false,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "p10-long-mixed",
+          "n_tokens": 1172,
+          "rel_y": 0.016125233597625754,
+          "token_median": 0.0059527877274174745,
+          "token_max": 0.2654872888812119,
+          "worst_position": 499,
+          "flips": 20,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 2700288
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 150016
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 10801152
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 10801152
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 10801152
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 10801152
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 10801152
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 10801152
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 10801152
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 2700288
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": false,
+            "choice_changes": false,
+            "zero_events": true
+          }
+        }
+      ],
+      "weight_range": {
+        "r": {
+          "events": 0,
+          "denominator": 294912
+        },
+        "g": {
+          "events": 0,
+          "denominator": 339738624
+        },
+        "u": {
+          "events": 0,
+          "denominator": 339738624
+        },
+        "d": {
+          "events": 0,
+          "denominator": 339738624
+        }
+      },
+      "hashes": {
+        "m_router": "606d57be8328d0df65094b8aeebbf3916878a68d6d4fa93648a6deb06eae675f",
+        "m_i": "606d57be8328d0df65094b8aeebbf3916878a68d6d4fa93648a6deb06eae675f",
+        "router_key": "63f6d331adde59073bbd7f9ffa7a09519b827ff7382a02144ecffe9cf35859eb",
+        "sel_i": "c1bc585bb6fe7765d3768e85a2429ef0dca4d7d7e58485486e5310d942b455f0",
+        "w_i": "a2f7c7e3f2955b06f5351dbdf87d2e3bf9451f429bf30e9a97c3cbbb251ec7bd",
+        "out_i": "b4b158690702007b37c8f8ca0127fa97d6756de9041e008bc540738f496eab03",
+        "bias_i": "052468204de17ac19cd2815179eac82bedd8007e9a4a8ef7c44b37683ec50885",
+        "corrected_scores": "671a5fd9648f2a654c86586c8191c21622ee3a8a9e2d34ece1f66f5aa482b97e",
+        "table": "d1ca68367cb9b7a8c7e71054aca7f6bad9fdba7dea5a274ab152b377c228ce74"
+      },
+      "Em": 8,
+      "weight_exponents": {
+        "r": 14,
+        "g": 13,
+        "u": 13,
+        "d": 13
+      },
+      "shifts": {
+        "router": 10,
+        "gate": 13,
+        "up": 13,
+        "down": 17
+      },
+      "reference_sha256": "a14e1ece4d9d41a09ca04ebf33be3205d699a0e0014496a6985753a0defa14e0",
+      "pooled_descriptive": {
+        "rel_y": 0.010131557939237845,
+        "float_set_and_weights": 0.00434402330606507
+      },
+      "passes": false,
+      "mismatch_positions": [
+        760,
+        768,
+        1049,
+        1092,
+        1137,
+        1228,
+        1372,
+        1400,
+        1405,
+        1432,
+        1560,
+        1588,
+        1610,
+        1669,
+        1711,
+        1753,
+        1781,
+        2013,
+        2052,
+        2070,
+        2115,
+        2268,
+        2292,
+        2360,
+        2383,
+        2421
+      ],
+      "float_choice_sha256": "b9c7b8f16e715468144d3b8fca71cbbc91ef12aa0132200d2637a395422d487f",
+      "first_failure": "set_flips",
+      "four_token_median_pass": {
+        "p02-ordinary-paragraph": true
+      }
+    },
+    "heldout": {
+      "router_input_range": {
+        "events": 0,
+        "denominator": 458496
+      },
+      "historical": {
+        "median": 0.004735141844842006,
+        "maximum": 0.023581404233416366,
+        "flips": 2,
+        "tokens": 199,
+        "B1": true,
+        "B2": false,
+        "B3": {
+          "m_clamp": {
+            "events": 0,
+            "denominator": 458496
+          },
+          "router_domain": {
+            "events": 0,
+            "denominator": 25472
+          },
+          "gh_clamp": {
+            "events": 0,
+            "denominator": 1833984
+          },
+          "gh_cond6": {
+            "events": 0,
+            "denominator": 1833984
+          },
+          "keyA_dom": {
+            "events": 0,
+            "denominator": 1833984
+          },
+          "uh_clamp": {
+            "events": 0,
+            "denominator": 1833984
+          },
+          "uh_cond6": {
+            "events": 0,
+            "denominator": 1833984
+          },
+          "keyB_dom": {
+            "events": 0,
+            "denominator": 1833984
+          },
+          "uw_cond7": {
+            "events": 0,
+            "denominator": 1833984
+          }
+        }
+      },
+      "prompts": [
+        {
+          "id": "h01",
+          "n_tokens": 14,
+          "rel_y": 0.004447139325134093,
+          "token_median": 0.004584543763318067,
+          "token_max": 0.005564813250856816,
+          "worst_position": 3,
+          "flips": 0,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 32256
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 1792
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 129024
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 129024
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 129024
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 129024
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 129024
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 129024
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 129024
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 32256
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": true,
+            "choice_changes": true,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "h02",
+          "n_tokens": 17,
+          "rel_y": 0.005046298708035813,
+          "token_median": 0.0057720041604035315,
+          "token_max": 0.007286760189665854,
+          "worst_position": 11,
+          "flips": 0,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 39168
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 2176
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 156672
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 156672
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 156672
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 156672
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 156672
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 156672
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 156672
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 39168
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": true,
+            "choice_changes": true,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "h03",
+          "n_tokens": 28,
+          "rel_y": 0.00967177886510627,
+          "token_median": 0.005312247361965585,
+          "token_max": 0.10427280608655465,
+          "worst_position": 21,
+          "flips": 1,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 64512
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 3584
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 258048
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 258048
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 258048
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 258048
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 258048
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 258048
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 258048
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 64512
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": false,
+            "choice_changes": false,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "h04",
+          "n_tokens": 21,
+          "rel_y": 0.004748849176167211,
+          "token_median": 0.005367233780140129,
+          "token_max": 0.006996031519283719,
+          "worst_position": 18,
+          "flips": 0,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 48384
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 2688
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 193536
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 193536
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 193536
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 193536
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 193536
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 193536
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 193536
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 48384
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": true,
+            "choice_changes": true,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "h05",
+          "n_tokens": 19,
+          "rel_y": 0.004412697719714661,
+          "token_median": 0.005557509760576132,
+          "token_max": 0.006661522530132009,
+          "worst_position": 13,
+          "flips": 0,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 43776
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 2432
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 175104
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 175104
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 175104
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 175104
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 175104
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 175104
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 175104
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 43776
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": true,
+            "choice_changes": true,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "h06",
+          "n_tokens": 26,
+          "rel_y": 0.023581404233416366,
+          "token_median": 0.005691678969423769,
+          "token_max": 0.1617562750136904,
+          "worst_position": 3,
+          "flips": 1,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 59904
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 3328
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 239616
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 239616
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 239616
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 239616
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 239616
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 239616
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 239616
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 59904
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": false,
+            "choice_changes": false,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "h07",
+          "n_tokens": 16,
+          "rel_y": 0.004897162645995311,
+          "token_median": 0.005801888022280955,
+          "token_max": 0.006630107427608501,
+          "worst_position": 13,
+          "flips": 0,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 36864
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 2048
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 147456
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 147456
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 147456
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 147456
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 147456
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 147456
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 147456
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 36864
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": true,
+            "choice_changes": true,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "h08",
+          "n_tokens": 9,
+          "rel_y": 0.004252967777575272,
+          "token_median": 0.005665005887251089,
+          "token_max": 0.007062736992245347,
+          "worst_position": 5,
+          "flips": 0,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 20736
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 1152
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 82944
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 82944
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 82944
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 82944
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 82944
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 82944
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 82944
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 20736
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": true,
+            "choice_changes": true,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "h09",
+          "n_tokens": 20,
+          "rel_y": 0.004617829792644193,
+          "token_median": 0.0054105571920497805,
+          "token_max": 0.0068404206816202896,
+          "worst_position": 12,
+          "flips": 0,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 46080
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 2560
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 184320
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 184320
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 184320
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 184320
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 184320
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 184320
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 184320
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 46080
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": true,
+            "choice_changes": true,
+            "zero_events": true
+          }
+        },
+        {
+          "id": "h10",
+          "n_tokens": 29,
+          "rel_y": 0.004721434513516801,
+          "token_median": 0.005524910552360306,
+          "token_max": 0.007406257844763939,
+          "worst_position": 4,
+          "flips": 0,
+          "zero_reference_norm": 0,
+          "zero_ref_nonzero_error": 0,
+          "ranges": {
+            "m_clamp": {
+              "events": 0,
+              "denominator": 66816
+            },
+            "router_domain": {
+              "events": 0,
+              "denominator": 3712
+            },
+            "gh_clamp": {
+              "events": 0,
+              "denominator": 267264
+            },
+            "gh_cond6": {
+              "events": 0,
+              "denominator": 267264
+            },
+            "keyA_dom": {
+              "events": 0,
+              "denominator": 267264
+            },
+            "uh_clamp": {
+              "events": 0,
+              "denominator": 267264
+            },
+            "uh_cond6": {
+              "events": 0,
+              "denominator": 267264
+            },
+            "keyB_dom": {
+              "events": 0,
+              "denominator": 267264
+            },
+            "uw_cond7": {
+              "events": 0,
+              "denominator": 267264
+            },
+            "m_router_clip": {
+              "events": 0,
+              "denominator": 66816
+            }
+          },
+          "gates": {
+            "token_median": true,
+            "token_max": true,
+            "choice_changes": true,
+            "zero_events": true
+          }
+        }
+      ],
+      "weight_range": {
+        "r": {
+          "events": 0,
+          "denominator": 294912
+        },
+        "g": {
+          "events": 0,
+          "denominator": 339738624
+        },
+        "u": {
+          "events": 0,
+          "denominator": 339738624
+        },
+        "d": {
+          "events": 0,
+          "denominator": 339738624
+        }
+      },
+      "hashes": {
+        "m_router": "8d896724e89cf33690096ca3d9d015a620b3b42dcf9c9cf4bfa28289a8f40f3e",
+        "m_i": "8d896724e89cf33690096ca3d9d015a620b3b42dcf9c9cf4bfa28289a8f40f3e",
+        "router_key": "0e4f1ac939addd92f3f021b238b472b0b32f525a3cc98882853cd503e05c783d",
+        "sel_i": "7eb50f3901d3b02636a16bf9e83894927698bc05a9a8fb61ac912ce69c713098",
+        "w_i": "4e7d7efbe2400994bc7224162945cdad6dfe4c71b8ab3d8097b8e6f84e4f2cbb",
+        "out_i": "b40a0cbc45e303e04f5ad14c5fedda7bbc8cba480454ba2540f0d961afddf4f9",
+        "bias_i": "052468204de17ac19cd2815179eac82bedd8007e9a4a8ef7c44b37683ec50885",
+        "corrected_scores": "451d7b74645774b1673f4d410237e368674c8b22fa8fcbbde28651c423811617",
+        "table": "d1ca68367cb9b7a8c7e71054aca7f6bad9fdba7dea5a274ab152b377c228ce74"
+      },
+      "Em": 8,
+      "weight_exponents": {
+        "r": 14,
+        "g": 13,
+        "u": 13,
+        "d": 13
+      },
+      "shifts": {
+        "router": 10,
+        "gate": 13,
+        "up": 13,
+        "down": 17
+      },
+      "reference_sha256": "ba7bd02f0fb2c7b2868d2b124728bae4a4ee4fcac335db2f7c9e61f447ad4d44",
+      "pooled_descriptive": {
+        "rel_y": 0.00936601333434295,
+        "float_set_and_weights": 0.004496340775050091
+      },
+      "passes": false,
+      "mismatch_positions": [
+        52,
+        102
+      ],
+      "float_choice_sha256": "e5729212bb10568a86598ebe03ee2deb11015e49bc85a3e528cc402bbd854888",
+      "first_failure": "set_flips",
+      "four_token_median_pass": {
+        "h02": true,
+        "h07": true,
+        "h08": true
+      }
+    }
+  },
+  "utc_end": "2026-12-03T01:08:55+00:00",
+  "peak_rss_kib": 1489844
+}
