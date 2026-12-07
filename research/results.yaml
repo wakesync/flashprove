@@ -2437,7 +2437,7 @@ results:
     title: "Qwen4-35B-A3B synthetic 4-stream residual mixer (Qwen4MoeTextGatedResidual): Q16 passes the registered mixer-only gates"
     status: measured
     replication: unreplicated
-    pr: null
+    pr: 297
     summary: "PASS. Maximum relative L2 0.008386 (limit 0.04); all six semantic mutations detected, eight range controls refused. 342,360,064 mixer linear MACs/token across 80 combine sites plus final. Three one-token synthetic fixtures only, zero real Qwen4 weights; supplied branch outputs, BF16/FP32 eager emulation, five deterministic CPU repeats (unreplicated); operation counts only, no full-model fidelity or cryptographic proof."
     conditions: "Three one-token synthetic fixtures only, zero real Qwen4 weights; supplied branch outputs, BF16/FP32 eager emulation, five deterministic CPU repeats (unreplicated); operation counts only, no full-model fidelity or cryptographic proof."
     evidence: ["experiments/20261207-296-qwen4-4stream-mixer/RESULTS.md", "experiments/20261207-296-qwen4-4stream-mixer/PREREG.md", "experiments/20261207-296-qwen4-4stream-mixer/one-run.json", "experiments/20261207-296-qwen4-4stream-mixer/cost.json"]
