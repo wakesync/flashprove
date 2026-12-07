@@ -1,0 +1,19 @@
+{
+ "utc": "2026-12-07T10:36:54Z",
+ "output": {
+  "f512": 512,
+  "boundary": 14,
+  "subtable_rows": 518,
+  "subtable_sha256": "918aca7430305a3d4b1223a36c1f5281aa8a5f4f977c4a5ad66945f61605dc4a",
+  "fixture_txt_sha256": "a5ebc7c2aca36b7dbaf25b81539f3d7373951502d0241648843ab85affb591ed",
+  "max_bits": {
+   "z": 18,
+   "P": 28,
+   "N": 53,
+   "C": 33,
+   "y": 21
+  },
+  "max_Cw_bits": 33
+ },
+ "python": "3.12.3"
+}

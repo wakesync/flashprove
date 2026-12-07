@@ -1,0 +1,222 @@
+{
+ "verdict": "STOP",
+ "n": 5,
+ "run_sha256": {
+  "run-1.json": "8b8e957261b39aed0db12bd2d0ebed4cb06bf621a513debe63ce0ffb85cd37d2",
+  "run-2.json": "5344cb459752f3bcacfc54e84385f8e7d911c85f50023d2b5c20c404a66a4328",
+  "run-3.json": "109f79bbfd4dd8f6f6f0faa1195f3b2f4ee4fc8db04f83a1857484c9d7720efb",
+  "run-4.json": "a8544a35001c7b5612a285acbb90cc68b5e39088293e0e2e3007cec9d72b91ff",
+  "run-5.json": "629c3c28b0a3fddc75ff67c47aa4191160466cfb06640c4256dfcbe4e6ffa010"
+ },
+ "honest": {
+  "f512": {
+   "accepted": 5,
+   "coordinates": 512,
+   "columns": 73958,
+   "relations": 147404,
+   "log_length": 17,
+   "padded_columns": 131072,
+   "proof_bytes": 1602400,
+   "prove_s": {
+    "n": 5,
+    "median": 1.63096,
+    "sample_sd": 0.033200459032971245,
+    "min": 1.6077,
+    "max": 1.68289
+   },
+   "verify_s": {
+    "n": 5,
+    "median": 0.383332,
+    "sample_sd": 0.01869670082661644,
+    "min": 0.367956,
+    "max": 0.411192
+   }
+  },
+  "boundary": {
+   "accepted": 5,
+   "coordinates": 14,
+   "columns": 1931,
+   "relations": 3848,
+   "log_length": 11,
+   "padded_columns": 2048,
+   "proof_bytes": 42720,
+   "prove_s": {
+    "n": 5,
+    "median": 0.022502,
+    "sample_sd": 0.001968694883672937,
+    "min": 0.0218332,
+    "max": 0.0266455
+   },
+   "verify_s": {
+    "n": 5,
+    "median": 0.0276655,
+    "sample_sd": 0.002754708172928668,
+    "min": 0.0263823,
+    "max": 0.0331725
+   }
+  }
+ },
+ "columns_per_token_f512": 18489.5,
+ "columns_per_coordinate_f512": 144.44921875,
+ "controls": {
+  "N1-wrong-word": {
+   "rejected": 5,
+   "n": 5,
+   "violated_relations": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "N1c-tampered-subtable": {
+   "rejected": 5,
+   "n": 5,
+   "violated_relations": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "N2-rne-off-by-one": {
+   "rejected": 5,
+   "n": 5,
+   "violated_relations": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "N3-negative-remainder": {
+   "rejected": 5,
+   "n": 5,
+   "violated_relations": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "N4a-altered-b0": {
+   "rejected": 5,
+   "n": 5,
+   "violated_relations": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "N4b-altered-b0-digit": {
+   "rejected": 5,
+   "n": 5,
+   "violated_relations": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "N5-digit-out-of-range": {
+   "rejected": 5,
+   "n": 5,
+   "violated_relations": [
+    3,
+    3,
+    3,
+    3,
+    3
+   ]
+  },
+  "N6a-swapped-gain": {
+   "rejected": 5,
+   "n": 5,
+   "violated_relations": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "N6b-swapped-gain": {
+   "rejected": 5,
+   "n": 5,
+   "violated_relations": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  "byte-flip": {
+   "rejected": 5,
+   "n": 5,
+   "violated_relations": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "truncated": {
+   "rejected": 5,
+   "n": 5,
+   "violated_relations": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "admission-z-131073": {
+   "rejected": 5,
+   "n": 5,
+   "violated_relations": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "admission-z131072": {
+   "rejected": 5,
+   "n": 5,
+   "violated_relations": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ "vmhwm_kb": {
+  "n": 5,
+  "median": 266968,
+  "sample_sd": 2.1908902300206643,
+  "min": 266968,
+  "max": 266972
+ },
+ "process_wall_s": {
+  "n": 5,
+  "median": 5.321,
+  "sample_sd": 0.06359874212592567,
+  "min": 5.256,
+  "max": 5.413
+ },
+ "checks_per_run": 15,
+ "deterministic_sizes": false
+}

@@ -1,0 +1,151 @@
+{
+ "seed": 5,
+ "utc_start": "2026-12-07T10:37:15Z",
+ "utc_finish": "2026-12-07T10:37:20Z",
+ "wall_s": 5.345,
+ "exit_code": 0,
+ "stderr": "",
+ "binary_sha256": "d1ec86d546622f3523810103f4b229b5feb02ca37bcbe2e057b6215bbdfa022e",
+ "commit": "a7df73b281373064598fa973b7f9e7234c7272a3",
+ "lines": [
+  {
+   "case": "honest",
+   "kind": "f512",
+   "accepted": true,
+   "expected_accept": true,
+   "as_registered": true,
+   "coordinates": 512,
+   "columns": 73958,
+   "relations": 147404,
+   "log_length": 17,
+   "padded_columns": 131072,
+   "proof_bytes": 1602432,
+   "prove_s": 1.66694,
+   "verify_s": 0.405144
+  },
+  {
+   "note": "columns_per_token",
+   "value": 18489,
+   "columns_per_coordinate": 144.449
+  },
+  {
+   "case": "honest",
+   "kind": "boundary",
+   "accepted": true,
+   "expected_accept": true,
+   "as_registered": true,
+   "coordinates": 14,
+   "columns": 1931,
+   "relations": 3848,
+   "log_length": 11,
+   "padded_columns": 2048,
+   "proof_bytes": 42176,
+   "prove_s": 0.022502,
+   "verify_s": 0.0267705
+  },
+  {
+   "case": "N1-wrong-word",
+   "kind": "complete",
+   "accepted": false,
+   "expected_accept": false,
+   "as_registered": true,
+   "violated_relations": 1
+  },
+  {
+   "case": "N2-rne-off-by-one",
+   "kind": "complete",
+   "accepted": false,
+   "expected_accept": false,
+   "as_registered": true,
+   "violated_relations": 1
+  },
+  {
+   "case": "N3-negative-remainder",
+   "kind": "complete",
+   "accepted": false,
+   "expected_accept": false,
+   "as_registered": true,
+   "violated_relations": 1
+  },
+  {
+   "case": "N4a-altered-b0",
+   "kind": "statement",
+   "accepted": false,
+   "expected_accept": false,
+   "as_registered": true
+  },
+  {
+   "case": "N4b-altered-b0-digit",
+   "kind": "complete",
+   "accepted": false,
+   "expected_accept": false,
+   "as_registered": true,
+   "violated_relations": 1
+  },
+  {
+   "case": "N5-digit-out-of-range",
+   "kind": "complete",
+   "accepted": false,
+   "expected_accept": false,
+   "as_registered": true,
+   "violated_relations": 3
+  },
+  {
+   "case": "N6a-swapped-gain",
+   "kind": "statement",
+   "accepted": false,
+   "expected_accept": false,
+   "as_registered": true
+  },
+  {
+   "case": "N6b-swapped-gain",
+   "kind": "complete",
+   "accepted": false,
+   "expected_accept": false,
+   "as_registered": true,
+   "violated_relations": 2
+  },
+  {
+   "case": "byte-flip",
+   "kind": "statement",
+   "accepted": false,
+   "expected_accept": false,
+   "as_registered": true
+  },
+  {
+   "case": "truncated",
+   "kind": "statement",
+   "accepted": false,
+   "expected_accept": false,
+   "as_registered": true
+  },
+  {
+   "case": "admission-z-131073",
+   "kind": "refused",
+   "accepted": false,
+   "expected_accept": false,
+   "as_registered": true
+  },
+  {
+   "case": "admission-z131072",
+   "kind": "refused",
+   "accepted": false,
+   "expected_accept": false,
+   "as_registered": true
+  },
+  {
+   "case": "N1c-tampered-subtable",
+   "kind": "statement",
+   "accepted": false,
+   "expected_accept": false,
+   "as_registered": true
+  },
+  {
+   "case": "summary",
+   "seed": 5,
+   "checks": 15,
+   "not_as_registered": 0,
+   "vmhwm_kb": 266968
+  }
+ ]
+}

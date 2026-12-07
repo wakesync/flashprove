@@ -1,0 +1,10 @@
+{
+ "command": "g++ -std=c++17 -O2 -Wall -Wextra -fno-ipa-modref -DBLK_FIELD=2 -DBLK_HASH=1 -I blocks research/operators/qwen_q24_handoff/q24_handoff.cpp -o research/operators/qwen_q24_handoff/work/q24_handoff.bin",
+ "compile_s": 29.77,
+ "warnings": 0,
+ "gxx": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+ "source_sha256": "accf43806243e21dd2619308402711f07e5d399c064b03bcc5cd7975ae142d6f",
+ "binary_sha256": "d1ec86d546622f3523810103f4b229b5feb02ca37bcbe2e057b6215bbdfa022e",
+ "commit": "a7df73b281373064598fa973b7f9e7234c7272a3",
+ "utc": "2026-12-07T10:36:45Z"
+}

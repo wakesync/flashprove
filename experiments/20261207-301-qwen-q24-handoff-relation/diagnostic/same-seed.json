@@ -1,0 +1,28 @@
+{
+ "note": "Not registered. Disclosed post-hoc diagnostic after the registered STOP.",
+ "seed": 1,
+ "repeats": [
+  {
+   "exit_code": 0,
+   "identical_to_registered_run_1": true,
+   "proof_bytes": [
+    1602400,
+    42720
+   ],
+   "utc": "2026-12-07T10:37:55Z"
+  },
+  {
+   "exit_code": 0,
+   "identical_to_registered_run_1": true,
+   "proof_bytes": [
+    1602400,
+    42720
+   ],
+   "utc": "2026-12-07T10:38:00Z"
+  }
+ ],
+ "registered_run_1_proof_bytes": [
+  1602400,
+  42720
+ ]
+}
