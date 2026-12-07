@@ -70,4 +70,6 @@ Prove / verify seconds, median of 35 (min / max): Inkling 0.050 (0.047 / 0.066) 
 
 Gate projection, score nonlinearity or representability, checkpoint fidelity or repair, real expert weights, lookup, dispatch or output aggregation, GPU, production verifier or security, production cost. Private routing at this cost is not shown (public IDs enable the index-specialized wiring). The bias range is a synthetic input restriction, not a range claim for real Inkling bias. These are research profiles, not publisher contracts. Five deterministic passes with deterministic research coins, not independent replications. Controls are the four registered ones, not exhaustive testing.
 
+Disclosure: before the registered suite, the compiled binary was smoke-tested once per profile on one throwaway pseudo-random input (not a registered fixture, not committed, outputs not compared to `expected.json`) to check that it ran. No registered fixture was run before the suite, and no code changed between that check and the suite commit `25efa811`.
+
 Raw: `runs/pass-{1..5}.jsonl`, `runs/summary.json`. Reproduce: `python3 research/operators/topk_profiles/run_registered.py` (about 40 s CPU, under 1 GB).
