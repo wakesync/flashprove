@@ -1,0 +1,239 @@
+{
+ "cases": {
+  "F+1_ab_render_check_claims_diff": {
+   "expected": [
+    0,
+    0,
+    0,
+    0,
+    true
+   ],
+   "got": [
+    0,
+    0,
+    0,
+    0,
+    true
+   ],
+   "ok": true,
+   "output": "update-results: wrote research/results.yaml, README block and CLAIMS.md (95 results, 1367 metrics, ledger digest acdac6d00b70aa87)\nupdate-results: ok (95 results, 1367 metrics, ledger digest acdac6d00b70aa87; results.yaml, README and CLAIMS.md in sync)\ncheck-claims: ok (95 claims, 87 unreplicated, README block and CLAIMS.md agree, evidence paths exist, replicated_by resolves, 46 public .md files scanned)\ncheck-ledger-diff: ok (base dir, fragments; 93 prior rows kept with ids, evidence and metric identities; 2 new: p00901-fixture-alpha.yaml, p00902-fixture-beta.yaml)"
+  },
+  "F+1_ba_render_check_claims_diff": {
+   "expected": [
+    0,
+    0,
+    0,
+    0,
+    true
+   ],
+   "got": [
+    0,
+    0,
+    0,
+    0,
+    true
+   ],
+   "ok": true,
+   "output": "update-results: wrote research/results.yaml, README block and CLAIMS.md (95 results, 1367 metrics, ledger digest acdac6d00b70aa87)\nupdate-results: ok (95 results, 1367 metrics, ledger digest acdac6d00b70aa87; results.yaml, README and CLAIMS.md in sync)\ncheck-claims: ok (95 claims, 87 unreplicated, README block and CLAIMS.md agree, evidence paths exist, replicated_by resolves, 46 public .md files scanned)\ncheck-ledger-diff: ok (base dir, fragments; 93 prior rows kept with ids, evidence and metric identities; 2 new: p00901-fixture-alpha.yaml, p00902-fixture-beta.yaml)"
+  },
+  "F+1_order_independent_bytes": {
+   "expected": true,
+   "got": true,
+   "ok": true,
+   "output": ""
+  },
+  "F+1_separator_before_p_rows": {
+   "expected": true,
+   "got": true,
+   "ok": true,
+   "output": "mmary.json\"}\n\n  - id: fixture-beta\n    title: \"Fixture beta\"\n    status: measured\n    replication: unreplicated\n    pr: 902\n    summary: \"fixture row fixture-beta, not a result\"\n    conditions: \"fixture\"\n    evidence: [experiments/20261202-280-inkling-agreeing-expert-error/RESULTS.md]\n    metrics:\n      - {\"name\": \"fixture_902\", \"stat\": \"single\", \"value\": 1, \"unit\": \"count\", \"n\": 1, \"spread\": null, \"hardware\": \"cpu-epyc-rome-kvm-16\", \"date\": \"2026-12-02\", \"commit\": \"41d6c9f4628243d12bc6c37bc59057c467f68ea6\", \"source\": \"experiments/20261202-280-inkling-agreeing-expert-error/runs/summary.json\"}\n"
+  },
+  "F-1_duplicate_id_generator": {
+   "expected": 1,
+   "got": 1,
+   "ok": true,
+   "output": "results.d: INVALID\n  results.d/p00903-dup.yaml: duplicate id 'dup' (also in p00901-dup.yaml)"
+  },
+  "F-1_duplicate_id_ledger_diff": {
+   "expected": 1,
+   "got": 1,
+   "ok": true,
+   "output": "check-ledger-diff: FAIL (base dir, fragments)\n  results.d/p00903-dup.yaml: duplicate id 'dup' (also p00901-dup.yaml)"
+  },
+  "F-2_deletion_check_claims": {
+   "expected": 1,
+   "got": 1,
+   "ok": true,
+   "output": "check-claims: FAIL\n  research/results.d/ ids (92) != research/results.yaml ids (93) in count or order\n  README block has 93 rows, research/results.d/ 92 fragments\n  README block row order differs from research/results.d/ order"
+  },
+  "F-2_deletion_ledger_diff": {
+   "expected": 1,
+   "got": 1,
+   "ok": true,
+   "output": "check-ledger-diff: FAIL (base dir, fragments)\n  results.d/a050-cpu-phase-cost-7.yaml: prior row 'cpu-phase-cost-7' deleted or renamed"
+  },
+  "F-3_rename_ledger_diff": {
+   "expected": 1,
+   "got": 1,
+   "ok": true,
+   "output": "check-ledger-diff: FAIL (base dir, fragments)\n  results.d/a050-cpu-phase-cost-7.yaml: prior row 'cpu-phase-cost-7' deleted or renamed\n  results.d/p00106-cpu-phase-cost-7.yaml: id 'cpu-phase-cost-7' already belongs to prior row a050-cpu-phase-cost-7.yaml\n  results.d/p00106-cpu-phase-cost-7.yaml: a p* fragment must end with exactly one newline"
+  },
+  "F-4_changed_commit_ledger_diff": {
+   "expected": 1,
+   "got": 1,
+   "ok": true,
+   "output": "check-ledger-diff: FAIL (base dir, fragments)\n  inkling-agreeing-expert-error.att280_p02_weighting: prior metric commit changed (('att280_p02_weighting', '41d6c9f4628243d12bc6c37bc59057c467f68ea6', 'experiments/20261202-280-inkling-agreeing-expert-error/runs/summary.json') -> ('att280_p02_weighting', '91ea6241fc7275968a2de1f954615e04ec940e94', 'experiments/20261202-280-inkling-agreeing-expert-error/runs/summary.json'))"
+  },
+  "F-4_changed_evidence_ledger_diff": {
+   "expected": 1,
+   "got": 1,
+   "ok": true,
+   "output": "g-agreeing-expert-error/runs/baseline.json', 'experiments/20261202-280-inkling-agreeing-expert-error/runs/fixtures.json', 'experiments/20261202-280-inkling-agreeing-expert-error/runs/summary.json', 'experiments/20261202-280-inkling-agreeing-expert-error/runs/path-1.json', 'experiments/20261202-280-inkling-agreeing-expert-error/runs/path-2.json', 'experiments/20261202-280-inkling-agreeing-expert-error/runs/path-3.json', 'experiments/20261202-280-inkling-agreeing-expert-error/runs/path-4.json', 'experiments/20261202-280-inkling-agreeing-expert-error/runs/path-5.json'] (only appending is allowed)"
+  },
+  "F-4_changed_metric_removed_ledger_diff": {
+   "expected": 1,
+   "got": 1,
+   "ok": true,
+   "output": "check-ledger-diff: FAIL (base dir, fragments)\n  inkling-agreeing-expert-error.att280_h08_error_max: prior metric removed"
+  },
+  "F-4_changed_name_ledger_diff": {
+   "expected": 1,
+   "got": 1,
+   "ok": true,
+   "output": "check-ledger-diff: FAIL (base dir, fragments)\n  inkling-agreeing-expert-error.att280_h08_error_max: prior metric name changed (('att280_h08_error_max', '41d6c9f4628243d12bc6c37bc59057c467f68ea6', 'experiments/20261202-280-inkling-agreeing-expert-error/runs/summary.json') -> ('att280_h08_error_max_v2', '41d6c9f4628243d12bc6c37bc59057c467f68ea6', 'experiments/20261202-280-inkling-agreeing-expert-error/runs/summary.json'))"
+  },
+  "F-4_changed_source_ledger_diff": {
+   "expected": 1,
+   "got": 1,
+   "ok": true,
+   "output": "check-ledger-diff: FAIL (base dir, fragments)\n  inkling-agreeing-expert-error.att280_p02_weighting: prior metric source changed (('att280_p02_weighting', '41d6c9f4628243d12bc6c37bc59057c467f68ea6', 'experiments/20261202-280-inkling-agreeing-expert-error/runs/summary.json') -> ('att280_p02_weighting', '41d6c9f4628243d12bc6c37bc59057c467f68ea6', 'experiments/20261202-280-inkling-agreeing-expert-error/RESULTS.md'))"
+  },
+  "F-5_render_lag_only": {
+   "expected": 3,
+   "got": 3,
+   "ok": true,
+   "output": "render lag (source valid, aggregates stale): research/results.yaml, README.md results block, CLAIMS.md: run python3 scripts/update-results.py"
+  },
+  "F-5_stale_render_invalid_source": {
+   "expected": 1,
+   "got": 1,
+   "ok": true,
+   "output": "results.d: INVALID\n  fixture-bad.fixture_904: unit 'furlongs' not in ['B', 'KiB', 'MiB', 'USD', 'abs_diff', 'count', 'exit_code', 'fraction', 'int', 'ratio', 's']"
+  },
+  "F-5_stale_render_missing_evidence": {
+   "expected": 1,
+   "got": 1,
+   "ok": true,
+   "output": "results.d: INVALID\n  fixture-noev: evidence path missing: experiments/no/such/RESULTS.md"
+  },
+  "F-6_id_mismatch": {
+   "expected": [
+    1,
+    1
+   ],
+   "got": [
+    1,
+    1
+   ],
+   "ok": true,
+   "output": "results.d: INVALID\n  results.d/p00909-fixture-x.yaml: filename id 'fixture-x' != mapping id 'fixture-y'\ncheck-ledger-diff: FAIL (base dir, fragments)\n  results.d/p00909-fixture-x.yaml: filename id 'fixture-x' != mapping id 'fixture-y'"
+  },
+  "F-6_new_legacy_row": {
+   "expected": [
+    1,
+    1
+   ],
+   "got": [
+    1,
+    1
+   ],
+   "ok": true,
+   "output": "results.d: INVALID\n  results.d/a094-fixture-legacy.yaml: legacy position outside 1..93; new rows use p<NNNNN>-<id>.yaml\ncheck-ledger-diff: FAIL (base dir, fragments)\n  results.d/a094-fixture-legacy.yaml: new legacy a* fragment; new rows use p<NNNNN>-<id>.yaml\n  results.d/a094-fixture-legacy.yaml: legacy position outside 1..93; new rows use p<NNNNN>-<id>.yaml"
+  },
+  "F-6_null_pr": {
+   "expected": [
+    1,
+    1
+   ],
+   "got": [
+    1,
+    1
+   ],
+   "ok": true,
+   "output": "results.d: INVALID\n  results.d/p00910-fixture-null.yaml: filename PR 910 != mapping pr None (null pr is only for legacy a* rows)\ncheck-ledger-diff: FAIL (base dir, fragments)\n  results.d/p00910-fixture-null.yaml: filename PR 910 != mapping pr None (null pr is only for legacy a* rows)"
+  },
+  "F-6_p_row_extra_blank": {
+   "expected": [
+    1,
+    1
+   ],
+   "got": [
+    1,
+    1
+   ],
+   "ok": true,
+   "output": "results.d: INVALID\n  results.d/p00912-fixture-blank.yaml: a p* fragment must end with exactly one newline\ncheck-ledger-diff: FAIL (base dir, fragments)\n  results.d/p00912-fixture-blank.yaml: a p* fragment must end with exactly one newline"
+  },
+  "F-6_pr_mismatch": {
+   "expected": [
+    1,
+    1
+   ],
+   "got": [
+    1,
+    1
+   ],
+   "ok": true,
+   "output": "results.d: INVALID\n  results.d/p00907-fixture-pr.yaml: filename PR 907 != mapping pr 908 (null pr is only for legacy a* rows)\ncheck-ledger-diff: FAIL (base dir, fragments)\n  results.d/p00907-fixture-pr.yaml: filename PR 907 != mapping pr 908 (null pr is only for legacy a* rows)"
+  },
+  "F-6_unknown_file": {
+   "expected": [
+    1,
+    1
+   ],
+   "got": [
+    1,
+    1
+   ],
+   "ok": true,
+   "output": "results.d: INVALID\n  results.d/notes.txt: not _head.yaml, README.md, a<NNN>-<id>.yaml or p<NNNNN>-<id>.yaml\ncheck-ledger-diff: FAIL\n  results.d/notes.txt: not _head.yaml, README.md, a<NNN>-<id>.yaml or p<NNNNN>-<id>.yaml"
+  },
+  "F-7_lost_separator_after_001": {
+   "expected": [
+    1,
+    true
+   ],
+   "got": [
+    1,
+    true
+   ],
+   "ok": true,
+   "output": "check-ledger-diff: FAIL (base 91ea6241fc72, bootstrap)\n  bootstrap parity: legacy fragments differ from the base results.yaml blob at byte 7764"
+  },
+  "F-7_normalized_client_envelope_9": {
+   "expected": [
+    1,
+    true
+   ],
+   "got": [
+    1,
+    true
+   ],
+   "ok": true,
+   "output": "check-ledger-diff: FAIL (base 91ea6241fc72, bootstrap)\n  bootstrap parity: legacy fragments differ from the base results.yaml blob at byte 574506"
+  },
+  "F-7_normalized_qwen_served_refusal_target": {
+   "expected": [
+    1,
+    true
+   ],
+   "got": [
+    1,
+    true
+   ],
+   "ok": true,
+   "output": "check-ledger-diff: FAIL (base 91ea6241fc72, bootstrap)\n  bootstrap parity: legacy fragments differ from the base results.yaml blob at byte 629973"
+  }
+ },
+ "ok": true
+}

@@ -1,0 +1,15 @@
+2b3ae7d92a271bc84c69bc2930452c5b448dcb57489352d58934766bc22a41a7  research/results.yaml
+555752ce7fe0a3dd3629f0e6b716a06cf19064b882c4c177fd0fcdb64e14f0cd  README.md
+abc07c1b43b874cb8df9c862922bedd01e09c1a7940e0fde2f009fd3ffeb2bf8  CLAIMS.md
+update-results: ok (95 results, 1367 metrics, ledger digest acdac6d00b70aa87; results.yaml, README and CLAIMS.md in sync)
+check-claims: ok (95 claims, 87 unreplicated, README block and CLAIMS.md agree, evidence paths exist, replicated_by resolves, 46 public .md files scanned)
+check-ledger-diff: ok (base d17f59f1ba9b, fragments; 93 prior rows kept with ids, evidence and metric identities; 2 new: p00901-fixture-alpha.yaml, p00902-fixture-beta.yaml)
+2
+2b3ae7d92a271bc84c69bc2930452c5b448dcb57489352d58934766bc22a41a7  research/results.yaml
+555752ce7fe0a3dd3629f0e6b716a06cf19064b882c4c177fd0fcdb64e14f0cd  README.md
+abc07c1b43b874cb8df9c862922bedd01e09c1a7940e0fde2f009fd3ffeb2bf8  CLAIMS.md
+update-results: ok (95 results, 1367 metrics, ledger digest acdac6d00b70aa87; results.yaml, README and CLAIMS.md in sync)
+check-claims: ok (95 claims, 87 unreplicated, README block and CLAIMS.md agree, evidence paths exist, replicated_by resolves, 46 public .md files scanned)
+check-ledger-diff: ok (base d17f59f1ba9b, fragments; 93 prior rows kept with ids, evidence and metric identities; 2 new: p00901-fixture-alpha.yaml, p00902-fixture-beta.yaml)
+2
+merge_sim: PASS (both orders merge cleanly; aggregates byte-identical; checks pass)

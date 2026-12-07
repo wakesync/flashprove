@@ -1,0 +1,18 @@
+P-A base blob    sha256 0b68d5f615dbe10563faaf6b2ebe6c3cb78dc3fec0bd63e55d982481d7c76a8e bytes 852785
+P-A concatenated sha256 0b68d5f615dbe10563faaf6b2ebe6c3cb78dc3fec0bd63e55d982481d7c76a8e bytes 852785
+P-A PASS: byte-identical
+P-B PASS: 93 of 93 fragments parse to their base mapping; header mapping equal
+P-C results.yaml sha256 6f2cfb8959faad76b12dd98296febab554fb5bf5effc4bb40c3b869ab3d6686c (base 0b68d5f615dbe10563faaf6b2ebe6c3cb78dc3fec0bd63e55d982481d7c76a8e); banner + base == generated: True
+P-C CLAIMS.md    sha256 654f566dec1f46f98c6c78e7464a10808a918a6d9927d1920f4cf5e65bb3917c (base 654f566dec1f46f98c6c78e7464a10808a918a6d9927d1920f4cf5e65bb3917c); identical: True
+P-C README.md    sha256 aa122dfbfca0cfc64cd22f5f6c1affd9ab6c88e277556a6dbdf940755cef6176 (base 26ceda02d64e4b6a851182a1dd0e012a388d6844cd086b480f07a3e41c1cba84); lines changed: [106]; only the stamp line: True
+    --- base/README.md
+    +++ rendered/README.md
+    @@ -106 +106 @@
+    -_Last regenerated from `research/results.yaml` on 2026-12-03 (UTC), against main `635638d4`._
+    +_Last regenerated from `research/results.d/`, ledger digest `sha256:c8cf09c05fee0bb6aa3c5034210d211ba1d8482dfe8675c4e1836003042f162d` (flashprove-ledger-v1)._
+    --- base/research/results.yaml
+    +++ rendered/research/results.yaml
+    @@ -0,0 +1 @@
+    +# GENERATED FILE: rendered by scripts/update-results.py from research/results.d/ (one file per result); do not edit by hand.
+P-C PASS
+P-D PASS: 5 shuffled enumerations (seeds 1-5) + unshuffled: 1 distinct output triple(s), 1 distinct digest(s) ['c8cf09c05fee0bb6aa3c5034210d211ba1d8482dfe8675c4e1836003042f162d']

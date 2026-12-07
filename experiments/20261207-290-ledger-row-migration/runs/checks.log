@@ -1,0 +1,24 @@
+HEAD d17f59f1ba9bbcd4e5d5636079f80bcae17e3a70
+$ bash scripts/check-no-host-paths.sh
+check-no-host-paths: ok
+exit 0
+$ python3 scripts/update-results.py --check
+update-results: ok (93 results, 1365 metrics, ledger digest c8cf09c05fee0bb6; results.yaml, README and CLAIMS.md in sync)
+exit 0
+$ python3 scripts/check-claims.py
+check-claims: ok (93 claims, 85 unreplicated, README block and CLAIMS.md agree, evidence paths exist, replicated_by resolves, 46 public .md files scanned)
+exit 0
+$ python3 scripts/check-ledger-diff.py --base 91ea6241fc7275968a2de1f954615e04ec940e94
+check-ledger-diff: ok (base 91ea6241fc72, bootstrap; 93 prior rows kept with ids, evidence and metric identities; 0 new: none)
+exit 0
+$ python3 research/coverage/check_inventory.py
+{"by_category": {"input_state": 30, "operator": 38, "output": 9, "range_rounding": 27}, "by_kind": {"not_enforced": 21, "proof_constraint": 60, "prover_only": 4, "verifier_validation": 19}, "by_scope_kind": {"research/not_enforced": 10, "research/proof_constraint": 23, "research/verifier_validation": 6, "shipped/not_enforced": 11, "shipped/proof_constraint": 37, "shipped/prover_only": 4, "shipped/verifier_validation": 13}, "open_gaps": 11, "research_dirs": 25, "research_dirs_excluded": 9, "rows": 104, "rows_in_gaps": 36, "sites": 201}
+inventory: ok
+exit 0
+$ python3 research/coverage/selftest_checker.py
+ "M15_new_numeric_id": {
+ "M16_mismatched_slug": {
+ "M17_row_renumbered": {
+ "P1_slug_row_accepted": {
+ "ok": true,
+exit 0

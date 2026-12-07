@@ -1,0 +1,27 @@
+ok   F+1_ab_render_check_claims_diff: expected (0, 0, 0, 0, True), got (0, 0, 0, 0, True)
+ok   F+1_ba_render_check_claims_diff: expected (0, 0, 0, 0, True), got (0, 0, 0, 0, True)
+ok   F+1_order_independent_bytes: expected True, got True
+ok   F+1_separator_before_p_rows: expected True, got True
+ok   F-1_duplicate_id_generator: expected 1, got 1
+ok   F-1_duplicate_id_ledger_diff: expected 1, got 1
+ok   F-2_deletion_ledger_diff: expected 1, got 1
+ok   F-2_deletion_check_claims: expected 1, got 1
+ok   F-3_rename_ledger_diff: expected 1, got 1
+ok   F-4_changed_commit_ledger_diff: expected 1, got 1
+ok   F-4_changed_source_ledger_diff: expected 1, got 1
+ok   F-4_changed_name_ledger_diff: expected 1, got 1
+ok   F-4_changed_metric_removed_ledger_diff: expected 1, got 1
+ok   F-4_changed_evidence_ledger_diff: expected 1, got 1
+ok   F-5_stale_render_invalid_source: expected 1, got 1
+ok   F-5_render_lag_only: expected 3, got 3
+ok   F-5_stale_render_missing_evidence: expected 1, got 1
+ok   F-6_pr_mismatch: expected (1, 1), got (1, 1)
+ok   F-6_id_mismatch: expected (1, 1), got (1, 1)
+ok   F-6_null_pr: expected (1, 1), got (1, 1)
+ok   F-6_new_legacy_row: expected (1, 1), got (1, 1)
+ok   F-6_unknown_file: expected (1, 1), got (1, 1)
+ok   F-6_p_row_extra_blank: expected (1, 1), got (1, 1)
+ok   F-7_lost_separator_after_001: expected (1, True), got (1, True)
+ok   F-7_normalized_client_envelope_9: expected (1, True), got (1, True)
+ok   F-7_normalized_qwen_served_refusal_target: expected (1, True), got (1, True)
+fixtures: PASS (26 of 26 as registered)

@@ -1,0 +1,28 @@
+tip d17f59f1ba9bbcd4e5d5636079f80bcae17e3a70 main 12ad76966881b9a74424fac1844f7c3f6b1f3958 merge-base 91ea6241fc7275968a2de1f954615e04ec940e94
+rows added on main since the base:
+    - id: inkling-expert-input-q8
+    - id: qwen-head-fused-q24
+    - id: qwen4-contract-qsa-293
+    - id: qwen4-synthetic-4stream-296
+Auto-merging README.md
+CONFLICT (content): Merge conflict in README.md
+Auto-merging research/results.yaml
+Automatic merge failed; fix conflicts and then commit the result.
+git merge: conflicts in README.md 
+$ python3 scripts/update-results.py --check
+render lag (source valid, aggregates stale): research/results.yaml, README.md results block, CLAIMS.md: run python3 scripts/update-results.py
+exit 3
+$ python3 scripts/check-claims.py
+check-claims: FAIL
+  research/results.d/ ids (93) != research/results.yaml ids (97) in count or order
+  README block has 97 rows, research/results.d/ 93 fragments
+  README block row order differs from research/results.d/ order
+exit 1
+$ python3 scripts/check-ledger-diff.py --base <main>
+check-ledger-diff: FAIL (base 12ad76966881, bootstrap)
+  results.d/a094-inkling-expert-input-q8.yaml: prior row 'inkling-expert-input-q8' deleted or renamed
+  results.d/a095-qwen-head-fused-q24.yaml: prior row 'qwen-head-fused-q24' deleted or renamed
+  results.d/a096-qwen4-contract-qsa-293.yaml: prior row 'qwen4-contract-qsa-293' deleted or renamed
+  results.d/a097-qwen4-synthetic-4stream-296.yaml: prior row 'qwen4-synthetic-4stream-296' deleted or renamed
+  bootstrap parity: legacy fragments differ from the base results.yaml blob at byte 852785
+exit 1
