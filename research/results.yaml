@@ -2417,7 +2417,7 @@ results:
     title: "Qwen4-35B-A3B text contract, 18-vs-17 shape audit, and QSA causal-prefix equivalence (synthetic scores, zero weights, CPU)"
     status: measured
     replication: unreplicated
-    pr: null
+    pr: 295
     summary: "Pinned JSON/C++ source only: 1,466 tensor names across 33 files; stock/edit indices identical, not their payloads. Vocabulary requires at least 18 block bits while routed experts permit at most 17. On one unpadded dynamic text sequence from position zero, Python selector translation with four finite synthetic score orders and no weights/GPU/spend: all 8,192 prefill/continuation rows through 1,024 matched token multiplicity and mask per process; all tail/future controls detected; at 2,052 opposite score orders omitted opposite groups. Five identical serial CPU replays, not independent replication, native inference, kernel parity or proof support."
     conditions: "Pinned JSON and C++ source; Python selector translation, one unpadded dynamic text sequence from zero, four finite synthetic score orders, prefill and continuation 1..1,024, separation at 2,052, five fresh serial CPU replays; zero weights/GPU/spend, no native inference, kernel parity, proof or independent replication"
     evidence: [experiments/20261207-293-qwen4-contract-qsa/RESULTS.md, experiments/20261207-293-qwen4-contract-qsa/runs/summary.json, experiments/20261207-293-qwen4-contract-qsa/CONTRACT.json]
