@@ -44,3 +44,7 @@ Checked at the base above: `research/operators/moe_topk/{README.md,reference.py}
 Not part of this step: gate projection, score nonlinearity or representability, checkpoint fidelity or repair, actual expert weights, lookup, dispatch or output aggregation, GPU, production verifier/security or production cost. Public outputs make index-specialized wiring possible; this does not show private routing at the same cost.
 
 ## Amendments
+
+### Amendment A1 (2026-12-07)
+
+The parked branch was resumed on Opus per the Shadow/coordinator unpark at 2026-12-07 09:16Z. The base is synced by a clean merge of `origin/main` from `ac66e434d1fb1bbf4e8ea60bbffce3483f5592a1` to `91ea6241fc7275968a2de1f954615e04ec940e94` (no rebase, no force-push). The original wall-clock deadline in the kill criterion (`2026-12-02T06:21:44Z`) is superseded for this run only. No change to the hypothesis, profiles, fixtures, bounds, controls, or pass/stop criteria. This amendment is committed alone, before any implementation code or fixture run.
