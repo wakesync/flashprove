@@ -1,0 +1,259 @@
+{
+ "passes_run": 5,
+ "passes_registered": 5,
+ "stop": null,
+ "wall_s": 35.7,
+ "max_child_rss_kb": 687752,
+ "profiles": {
+  "inkling": {
+   "valid_ok": 35,
+   "valid_runs": 35,
+   "controls_refused": 20,
+   "control_runs": 20,
+   "columns_allocated": {
+    "n": 35,
+    "median": 3524,
+    "sd": 0.0,
+    "min": 3524,
+    "max": 3524
+   },
+   "columns_by_purpose": {
+    "profile_tag": 1,
+    "input_binding": 128,
+    "order_bits": 168,
+    "threshold_bits": 2880,
+    "positive_mass_bits": 19,
+    "division_products": 8,
+    "remainder_bits": 160,
+    "slack_bits": 160,
+    "output_binding_dedicated": 0
+   },
+   "padded_table_length": 4096,
+   "relations": 7192,
+   "relation_terms": 18093,
+   "bounds": {
+    "U": 16777215,
+    "width_order": 24,
+    "width_mass": 19,
+    "width_remainder_slack": 20,
+    "C": 65536,
+    "max_2Dw": 68719476736,
+    "max_rhs": 8590458880
+   },
+   "prove_s": {
+    "n": 35,
+    "median": 0.05,
+    "sd": 0.003519453739126107,
+    "min": 0.047,
+    "max": 0.066
+   },
+   "verify_s": {
+    "n": 35,
+    "median": 0.012,
+    "sd": 0.0011725143564009727,
+    "min": 0.011,
+    "max": 0.016
+   },
+   "proof_bytes": {
+    "n": 35,
+    "median": 67952,
+    "sd": 161.73845470726013,
+    "min": 67792,
+    "max": 68272
+   },
+   "peak_rss_kb": 16052,
+   "control_violations": {
+    "c1-straddle-last-id": 1,
+    "c2-bias-corrected-weights": 9,
+    "c3-half-other-rounding": 1,
+    "c4-uniform-zero-selected-mass": 9
+   },
+   "control_admission": {
+    "c1-straddle-last-id": [
+     true,
+     ""
+    ],
+    "c2-bias-corrected-weights": [
+     true,
+     ""
+    ],
+    "c3-half-other-rounding": [
+     true,
+     ""
+    ],
+    "c4-uniform-zero-selected-mass": [
+     true,
+     ""
+    ]
+   }
+  },
+  "deepseek": {
+   "valid_ok": 35,
+   "valid_runs": 35,
+   "controls_refused": 20,
+   "control_runs": 20,
+   "columns_allocated": {
+    "n": 35,
+    "median": 10620,
+    "sd": 0.0,
+    "min": 10620,
+    "max": 10620
+   },
+   "columns_by_purpose": {
+    "profile_tag": 1,
+    "input_binding": 384,
+    "order_bits": 130,
+    "threshold_bits": 9828,
+    "positive_mass_bits": 19,
+    "division_products": 6,
+    "remainder_bits": 126,
+    "slack_bits": 126,
+    "output_binding_dedicated": 0
+   },
+   "padded_table_length": 16384,
+   "relations": 21636,
+   "relation_terms": 53711,
+   "bounds": {
+    "U": 50331263,
+    "width_order": 26,
+    "width_mass": 19,
+    "width_remainder_slack": 21,
+    "C": 6144,
+    "max_2Dw": 9663528960,
+    "max_rhs": 1610588160
+   },
+   "prove_s": {
+    "n": 35,
+    "median": 0.195,
+    "sd": 0.009138707041291706,
+    "min": 0.187,
+    "max": 0.223
+   },
+   "verify_s": {
+    "n": 35,
+    "median": 0.037,
+    "sd": 0.00484082776448183,
+    "min": 0.035,
+    "max": 0.06
+   },
+   "proof_bytes": {
+    "n": 35,
+    "median": 223440,
+    "sd": 161.73845470726013,
+    "min": 223152,
+    "max": 223696
+   },
+   "peak_rss_kb": 39796,
+   "control_violations": {
+    "c1-straddle-last-id": 1,
+    "c2-bias-corrected-weights": 7,
+    "c3-half-other-rounding": 2,
+    "c4-uniform-zero-selected-mass": 7
+   },
+   "control_admission": {
+    "c1-straddle-last-id": [
+     true,
+     ""
+    ],
+    "c2-bias-corrected-weights": [
+     true,
+     ""
+    ],
+    "c3-half-other-rounding": [
+     true,
+     ""
+    ],
+    "c4-uniform-zero-selected-mass": [
+     true,
+     ""
+    ]
+   }
+  },
+  "glm": {
+   "valid_ok": 35,
+   "valid_runs": 35,
+   "controls_refused": 20,
+   "control_runs": 20,
+   "columns_allocated": {
+    "n": 35,
+    "median": 8114,
+    "sd": 0.0,
+    "min": 8114,
+    "max": 8114
+   },
+   "columns_by_purpose": {
+    "profile_tag": 1,
+    "input_binding": 288,
+    "order_bits": 182,
+    "threshold_bits": 7280,
+    "positive_mass_bits": 19,
+    "division_products": 8,
+    "remainder_bits": 168,
+    "slack_bits": 168,
+    "output_binding_dedicated": 0
+   },
+   "padded_table_length": 8192,
+   "relations": 16532,
+   "relation_terms": 41211,
+   "bounds": {
+    "U": 37748447,
+    "width_order": 26,
+    "width_mass": 19,
+    "width_remainder_slack": 21,
+    "C": 10240,
+    "max_2Dw": 21474508800,
+    "max_rhs": 2684313600
+   },
+   "prove_s": {
+    "n": 35,
+    "median": 0.106,
+    "sd": 0.008955257598498337,
+    "min": 0.101,
+    "max": 0.144
+   },
+   "verify_s": {
+    "n": 35,
+    "median": 0.028,
+    "sd": 0.0025683922316231574,
+    "min": 0.025,
+    "max": 0.036
+   },
+   "proof_bytes": {
+    "n": 35,
+    "median": 117888,
+    "sd": 188.40328638144223,
+    "min": 117792,
+    "max": 118304
+   },
+   "peak_rss_kb": 31472,
+   "control_violations": {
+    "c1-straddle-last-id": 1,
+    "c2-bias-corrected-weights": 9,
+    "c3-half-other-rounding": 2,
+    "c4-uniform-zero-selected-mass": 9
+   },
+   "control_admission": {
+    "c1-straddle-last-id": [
+     true,
+     ""
+    ],
+    "c2-bias-corrected-weights": [
+     true,
+     ""
+    ],
+    "c3-half-other-rounding": [
+     true,
+     ""
+    ],
+    "c4-uniform-zero-selected-mass": [
+     true,
+     ""
+    ]
+   }
+  }
+ },
+ "verdict": "PASS",
+ "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+ "python": "3.12.3",
+ "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
+}
