@@ -1,4 +1,7 @@
-"""One fresh process: checks 1-6 of PREREG.md (#292). Usage: run.py N"""
+"""One fresh process: checks 1-6 of PREREG.md (#292), full gate as amended by A3. Usage: run.py N
+
+Writes runs/a3-run-N.json. The pre-A3 receipts (runs/run-1..5.json, runs/smoke-run-0.json) were
+written by this file at commit 308810191c44 and are kept unchanged."""
 import hashlib
 import json
 import os
@@ -9,6 +12,7 @@ from datetime import datetime, timezone
 
 import ref_flat as A
 import reader_fixed as B
+import gate as G
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODES = [None] + list(range(1, 8))
@@ -44,32 +48,24 @@ def transcript(k, table, lv, eos=A.EOS, head_order="bigram_first", stale=False, 
 
 def loader_entries(table, lv, read=None):
     read = read or (lambda g: table.get(g))
-    return [{"index": g, "row": read(g), "path": A.opening(lv, g)} for g in A.LOADER_ROWS]
+    return [loader_entry(table, lv, g, read) for g in A.LOADER_ROWS]
+
+
+def loader_entry(table, lv, g, read=None):
+    read = read or (lambda g: table.get(g))
+    part, row_in_part = A.part_of(g)
+    return {"index": g, "part": part, "row_in_part": row_in_part, "row": read(g), "path": A.opening(lv, g)}
 
 
 # ---------- verifier gate (B only) ----------
-def gate(fx, root, tr, loader=None):
-    """Accept iff indices, rows, openings and caches all agree with B."""
-    k = tr["mode"]
-    toks = A.TOKENS  # public input
-    chunks = [toks] if k is None else [toks[:k], toks[k:]]
-    state = B.initial_state(fx, None)
-    want_rows, want_caches = [], []
-    for c in chunks:
-        r, state = B.addresses(fx, c, state)
-        want_rows += r
-        want_caches.append(B.cache_list(state))
-    want = [g for pos in want_rows for g in pos]
-    if len(tr["entries"]) != len(want):
-        raise B.Refused("entry count")
-    for e, g in zip(tr["entries"], want):
-        if e["index"] != g:
-            raise B.Refused("index %d != computed %d" % (e["index"], g))
-        if e["row"] is None:
-            raise B.Refused("missing row")
-        B.verify_opening(root, fx.used, e["index"], e["row"], e["path"])
-    if [list(c) for c in tr["caches"]] != want_caches:
-        raise B.Refused("cache mismatch")
+def gate(fx, root, tr, loader):
+    """A3 full gate (gate.py): targets plus the exact two loader-boundary rows, both required."""
+    return G.gate(fx, root, A.TOKENS, tr, loader)
+
+
+def legacy_gate(fx, root, tr, loader=None):
+    """Pre-A3 gate, diagnostics only: authenticated each supplied loader tuple against its own index."""
+    G.check_targets(fx, root, A.TOKENS, tr)
     for e in loader or []:
         B.verify_opening(root, fx.used, e["index"], e["row"], e["path"])
     return True
@@ -86,7 +82,7 @@ def outcome(fn):
 def main(run_id):
     t0 = time.time()
     start = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    rec = {"run": run_id, "checks": {}, "controls": {}}
+    rec = {"run": run_id, "checks": {}, "controls": {}, "diagnostics": {}}
 
     blob, root_a, table, lv = A.build()
     with open(os.path.join(HERE, "runs", "fixture.bin"), "rb") as f:
@@ -166,22 +162,25 @@ def main(run_id):
 
     # 6 negative controls
     C = rec["controls"]
+    L0 = loader_entries(table, lv)  # honest loader section; every target-side control carries it
     C["C1_wrong_eos_248046"] = {mode_name(k): outcome(lambda k=k: gate(fx, root, transcript(
-        k, table, lv, eos=A.GEN_STOP, read=lambda g: table.get(g)))) for k in MODES}
+        k, table, lv, eos=A.GEN_STOP, read=lambda g: table.get(g)), L0)) for k in MODES}
     C["C2_trigram_before_bigram"] = {mode_name(k): outcome(lambda k=k: gate(fx, root, transcript(
-        k, table, lv, head_order="trigram_first"))) for k in MODES}
+        k, table, lv, head_order="trigram_first"), L0)) for k in MODES}
     base0 = transcript(None, table, lv)
     for name, order in [("C3a_parts_0_1_swapped", "swap01"), ("C3b_lexicographic_shard_order", "lex")]:
         rd = (lambda g, order=order: table.get(A.alias(g, order)))
-        C[name] = {
-            # registered unit: one-shot transcript plus the two loader rows, all read through the wrong order
-            "one-shot+loader": outcome(lambda: gate(fx, root, transcript(None, table, lv, read=rd),
-                                                    loader_entries(table, lv, rd))),
-            # informational breakdown, not separately required
-            "info_one_shot_only": outcome(lambda: gate(fx, root, transcript(None, table, lv, read=rd))),
-            "info_loader_rows_only": outcome(lambda: gate(fx, root, transcript(None, table, lv),
-                                                         loader_entries(table, lv, rd))),
-            "info_targets_moved": sum(1 for e in base0["entries"] if A.alias(e["index"], order) != e["index"]),
+        # registered unit: one-shot transcript plus the two loader rows, all read through the wrong order,
+        # judged by the full gate only
+        C[name] = {"one-shot+loader": outcome(lambda: gate(fx, root, transcript(None, table, lv, read=rd),
+                                                           loader_entries(table, lv, rd)))}
+        # partial checks: information only, never a gate and never counted in the verdict
+        rec["diagnostics"]["C3_partial_" + name] = {
+            "targets_section_only": outcome(lambda: G.check_targets(fx, root, A.TOKENS,
+                                                                    transcript(None, table, lv, read=rd))),
+            "loader_section_only": outcome(lambda: G.check_loader(fx, root, loader_entries(table, lv, rd))),
+            "targets_moved": sum(1 for e in base0["entries"] if A.alias(e["index"], order) != e["index"]),
+            "loader_rows_moved": sum(1 for g in A.LOADER_ROWS if A.alias(g, order) != g),
         }
     c4 = {}
     for k in range(1, 8):
@@ -189,7 +188,7 @@ def main(run_id):
         good = transcript(k, table, lv)
         same = ([e["index"] for e in tr["entries"]] == [e["index"] for e in good["entries"]]
                 and tr["caches"] == good["caches"])
-        o = outcome(lambda: gate(fx, root, tr))
+        o = outcome(lambda: gate(fx, root, tr, L0))
         o["identical_to_valid"] = same
         o["required"] = k != 4
         c4[mode_name(k)] = o
@@ -202,7 +201,7 @@ def main(run_id):
         r = bytearray(tr["entries"][i]["row"])
         r[0] ^= 1
         tr["entries"][i]["row"] = bytes(r)
-        flips.append(outcome(lambda: gate(fx, root, tr))["refused"])
+        flips.append(outcome(lambda: gate(fx, root, tr, L0))["refused"])
     for j in range(2):
         le = loader_entries(table, lv)
         r = bytearray(le[j]["row"])
@@ -218,11 +217,11 @@ def main(run_id):
         other = ents[(i + j) % len(ents)]
         tr = transcript(None, table, lv)
         tr["entries"][i]["row"] = other["row"]
-        a_ref.append(outcome(lambda: gate(fx, root, tr))["refused"])
+        a_ref.append(outcome(lambda: gate(fx, root, tr, L0))["refused"])
         tr = transcript(None, table, lv)
         tr["entries"][i]["row"] = other["row"]
         tr["entries"][i]["path"] = other["path"]
-        b_ref.append(outcome(lambda: gate(fx, root, tr))["refused"])
+        b_ref.append(outcome(lambda: gate(fx, root, tr, L0))["refused"])
     C["C6a_other_rows_bytes_own_opening"] = {"sub_controls": len(a_ref), "refused": sum(a_ref)}
     C["C6b_other_rows_bytes_and_opening"] = {"sub_controls": len(b_ref), "refused": sum(b_ref)}
 
@@ -254,6 +253,37 @@ def main(run_id):
     c8["empty_paths_reconstruct_root"] = real
     C["C8_range"] = c8
 
+    # C9 (A3): exact loader-boundary section. Each substitute below is an honestly authenticated row
+    # (valid opening against the held root), so only the identity check can refuse it.
+    e0, e1 = loader_entries(table, lv)
+    other_a = loader_entry(table, lv, A.LAST_USED)          # (127, 1249529), populated, valid opening
+    other_b = loader_entry(table, lv, base["entries"][0]["index"])  # first one-shot target, valid opening
+    relabel = lambda e, part, r: dict(e, part=part, row_in_part=r)
+    c9_cases = {
+        "section_missing": None,
+        "empty_section": [],
+        "omit_boundary_0_1250027": [e1],
+        "omit_boundary_1_1250028": [e0],
+        "duplicate_1250027": [e0, e0],
+        "duplicate_1250028": [e1, e1],
+        "reordered": [e1, e0],
+        "extra_third_row": [e0, e1, other_a],
+        "substitute_slot0_last_used_row": [other_a, e1],
+        "substitute_slot1_target_row": [e0, other_b],
+        "substitute_slot0_relabelled_as_0_1250027": [relabel(other_a, 0, 1250027), e1],
+        "substitute_slot1_relabelled_as_1_0": [e0, relabel(other_b, 1, 0)],
+        "slot0_mislabelled_as_1_0": [relabel(e0, 1, 0), e1],
+        "slot1_mislabelled_as_0_1250028": [e0, relabel(e1, 0, 1250028)],
+        "slot1_index_as_float": [e0, dict(e1, index=1250028.0)],
+    }
+    c9 = {}
+    for nm, ld in c9_cases.items():
+        o = outcome(lambda ld=ld: gate(fx, root, base, ld))
+        o["pre_a3_gate_refused"] = outcome(lambda ld=ld: legacy_gate(fx, root, base, ld))["refused"]
+        c9[nm] = o
+    C["C9_loader_identity"] = c9
+    c9_honest = outcome(lambda: gate(fx, root, base, L0))
+
     # verdict
     def all_true(d):
         return all(d.values())
@@ -276,6 +306,7 @@ def main(run_id):
                and C["C6b_other_rows_bytes_and_opening"]["refused"] == 128),
         "C7": C["C7a_root_last_bit_flipped"]["refused"] and C["C7b_root_other_tree"]["refused"],
         "C8": all(c8[str(g)]["refused"] for g in [A.USED, A.PADDED - 1, A.PADDED, (1 << 28) - 1, 1 << 28, -1]),
+        "C9": all(v["refused"] for v in c9.values()) and len(c9) == 15 and not c9_honest["refused"],
     }
     summary = {"constants": const_ok, "agreement": ag_ok, "loader_controls": lc_ok, "root": root_ok,
                "valid_accepted": valid_ok, "size_and_sparsity": size_ok and rec["payloads_distinct"], **ctrl}
@@ -289,7 +320,7 @@ def main(run_id):
     rec["max_rss_kib"] = vm_hwm_kib()
     rec["rss_under_512mib"] = rec["max_rss_kib"] < 512 * 1024
     rec["verdict"] = rec["verdict"] if rec["rss_under_512mib"] else "STOP"
-    with open(os.path.join(HERE, "runs", "run-%d.json" % run_id), "w") as f:
+    with open(os.path.join(HERE, "runs", "a3-run-%d.json" % run_id), "w") as f:
         json.dump(rec, f, indent=1, sort_keys=True)
         f.write("\n")
     print(run_id, rec["verdict"], rec["record_sha256"], rec["elapsed_s"], rec["max_rss_kib"],

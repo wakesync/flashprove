@@ -1,8 +1,13 @@
-"""Summarise runs/run-1..5.json into runs/summary.json (#292)."""
+"""Summarise registered runs (#292).
+
+  python3 -B summarize.py      A3 runs: runs/a3-run-1..5.json -> runs/a3-summary.json
+  python3 -B summarize.py pre  pre-A3 runs: runs/run-1..5.json -> runs/summary.json (kept as committed)
+"""
 import hashlib
 import json
 import os
 import statistics
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VOLATILE = {"run", "utc_start", "elapsed_s", "max_rss_kib", "ru_maxrss_kib_inherited", "rss_under_512mib",
@@ -14,10 +19,11 @@ def content_hash(rec):
     return hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
 
 
-def main():
+def main(pre=False):
+    stem, out_name = ("run", "summary.json") if pre else ("a3-run", "a3-summary.json")
     runs = []
     for i in range(1, 6):
-        with open(os.path.join(HERE, "runs", "run-%d.json" % i)) as f:
+        with open(os.path.join(HERE, "runs", stem + "-%d.json" % i)) as f:
             runs.append(json.load(f))
     hashes = [content_hash(r) for r in runs]
     el = [r["elapsed_s"] for r in runs]
@@ -48,8 +54,9 @@ def main():
             "C2_refused_modes": sum(v["refused"] for v in C["C2_trigram_before_bigram"].values()),
             "C3a_refused": C["C3a_parts_0_1_swapped"]["one-shot+loader"]["refused"],
             "C3b_refused": C["C3b_lexicographic_shard_order"]["one-shot+loader"]["refused"],
-            "C3_info": {n: {k: v for k, v in C[n].items()} for n in
-                        ["C3a_parts_0_1_swapped", "C3b_lexicographic_shard_order"]},
+            "C3_info": ({n: {k: v for k, v in C[n].items()} for n in
+                         ["C3a_parts_0_1_swapped", "C3b_lexicographic_shard_order"]} if pre
+                        else r1["diagnostics"]),
             "C4_required_refused": sum(v["refused"] for v in C["C4_stale_lookback"].values() if v["required"]),
             "C4_split4": C["C4_stale_lookback"]["split_at=4"],
             "C5": C["C5_single_bit_flip"],
@@ -58,15 +65,20 @@ def main():
             "C7a_refused": C["C7a_root_last_bit_flipped"]["refused"],
             "C7b_refused": C["C7b_root_other_tree"]["refused"],
             "C8": C["C8_range"],
+            **({} if pre else {
+                "C9_loader_identity_refused": sum(v["refused"] for v in C["C9_loader_identity"].values()),
+                "C9_loader_identity_cases": len(C["C9_loader_identity"]),
+                "C9_pre_a3_gate_refused": sum(v["pre_a3_gate_refused"] for v in C["C9_loader_identity"].values()),
+                "C9": C["C9_loader_identity"]}),
         },
         "elapsed_s": {"median": statistics.median(el), "sd": statistics.stdev(el), "min": min(el), "max": max(el)},
         "max_rss_kib": {"median": statistics.median(rss), "min": min(rss), "max": max(rss)},
     }
-    with open(os.path.join(HERE, "runs", "summary.json"), "w") as f:
+    with open(os.path.join(HERE, "runs", out_name), "w") as f:
         json.dump(out, f, indent=1, sort_keys=True)
         f.write("\n")
     print(out["verdict"], out["content_hashes_identical"], hashes[0], out["elapsed_s"], out["max_rss_kib"])
 
 
 if __name__ == "__main__":
-    main()
+    main(pre=sys.argv[1:] == ["pre"])
