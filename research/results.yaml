@@ -2478,3 +2478,15 @@ results:
     metrics:
       - {name: qwen4_mixed_rel_gaussian, stat: median, value: 0.008385718421784911, unit: ratio, n: 5, spread: {sd: 0.0, min: 0.008385718421784911, max: 0.008385718421784911}, hardware: cpu-epyc-rome-kvm-16, date: "2026-12-07", commit: "48a3a5a48298915d4e65ae9b86d7d62a793c8243", source: "experiments/20261207-296-qwen4-4stream-mixer/one-run.json", note: "Gaussian mixed relative L2, synthetic mixer only; five deterministic repeats, not independent samples."}
       - {name: qwen4_mixer_total_macs, stat: single, value: 342360064, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: "2026-12-07", commit: "48a3a5a48298915d4e65ae9b86d7d62a793c8243", source: "experiments/20261207-296-qwen4-4stream-mixer/cost.json", note: "Derived MACs per token; not constraints or measured proving cost."}
+
+  - id: qwen4-synthetic-ple-injection-309
+    title: "Qwen4-35B-A3B synthetic PLE injection (signed-sqrt gating and dilation-3 conv): exact continuation on all 33 splits"
+    status: measured
+    replication: unreplicated
+    pr: null
+    summary: "PASS. All 33 split continuations and their caches matched. Worst output relative L2 0.005121; worst signed-root error 0.055283 (limit 0.060). 20,971,520 linear MACs/token at one PLE site; 144 KiB BF16 history per sequence plus two IDs. Three 12-token synthetic fixtures only, zero real Qwen4 weights, NumPy BF16/FP32 emulation, one unpadded post-lookup site, five deterministic CPU repeats (unreplicated); arithmetic counts only, no native kernel parity, full-model fidelity or cryptographic proof."
+    conditions: "Three 12-token synthetic fixtures only, zero real Qwen4 weights, NumPy BF16/FP32 emulation, one unpadded post-lookup site, five deterministic CPU repeats (unreplicated); arithmetic counts only, no native kernel parity, full-model fidelity or cryptographic proof."
+    evidence: [experiments/20261207-309-qwen4-ple-injection/RESULTS.md, experiments/20261207-309-qwen4-ple-injection/PREREG.md, experiments/20261207-309-qwen4-ple-injection/ENV.json, experiments/20261207-309-qwen4-ple-injection/one-run.json, experiments/20261207-309-qwen4-ple-injection/repeats.json, experiments/20261207-309-qwen4-ple-injection/cost.json]
+    metrics:
+      - {name: ple309_f1_output_error, stat: median, value: 0.0051207232936224655, unit: ratio, n: 5, spread: {sd: 0, min: 0.0051207232936224655, max: 0.0051207232936224655}, hardware: cpu-epyc-rome-kvm-16, date: "2026-12-07", commit: "c41ba7b1ae3e4b6e23531da77ee6c0f9b1534e9d", source: experiments/20261207-309-qwen4-ple-injection/one-run.json, note: "F1 scaled normal synthetic output relative L2; five deterministic runs, not independent samples."}
+      - {name: ple309_linear_macs, stat: single, value: 20971520, unit: count, n: 1, spread: null, hardware: cpu-epyc-rome-kvm-16, date: "2026-12-07", commit: "c41ba7b1ae3e4b6e23531da77ee6c0f9b1534e9d", source: experiments/20261207-309-qwen4-ple-injection/cost.json, note: "Analytic key and shared value projection MACs per token at one site; not proof cost."}

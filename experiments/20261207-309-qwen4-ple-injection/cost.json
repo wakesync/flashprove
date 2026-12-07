@@ -1,0 +1,23 @@
+{
+  "broadcast_products": 8192,
+  "combined_linear_macs": 1516847104,
+  "conv_macs": 32768,
+  "gate_macs": 8192,
+  "key_macs": 16777216,
+  "linear_macs": 20971520,
+  "outer_adds_separately": 8192,
+  "ple_layers": 1,
+  "prior_ids": 2,
+  "q4a_linear_macs": 342360064,
+  "q4c_linear_macs": 1153515520,
+  "residual_adds": 8192,
+  "rms_groups": 12,
+  "rms_width": 2048,
+  "sigmoid": 4,
+  "signed_sqrt": 4,
+  "silu": 8192,
+  "state_bf16_bytes": 147456,
+  "state_q16_int32_bytes": 294912,
+  "state_scalars": 73728,
+  "value_macs": 4194304
+}
