@@ -1,0 +1,321 @@
+{
+  "cost": {
+    "broadcast_products": 8192,
+    "combined_linear_macs": 1516847104,
+    "conv_macs": 32768,
+    "gate_macs": 8192,
+    "key_macs": 16777216,
+    "linear_macs": 20971520,
+    "outer_adds_separately": 8192,
+    "ple_layers": 1,
+    "prior_ids": 2,
+    "q4a_linear_macs": 342360064,
+    "q4c_linear_macs": 1153515520,
+    "residual_adds": 8192,
+    "rms_groups": 12,
+    "rms_width": 2048,
+    "sigmoid": 4,
+    "signed_sqrt": 4,
+    "silu": 8192,
+    "state_bf16_bytes": 147456,
+    "state_q16_int32_bytes": 294912,
+    "state_scalars": 73728,
+    "value_macs": 4194304
+  },
+  "fixtures": {
+    "F1_scaled_normal": {
+      "errors": {
+        "gate_abs": 0.0552825927734375,
+        "output_abs": 0.062347412109375,
+        "rel_l2": 0.0051207232936224655
+      },
+      "f2_edges": null,
+      "mutation_mismatches": {
+        "missing_gain_plus_one": 98295,
+        "stale_conv_cache": 24574,
+        "swapped_stream_order": 98278,
+        "wrong_dilation": 90107,
+        "wrong_rms_grouping": 98259
+      },
+      "oracle_diff_raw_gate_output_cache": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "output_sha256": "78b4466d9c07bd8f809c02ab9833290eee6e9bf63fac2d73a2a817ce7de0b664",
+      "split_prefixcache_output_finalcache": [
+        [
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0,
+          0
+        ],
+        [
+          6,
+          0,
+          0,
+          0
+        ],
+        [
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          0,
+          0
+        ],
+        [
+          9,
+          0,
+          0,
+          0
+        ],
+        [
+          10,
+          0,
+          0,
+          0
+        ],
+        [
+          11,
+          0,
+          0,
+          0
+        ]
+      ],
+      "state_sha256": "4fb5f6853dd5f42f88c500ff2c1a44106df94db170be0268473669139a73e36d",
+      "verdict": "PASS"
+    },
+    "F2_zero_and_tiny_gate": {
+      "errors": {
+        "gate_abs": 1.52587890625e-05,
+        "output_abs": 0.020263671875,
+        "rel_l2": 0.0037157222186192723
+      },
+      "f2_edges": {
+        "eager": [
+          0.0,
+          6.742775440216064e-07,
+          -6.742775440216064e-07,
+          -0.00017261505126953125
+        ],
+        "ok": true,
+        "q32": [
+          0,
+          2896,
+          -2896,
+          -741017
+        ]
+      },
+      "mutation_mismatches": {
+        "missing_clamp_floor": 24,
+        "wrong_sign_at_zero": 12
+      },
+      "oracle_diff_raw_gate_output_cache": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "output_sha256": "55e5fe3ef21cc37e0049cd9d9737a049aa5a7bf40a6509163c3bfdf444ae8a9e",
+      "split_prefixcache_output_finalcache": [
+        [
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0,
+          0
+        ],
+        [
+          6,
+          0,
+          0,
+          0
+        ],
+        [
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          0,
+          0
+        ],
+        [
+          9,
+          0,
+          0,
+          0
+        ],
+        [
+          10,
+          0,
+          0,
+          0
+        ],
+        [
+          11,
+          0,
+          0,
+          0
+        ]
+      ],
+      "state_sha256": "54a53334d907f24098d554f74f8dd951b7c65b200562a4e464c8b68811395601",
+      "verdict": "PASS"
+    },
+    "F3_heavy_tail_outliers": {
+      "errors": {
+        "gate_abs": 0.0122833251953125,
+        "output_abs": 0.0926513671875,
+        "rel_l2": 0.0035826884152191144
+      },
+      "f2_edges": null,
+      "mutation_mismatches": {},
+      "oracle_diff_raw_gate_output_cache": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "output_sha256": "6cfa8ad80a777a3808643b28ac2e468fa692d428ea943c23a20e655419e8dc0f",
+      "split_prefixcache_output_finalcache": [
+        [
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0,
+          0
+        ],
+        [
+          6,
+          0,
+          0,
+          0
+        ],
+        [
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          0,
+          0
+        ],
+        [
+          9,
+          0,
+          0,
+          0
+        ],
+        [
+          10,
+          0,
+          0,
+          0
+        ],
+        [
+          11,
+          0,
+          0,
+          0
+        ]
+      ],
+      "state_sha256": "a8cd6336ccc4d4acbb4d4337f8771b13b5fee12b92e43f5f117364f24a7bde23",
+      "verdict": "PASS"
+    }
+  },
+  "honest_range_violations": 0,
+  "range_controls": {
+    "accumulator": true,
+    "rms_high": true,
+    "rms_low": true,
+    "root_high": true,
+    "root_low": true,
+    "sigmoid_high": true,
+    "sigmoid_low": true,
+    "silu_high": true,
+    "silu_low": true
+  },
+  "verdict": "PASS"
+}

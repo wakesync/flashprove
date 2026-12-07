@@ -1,0 +1,27 @@
+{
+  "verdict": "PASS",
+  "sha256": [
+    "5812f5d925821220e56d031468ddce14b8d3f0e725e52a1cbc5442cd9d80d5f6",
+    "5812f5d925821220e56d031468ddce14b8d3f0e725e52a1cbc5442cd9d80d5f6",
+    "5812f5d925821220e56d031468ddce14b8d3f0e725e52a1cbc5442cd9d80d5f6",
+    "5812f5d925821220e56d031468ddce14b8d3f0e725e52a1cbc5442cd9d80d5f6",
+    "5812f5d925821220e56d031468ddce14b8d3f0e725e52a1cbc5442cd9d80d5f6"
+  ],
+  "sample_sd": {
+    "F1_scaled_normal": {
+      "gate_abs": 0.0,
+      "output_abs": 0.0,
+      "rel_l2": 0.0
+    },
+    "F2_zero_and_tiny_gate": {
+      "gate_abs": 0.0,
+      "output_abs": 0.0,
+      "rel_l2": 0.0
+    },
+    "F3_heavy_tail_outliers": {
+      "gate_abs": 0.0,
+      "output_abs": 0.0,
+      "rel_l2": 0.0
+    }
+  }
+}
