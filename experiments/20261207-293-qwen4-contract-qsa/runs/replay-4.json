@@ -1,0 +1,80 @@
+{
+  "contract_sha256": "8aafdef69e97f993566f350c208a698a4d2ee0e606d921c86de7191df4607e3d",
+  "qsa": {
+    "continuation": {
+      "omitted_at_2052": {
+        "ascending": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "descending": [
+          2048,
+          2049,
+          2050,
+          2051
+        ]
+      },
+      "raw_int16_le_sha256": "3b8750cf1e1394b678f8a943d86c6e32e648fd87b7a03f7dd7a7cf46c2fdd1a0",
+      "rows": {
+        "alternating": {
+          "exact": 1024,
+          "missing_tail_detected": 768
+        },
+        "ascending": {
+          "exact": 1024,
+          "missing_tail_detected": 768
+        },
+        "descending": {
+          "exact": 1024,
+          "missing_tail_detected": 768
+        },
+        "tied": {
+          "exact": 1024,
+          "missing_tail_detected": 768
+        }
+      }
+    },
+    "prefill": {
+      "omitted_at_2052": {
+        "ascending": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "descending": [
+          2048,
+          2049,
+          2050,
+          2051
+        ]
+      },
+      "raw_int16_le_sha256": "3b8750cf1e1394b678f8a943d86c6e32e648fd87b7a03f7dd7a7cf46c2fdd1a0",
+      "rows": {
+        "alternating": {
+          "exact": 1024,
+          "future_group_detected": 1024,
+          "missing_tail_detected": 768
+        },
+        "ascending": {
+          "exact": 1024,
+          "future_group_detected": 1024,
+          "missing_tail_detected": 768
+        },
+        "descending": {
+          "exact": 1024,
+          "future_group_detected": 1024,
+          "missing_tail_detected": 768
+        },
+        "tied": {
+          "exact": 1024,
+          "future_group_detected": 1024,
+          "missing_tail_detected": 768
+        }
+      }
+    }
+  },
+  "verdict": "PASS"
+}
