@@ -2317,6 +2317,8 @@ def _run_supervised_candidate(
     cleaned_up = False
     reap_attempted = False
     exit_perf: float | None = None
+    exit_monotonic: float | None = None
+    post_exit_drain_deadline: float | None = None
     wall_s = 0.0
     cpu_s = 0.0
     pidfd: int | None = None
@@ -2330,7 +2332,12 @@ def _run_supervised_candidate(
         sel.register(proc.stderr, selectors.EVENT_READ, ("stderr", stderr_buf, stderr_cap))
 
         while sel.get_map():
-            wait_left = call_deadline - time.monotonic()
+            active_deadline = (
+                post_exit_drain_deadline
+                if post_exit_drain_deadline is not None
+                else call_deadline
+            )
+            wait_left = active_deadline - time.monotonic()
             if wait_left <= 0.0:
                 timed_out = True
                 break
@@ -2339,7 +2346,18 @@ def _run_supervised_candidate(
                 if key.data[0] == "pidfd":
                     if exit_perf is None:
                         exit_perf = time.perf_counter()
+                        exit_monotonic = time.monotonic()
                     sel.unregister(key.fileobj)
+                    if exit_monotonic is not None and exit_monotonic > call_deadline:
+                        timed_out = True
+                        break
+                    if post_exit_drain_deadline is None and exit_monotonic is not None:
+                        post_exit_drain_deadline = max(
+                            call_deadline,
+                            exit_monotonic + 0.05,
+                        )
+            if timed_out:
+                break
             for key, _ in events:
                 stream_name, buf, cap = key.data
                 if stream_name == "pidfd":
@@ -2361,9 +2379,13 @@ def _run_supervised_candidate(
             if cap_error is not None:
                 break
 
-        if not timed_out and cap_error is None:
-            if pidfd is not None and exit_perf is None:
+        if not timed_out and cap_error is None and pidfd is not None:
+            if exit_perf is None or exit_monotonic is None:
                 fail(f"{context}: candidate streams closed without pidfd exit notification")
+            if exit_monotonic > call_deadline:
+                timed_out = True
+
+        if not timed_out and cap_error is None:
             # Verify candidate PID visibility BEFORE reaping it (still an unreaped zombie
             # on Linux because pidfd readiness does not reap).
             _verify_candidate_visible_in_proc(
@@ -2373,7 +2395,11 @@ def _run_supervised_candidate(
             )
             wait_left = (
                 max(0.05, call_deadline - time.monotonic())
-                if pidfd is not None
+                if (
+                    pidfd is not None
+                    and exit_monotonic is not None
+                    and exit_monotonic <= call_deadline
+                )
                 else (call_deadline - time.monotonic())
             )
             if wait_left <= 0.0:

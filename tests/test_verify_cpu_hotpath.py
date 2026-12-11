@@ -2784,6 +2784,299 @@ class VerifyCpuHotpathTests(unittest.TestCase):
             self.assertEqual(rc, 1)
             self.assertIn("PR_SET_DUMPABLE", "".join(err_buf))
 
+    def test_late_exit_in_final_readiness_batch_rejected(self) -> None:
+        mod = load_module()
+        if not sys.platform.startswith("linux"):
+            self.skipTest("pidfd exit deadline test requires Linux")
+
+        real_selector_cls = mod.selectors.DefaultSelector
+        real_monotonic = time.monotonic
+        clock = {"now": 1000.99}
+        exec_deadline = 1001.0
+        job_deadline = 1030.0
+        verify_calls = {"count": 0}
+
+        class CombinedLateBatchSelector:
+            def __init__(self) -> None:
+                self._inner = real_selector_cls()
+                self._delivered = False
+
+            def register(self, fileobj: Any, events: int, data: Any = None) -> Any:
+                return self._inner.register(fileobj, events, data)
+
+            def unregister(self, fileobj: Any) -> Any:
+                return self._inner.unregister(fileobj)
+
+            def get_map(self) -> Any:
+                return self._inner.get_map()
+
+            def close(self) -> None:
+                self._inner.close()
+
+            def select(self, timeout: float | None = None) -> list[tuple[Any, int]]:
+                if not self._delivered:
+                    ready_by_fd: dict[int, tuple[Any, int]] = {}
+                    expected = len(self._inner.get_map())
+                    wait_until = real_monotonic() + 5.0
+                    while len(ready_by_fd) < expected and real_monotonic() < wait_until:
+                        for key, mask in self._inner.select(timeout=0.05):
+                            ready_by_fd[key.fd] = (key, mask)
+                    self._delivered = True
+                    # Pre-select check saw 1000.99 < 1001.0; exit is observed at 1001.05 > call_deadline
+                    # together with both stream EOFs in the same final batch.
+                    assert len(ready_by_fd) == expected
+                    clock["now"] = 1001.05
+                    return list(ready_by_fd.values())
+                return self._inner.select(timeout=timeout)
+
+        def fail_if_verify_called(*args: Any, **kwargs: Any) -> None:
+            verify_calls["count"] += 1
+
+        with tempfile.TemporaryDirectory(prefix="fp-unit-late-exit-") as td:
+            child_env = mod.make_minimal_env(Path(td), Path(td))
+            with (
+                mock.patch.object(mod, "ensure_child_subreaper", return_value=True),
+                mock.patch.object(
+                    mod, "_verify_candidate_visible_in_proc", side_effect=fail_if_verify_called
+                ),
+                mock.patch.object(mod.time, "monotonic", side_effect=lambda: clock["now"]),
+                mock.patch.object(
+                    mod.selectors, "DefaultSelector", return_value=CombinedLateBatchSelector()
+                ),
+            ):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "exceeded timeout"):
+                    mod._run_supervised_candidate(
+                        ["/bin/true"],
+                        cwd=Path(td),
+                        child_env=child_env,
+                        timeout_s=1.0,
+                        exec_deadline=exec_deadline,
+                        job_deadline=job_deadline,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="late-exit-final-batch",
+                        measure_cpu=True,
+                    )
+            clock["now"] = 1000.99
+            with (
+                mock.patch.object(mod, "ensure_child_subreaper", return_value=True),
+                mock.patch.object(
+                    mod, "_verify_candidate_visible_in_proc", side_effect=fail_if_verify_called
+                ),
+                mock.patch.object(mod.time, "monotonic", side_effect=lambda: clock["now"]),
+                mock.patch.object(
+                    mod.selectors, "DefaultSelector", return_value=CombinedLateBatchSelector()
+                ),
+            ):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "whole-job deadline"):
+                    mod._run_supervised_candidate(
+                        ["/bin/true"],
+                        cwd=Path(td),
+                        child_env=child_env,
+                        timeout_s=30.0,
+                        exec_deadline=1030.0,
+                        job_deadline=1001.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="late-exit-final-batch-job-deadline",
+                        measure_cpu=True,
+                    )
+        self.assertEqual(verify_calls["count"], 0)
+
+    def test_ontime_exit_with_late_cleanup_and_pipe_drain_accepted(self) -> None:
+        mod = load_module()
+        if not sys.platform.startswith("linux"):
+            self.skipTest("pidfd exit deadline test requires Linux")
+
+        real_selector_cls = mod.selectors.DefaultSelector
+        real_monotonic = time.monotonic
+        real_verify = mod._verify_candidate_visible_in_proc
+        exec_deadline = 1001.0
+        job_deadline = 1030.0
+
+        # (a) Exit observed on time (1000.995 <= 1001.0) in final batch; post-exit /proc
+        # visibility check and reaping push clock past call_deadline (1001.04) within grace.
+        clock_a = {"now": 1000.99}
+        verify_calls_a = {"count": 0}
+
+        class CombinedOnTimeBatchSelector:
+            def __init__(self) -> None:
+                self._inner = real_selector_cls()
+                self._delivered = False
+
+            def register(self, fileobj: Any, events: int, data: Any = None) -> Any:
+                return self._inner.register(fileobj, events, data)
+
+            def unregister(self, fileobj: Any) -> Any:
+                return self._inner.unregister(fileobj)
+
+            def get_map(self) -> Any:
+                return self._inner.get_map()
+
+            def close(self) -> None:
+                self._inner.close()
+
+            def select(self, timeout: float | None = None) -> list[tuple[Any, int]]:
+                if not self._delivered:
+                    ready_by_fd: dict[int, tuple[Any, int]] = {}
+                    expected = len(self._inner.get_map())
+                    wait_until = real_monotonic() + 5.0
+                    while len(ready_by_fd) < expected and real_monotonic() < wait_until:
+                        for key, mask in self._inner.select(timeout=0.05):
+                            ready_by_fd[key.fd] = (key, mask)
+                    self._delivered = True
+                    assert len(ready_by_fd) == expected
+                    clock_a["now"] = 1000.995
+                    return list(ready_by_fd.values())
+                return self._inner.select(timeout=timeout)
+
+        def late_cleanup_verify(
+            supervisor_pid: int,
+            candidate_pid: int,
+            *,
+            context: str = "candidate procfs visibility",
+        ) -> None:
+            verify_calls_a["count"] += 1
+            clock_a["now"] = 1001.04
+            real_verify(supervisor_pid, candidate_pid, context=context)
+
+        with tempfile.TemporaryDirectory(prefix="fp-unit-ontime-cleanup-") as td:
+            child_env = mod.make_minimal_env(Path(td), Path(td))
+            with (
+                mock.patch.object(mod, "ensure_child_subreaper", return_value=True),
+                mock.patch.object(
+                    mod, "_verify_candidate_visible_in_proc", side_effect=late_cleanup_verify
+                ),
+                mock.patch.object(mod.time, "monotonic", side_effect=lambda: clock_a["now"]),
+                mock.patch.object(
+                    mod.selectors, "DefaultSelector", return_value=CombinedOnTimeBatchSelector()
+                ),
+            ):
+                res_a = mod._run_supervised_candidate(
+                    ["/bin/true"],
+                    cwd=Path(td),
+                    child_env=child_env,
+                    timeout_s=1.0,
+                    exec_deadline=exec_deadline,
+                    job_deadline=job_deadline,
+                    stdout_cap=4096,
+                    stderr_cap=4096,
+                    context="ontime-exit-late-cleanup",
+                    measure_cpu=True,
+                )
+        self.assertEqual(res_a.returncode, 0)
+        self.assertEqual(verify_calls_a["count"], 1)
+
+        # (b) Exit observed on time (1000.995 <= 1001.0) in batch 1, then clock crosses
+        # call_deadline (1001.02 <= 1000.995 + 0.05) before buffered stdout drains in batch 2.
+        clock_b = {"now": 1000.99}
+
+        class SplitOnTimeDrainSelector:
+            def __init__(self, post_pidfd_clock: float, clock_ref: dict[str, float]) -> None:
+                self._inner = real_selector_cls()
+                self._clock = clock_ref
+                self._post_pidfd_clock = post_pidfd_clock
+                self._pidfd_obj: Any = None
+                self._pidfd_sent = False
+
+            def register(self, fileobj: Any, events: int, data: Any = None) -> Any:
+                key = self._inner.register(fileobj, events, data)
+                if data is not None and data[0] == "pidfd":
+                    self._pidfd_obj = fileobj
+                return key
+
+            def unregister(self, fileobj: Any) -> Any:
+                res = self._inner.unregister(fileobj)
+                if fileobj is self._pidfd_obj:
+                    self._clock["now"] = self._post_pidfd_clock
+                return res
+
+            def get_map(self) -> Any:
+                return self._inner.get_map()
+
+            def close(self) -> None:
+                self._inner.close()
+
+            def select(self, timeout: float | None = None) -> list[tuple[Any, int]]:
+                if not self._pidfd_sent:
+                    wait_until = real_monotonic() + 5.0
+                    while real_monotonic() < wait_until:
+                        events = self._inner.select(timeout=0.05)
+                        pidfd_events = [
+                            (k, m) for k, m in events if k.data[0] == "pidfd"
+                        ]
+                        if pidfd_events:
+                            self._pidfd_sent = True
+                            self._clock["now"] = 1000.995
+                            return pidfd_events
+                return self._inner.select(timeout=timeout)
+
+        with tempfile.TemporaryDirectory(prefix="fp-unit-ontime-drain-") as td:
+            child_env = mod.make_minimal_env(Path(td), Path(td))
+            with (
+                mock.patch.object(mod, "ensure_child_subreaper", return_value=True),
+                mock.patch.object(mod.time, "monotonic", side_effect=lambda: clock_b["now"]),
+                mock.patch.object(
+                    mod.selectors,
+                    "DefaultSelector",
+                    return_value=SplitOnTimeDrainSelector(1001.02, clock_b),
+                ),
+            ):
+                res_b = mod._run_supervised_candidate(
+                    [
+                        sys.executable,
+                        "-I",
+                        "-B",
+                        "-c",
+                        "import sys; sys.stdout.write('on-time-buffered\\n'); sys.stdout.flush()",
+                    ],
+                    cwd=Path(td),
+                    child_env=child_env,
+                    timeout_s=1.0,
+                    exec_deadline=exec_deadline,
+                    job_deadline=job_deadline,
+                    stdout_cap=4096,
+                    stderr_cap=4096,
+                    context="ontime-exit-late-pipe-drain",
+                    measure_cpu=True,
+                )
+        self.assertEqual(res_b.returncode, 0)
+        self.assertEqual(res_b.stdout, "on-time-buffered\n")
+
+        # (c) Exit observed on time (1000.995 <= 1001.0), but remaining stream drain stalls
+        # past post-exit drain grace (1001.10 > 1000.995 + 0.05) -> must still fail closed.
+        clock_c = {"now": 1000.99}
+        with tempfile.TemporaryDirectory(prefix="fp-unit-ontime-drain-expired-") as td:
+            child_env = mod.make_minimal_env(Path(td), Path(td))
+            with (
+                mock.patch.object(mod, "ensure_child_subreaper", return_value=True),
+                mock.patch.object(mod.time, "monotonic", side_effect=lambda: clock_c["now"]),
+                mock.patch.object(
+                    mod.selectors,
+                    "DefaultSelector",
+                    return_value=SplitOnTimeDrainSelector(1001.10, clock_c),
+                ),
+            ):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "exceeded timeout"):
+                    mod._run_supervised_candidate(
+                        [
+                            sys.executable,
+                            "-I",
+                            "-B",
+                            "-c",
+                            "import sys; sys.stdout.write('stalled-drain\\n'); sys.stdout.flush()",
+                        ],
+                        cwd=Path(td),
+                        child_env=child_env,
+                        timeout_s=1.0,
+                        exec_deadline=exec_deadline,
+                        job_deadline=job_deadline,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="ontime-exit-drain-grace-expired",
+                        measure_cpu=True,
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()
