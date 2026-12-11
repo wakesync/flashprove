@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+import errno
 import hashlib
 import importlib.util
 import json
@@ -1170,8 +1171,14 @@ class VerifyCpuHotpathTests(unittest.TestCase):
             self.assertEqual(res["heldout_used"], 1)
             self.assertEqual(res["heldout_pool_size"], 1)
 
-            # Mismatched held-out reference stdout must fail closed.
-            heldout_ref.write_text("mismatched ref\n", encoding="utf-8")
+            # Valid-shape but content-mismatched held-out reference stdout must fail closed.
+            heldout_ref.write_text(
+                "---- stage key ---- 1 thread(s), 0.777 s\n"
+                "accounting: different deterministic line\n"
+                f"result-v1 status=0 claim=exact-match id={heldout_id} build={'c' * 64}\n"
+                "YES\n",
+                encoding="utf-8",
+            )
             with patched_env(
                 {
                     "FLASHPROVE_BENCH_REPS": "1",
@@ -1290,6 +1297,490 @@ class VerifyCpuHotpathTests(unittest.TestCase):
                     pinned_hashes=pins,
                     job_deadline=expired,
                 )
+
+    def test_procfs_unreadable_before_launch_fails_closed_before_candidate(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-proc-pre-") as td:
+            root = Path(td) / "repo"
+            build_marker = Path(td) / "build_ran.marker"
+            pins = build_synthetic_repo(root, build_marker_file=build_marker)
+
+            # (1) Unreadable /proc before run_all fails closed before verifier/build.sh runs.
+            real_listdir = os.listdir
+
+            def fail_proc_listdir(path: object = ".") -> list[str]:
+                if str(path) == "/proc":
+                    raise PermissionError(errno.EACCES, "Permission denied", "/proc")
+                return real_listdir(path)
+
+            with mock.patch.object(mod.os, "listdir", side_effect=fail_proc_listdir):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "cannot list /proc"):
+                    mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+            self.assertFalse(build_marker.exists())
+
+            # (2) Missing /proc before run_bounded_command fails closed before spawning candidate.
+            cand_marker = Path(td) / "cand_ran.marker"
+            real_is_dir = Path.is_dir
+
+            def missing_proc_is_dir(self_path: Path) -> bool:
+                if str(self_path) == "/proc":
+                    return False
+                return real_is_dir(self_path)
+
+            with mock.patch.object(Path, "is_dir", autospec=True, side_effect=missing_proc_is_dir):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "procfs unavailable"):
+                    mod.run_bounded_command(
+                        [
+                            sys.executable,
+                            "-I",
+                            "-B",
+                            "-c",
+                            f"open({str(cand_marker)!r}, 'w').write('ran')",
+                        ],
+                        cwd=Path(td),
+                        timeout_s=5.0,
+                        job_deadline=time.monotonic() + 30.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="procfs-missing-prelaunch",
+                    )
+            self.assertFalse(cand_marker.exists())
+
+            # (3) Self /proc/<pid>/stat missing or unreadable fails closed before launch.
+            my_pid = str(os.getpid())
+            with mock.patch.object(
+                mod.os,
+                "listdir",
+                side_effect=lambda p=".": (
+                    [n for n in real_listdir(p) if n != my_pid]
+                    if str(p) == "/proc"
+                    else real_listdir(p)
+                ),
+            ):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "not visible in /proc"):
+                    mod.verify_procfs_visibility("self-missing-check")
+
+    def test_procfs_visibility_loss_or_permission_error_during_reap_fails_closed(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-proc-reap-") as td:
+            # (a) Persistent PermissionError on a /proc/<pid>/stat entry during reap fails closed.
+            real_open = os.open
+            real_listdir = os.listdir
+            calls = {"proc_lists": 0}
+
+            def listdir_with_fake_pid(path: object = ".") -> list[str]:
+                if str(path) == "/proc":
+                    calls["proc_lists"] += 1
+                    entries = real_listdir(path)
+                    if calls["proc_lists"] >= 2 and "999998" not in entries:
+                        return entries + ["999998"]
+                    return entries
+                return real_listdir(path)
+
+            def open_perm_err(path: object, flags: int, *args: object, **kwargs: object) -> int:
+                if str(path) == "/proc/999998/stat":
+                    raise PermissionError(errno.EACCES, "Permission denied", "/proc/999998/stat")
+                return real_open(path, flags, *args, **kwargs)
+
+            with (
+                mock.patch.object(mod.os, "listdir", side_effect=listdir_with_fake_pid),
+                mock.patch.object(mod.os, "open", side_effect=open_perm_err),
+            ):
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "persistent procfs read failure"
+                ):
+                    mod.run_bounded_command(
+                        [sys.executable, "-I", "-B", "-c", "print('ok')"],
+                        cwd=Path(td),
+                        timeout_s=5.0,
+                        job_deadline=time.monotonic() + 30.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="procfs-perm-during-reap",
+                    )
+
+            # (b) Complete procfs visibility loss (EIO on /proc listdir) during reap fails closed.
+            calls["proc_lists"] = 0
+
+            def listdir_lose_proc(path: object = ".") -> list[str]:
+                if str(path) == "/proc":
+                    calls["proc_lists"] += 1
+                    if calls["proc_lists"] >= 2:
+                        raise OSError(errno.EIO, "Input/output error", "/proc")
+                return real_listdir(path)
+
+            with mock.patch.object(mod.os, "listdir", side_effect=listdir_lose_proc):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "cannot list /proc"):
+                    mod.run_bounded_command(
+                        [sys.executable, "-I", "-B", "-c", "print('ok')"],
+                        cwd=Path(td),
+                        timeout_s=5.0,
+                        job_deadline=time.monotonic() + 30.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="procfs-loss-during-reap",
+                    )
+
+    def test_targeted_waitpid_returning_zero_fails_closed(self) -> None:
+        mod = load_module()
+        fake_pid = 999997
+        real_waitpid = os.waitpid
+        real_kill = os.kill
+        waitpid_args: list[tuple[int, int]] = []
+
+        def fake_waitpid(pid: int, options: int) -> tuple[int, int]:
+            waitpid_args.append((pid, options))
+            if pid == fake_pid:
+                return (0, 0)
+            return real_waitpid(pid, options)
+
+        def fake_kill(pid: int, sig: int) -> None:
+            if pid == fake_pid:
+                return None
+            return real_kill(pid, sig)
+
+        scan_calls = {"n": 0}
+
+        def fake_descendants(
+            root_pid: int, exclude_roots: set[int], *, context: str = ""
+        ) -> list[int]:
+            scan_calls["n"] += 1
+            return [fake_pid] if scan_calls["n"] == 1 else []
+
+        with (
+            mock.patch.object(mod, "_list_proc_descendants", side_effect=fake_descendants),
+            mock.patch.object(mod.os, "waitpid", side_effect=fake_waitpid),
+            mock.patch.object(mod.os, "kill", side_effect=fake_kill),
+        ):
+            reaped, killed, remaining = mod._reap_subreaper_descendants(
+                set(), wait_s=0.05
+            )
+        self.assertEqual(reaped, 0)
+        self.assertGreaterEqual(killed, 1)
+        self.assertGreaterEqual(remaining, 1)
+        self.assertTrue(all(pid != -1 for pid, _ in waitpid_args))
+
+        # Verify run_bounded_command fails closed when waitpid returns 0 for a descendant.
+        with tempfile.TemporaryDirectory(prefix="fp-unit-wpzero-") as td:
+            scan_calls["n"] = 0
+            with (
+                mock.patch.object(mod, "_list_proc_descendants", side_effect=fake_descendants),
+                mock.patch.object(mod.os, "waitpid", side_effect=fake_waitpid),
+                mock.patch.object(mod.os, "kill", side_effect=fake_kill),
+                mock.patch.object(mod, "KILL_REAP_TIMEOUT_S", 0.05),
+            ):
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError,
+                    r"lingering or escaped descendant.*remaining_alive=1",
+                ):
+                    mod.run_bounded_command(
+                        [sys.executable, "-I", "-B", "-c", "print('ok')"],
+                        cwd=Path(td),
+                        timeout_s=5.0,
+                        job_deadline=time.monotonic() + 30.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="waitpid-zero-survivor",
+                    )
+
+    def test_targeted_descendant_reaping_does_not_reap_unrelated_child(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-unrelated-") as td:
+            unrelated = subprocess.Popen(
+                [sys.executable, "-I", "-B", "-c", "raise SystemExit(7)"],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            try:
+                # Wait until unrelated has exited and sits as a waitable zombie child.
+                deadline = time.monotonic() + 5.0
+                while time.monotonic() < deadline:
+                    stat_text = Path(f"/proc/{unrelated.pid}/stat").read_text(encoding="utf-8")
+                    rparen = stat_text.rfind(")")
+                    state = stat_text[rparen + 2 :].split()[0]
+                    if state == "Z":
+                        break
+                    time.sleep(0.01)
+
+                waitpid_targets: list[int] = []
+                real_waitpid = os.waitpid
+
+                def spy_waitpid(pid: int, options: int) -> tuple[int, int]:
+                    waitpid_targets.append(pid)
+                    return real_waitpid(pid, options)
+
+                with mock.patch.object(mod.os, "waitpid", side_effect=spy_waitpid):
+                    res = mod.run_bounded_command(
+                        [sys.executable, "-I", "-B", "-c", "print('hello')"],
+                        cwd=Path(td),
+                        timeout_s=5.0,
+                        job_deadline=time.monotonic() + 30.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="unrelated-child-preserved",
+                    )
+                self.assertEqual(res.returncode, 0)
+                self.assertEqual(res.stdout.strip(), "hello")
+                self.assertNotIn(-1, waitpid_targets)
+                self.assertNotIn(unrelated.pid, waitpid_targets)
+
+                # Unrelated child's exit status must still be intact and waitable by its owner.
+                wpid, status = os.waitpid(unrelated.pid, os.WNOHANG)
+                self.assertEqual(wpid, unrelated.pid)
+                self.assertTrue(os.WIFEXITED(status))
+                self.assertEqual(os.WEXITSTATUS(status), 7)
+                unrelated.returncode = 7
+            finally:
+                if unrelated.returncode is None:
+                    unrelated.kill()
+                    unrelated.wait()
+
+    def test_whole_job_deadline_expiring_during_final_cleanup_fails_closed(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-finaldl-") as td:
+            root = Path(td) / "repo"
+            tmp_base = Path(td) / "tmp"
+            tmp_base.mkdir(mode=0o700)
+            pins = build_synthetic_repo(root)
+
+            clock = {"now": 1000.0}
+            real_remove = mod._remove_tree_bounded
+            triggered = {"hit": False}
+
+            def fake_monotonic() -> float:
+                return clock["now"]
+
+            def remove_advancing_clock(
+                path: Path,
+                *,
+                deadline: float | None = None,
+                max_entries: int = mod.MAX_CLEANUP_ENTRIES,
+            ) -> bool:
+                if path.name.startswith("fp-oracle-"):
+                    triggered["hit"] = True
+                    # Advance fake clock past job_deadline (1000 + 30 = 1030) during final cleanup.
+                    clock["now"] = 1050.0
+                return real_remove(path, deadline=deadline, max_entries=max_entries)
+
+            with patched_env(
+                {
+                    "FLASHPROVE_BENCH_REPS": "1",
+                    "FLASHPROVE_BENCH_WARMUP": "0",
+                    "FLASHPROVE_TOTAL_TIMEOUT_S": "30",
+                    "TMPDIR": str(tmp_base),
+                }
+            ):
+                with (
+                    mock.patch.object(mod.time, "monotonic", side_effect=fake_monotonic),
+                    mock.patch.object(
+                        mod, "_remove_tree_bounded", side_effect=remove_advancing_clock
+                    ),
+                ):
+                    with self.assertRaisesRegex(
+                        mod.VerifierCheckError, "whole-job deadline exceeded"
+                    ):
+                        mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+            self.assertTrue(triggered["hit"])
+            # Clean up any bounded-aborted tempdirs inside test-scoped tmp_base before exit.
+            real_remove(tmp_base)
+
+    def test_cleanup_does_not_chmod_regular_files_or_external_hardlinks(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-hlink-") as td:
+            base = Path(td)
+            external_file = base / "external_secret.txt"
+            external_file.write_text("immutable\n", encoding="utf-8")
+            os.chmod(external_file, 0o400)
+
+            external_dir = base / "external_dir"
+            external_dir.mkdir(mode=0o500)
+            external_target_file = external_dir / "keep.txt"
+            os.chmod(external_dir, 0o700)
+            external_target_file.write_text("keep\n", encoding="utf-8")
+            os.chmod(external_target_file, 0o400)
+            os.chmod(external_dir, 0o500)
+
+            try:
+                with mod.private_tempdir("fp-hlink-") as temp_root:
+                    sub = temp_root / "ro_sub"
+                    sub.mkdir(mode=0o700)
+                    linked = sub / "hardlink.txt"
+                    os.link(external_file, linked)
+                    os.symlink(external_dir, temp_root / "ext_link")
+                    os.chmod(sub, 0o500)
+
+                self.assertFalse(temp_root.exists())
+                self.assertTrue(external_file.exists())
+                self.assertEqual(stat.S_IMODE(os.lstat(external_file).st_mode), 0o400)
+                self.assertTrue(external_dir.exists())
+                self.assertEqual(stat.S_IMODE(os.lstat(external_dir).st_mode), 0o500)
+                self.assertTrue(external_target_file.exists())
+                self.assertEqual(stat.S_IMODE(os.lstat(external_target_file).st_mode), 0o400)
+
+                # Symlink at root must not be followed, chmodded, or deleted.
+                root_link = base / "root_symlink"
+                os.symlink(external_dir, root_link)
+                self.assertFalse(mod._remove_tree_bounded(root_link))
+                self.assertTrue(external_dir.exists())
+                self.assertEqual(stat.S_IMODE(os.lstat(external_dir).st_mode), 0o500)
+                self.assertTrue(external_target_file.exists())
+            finally:
+                os.chmod(external_dir, 0o700)
+                os.chmod(external_file, 0o600)
+
+    def test_source_tree_hash_propagates_walk_error_and_enforces_bounds(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-walk-") as td:
+            root = Path(td)
+            build_synthetic_repo(root)
+
+            # (1) os.walk onerror propagates directory traversal failures immediately.
+            unreadable = root / "blocks" / "unreadable_sub"
+            unreadable.mkdir(mode=0o700)
+            (unreadable / "hidden.h").write_text("// hidden\n", encoding="utf-8")
+            os.chmod(unreadable, 0o000)
+            try:
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "directory traversal error"
+                ):
+                    mod.hash_build_input_trees(root)
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "directory traversal error"
+                ):
+                    mod.compute_source_digest(root)
+            finally:
+                os.chmod(unreadable, 0o700)
+
+            # (2) Entry count and total byte size bounds fail closed.
+            with mock.patch.object(mod, "MAX_SOURCE_TREE_ENTRIES", 2):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "entry count"):
+                    mod.hash_build_input_trees(root)
+            with mock.patch.object(mod, "MAX_SOURCE_TREE_TOTAL_BYTES", 1):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "total bytes"):
+                    mod.hash_build_input_trees(root)
+
+    def test_heldout_pool_streaming_enumeration_counts_ignored_entries_and_errors(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-pool-bounds-") as td:
+            root = Path(td) / "repo"
+            build_marker = Path(td) / "build_ran.marker"
+            pins = build_synthetic_repo(
+                root,
+                build_marker_file=build_marker,
+                accept_custom_proof_prefix=b"POOL",
+            )
+
+            pool_dir = Path(td) / "pool"
+            pool_dir.mkdir(mode=0o700)
+            for idx in range(2):
+                cdir = pool_dir / f"case_{idx:02d}"
+                cid = f"{0xb0 + idx:064x}"
+                write_synthetic_proof_dir(
+                    cdir,
+                    ident=cid,
+                    proof_bytes=b"POOL" + f"{idx:012d}".encode("ascii"),
+                )
+                (cdir / "ref.stdout").write_text(
+                    "---- stage key ---- 1 thread(s), 0.777 s\n"
+                    "accounting: deterministic line\n"
+                    f"result-v1 status=0 claim=exact-match id={cid} build={'c' * 64}\n"
+                    "YES\n",
+                    encoding="utf-8",
+                )
+
+            # Flood pool dir with ignored dotfiles and regular files exceeding entry limit.
+            for idx in range(mod.MAX_HELDOUT_POOL_ENTRIES):
+                name = f".ignored_{idx:04d}" if idx % 2 == 0 else f"junk_{idx:04d}.txt"
+                (pool_dir / name).write_text("x", encoding="utf-8")
+
+            with patched_env(
+                {
+                    "FLASHPROVE_BENCH_REPS": "1",
+                    "FLASHPROVE_BENCH_WARMUP": "0",
+                    "FLASHPROVE_HELDOUT_PROOF_DIR": str(pool_dir),
+                    "FLASHPROVE_HELDOUT_REF_STDOUT": None,
+                    "FLASHPROVE_HELDOUT_PROOF_ID": None,
+                }
+            ):
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "exceeds maximum supported entry count"
+                ):
+                    mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+            self.assertFalse(build_marker.exists())
+
+            # Scan error during os.scandir must propagate before candidate execution.
+            real_scandir = os.scandir
+
+            def fail_pool_scandir(path: object = "."):
+                if Path(str(path)) == pool_dir:
+                    raise PermissionError(errno.EACCES, "Permission denied", str(pool_dir))
+                return real_scandir(path)
+
+            with (
+                patched_env(
+                    {
+                        "FLASHPROVE_BENCH_REPS": "1",
+                        "FLASHPROVE_BENCH_WARMUP": "0",
+                        "FLASHPROVE_HELDOUT_PROOF_DIR": str(pool_dir),
+                        "FLASHPROVE_HELDOUT_REF_STDOUT": None,
+                        "FLASHPROVE_HELDOUT_PROOF_ID": None,
+                    }
+                ),
+                mock.patch.object(mod.os, "scandir", side_effect=fail_pool_scandir),
+            ):
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "cannot list held-out pool directory"
+                ):
+                    mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+            self.assertFalse(build_marker.exists())
+
+    def test_heldout_malformed_ref_stdout_fails_before_build_execution(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-heldout-badref-") as td:
+            root = Path(td) / "repo"
+            build_marker = Path(td) / "build_ran.marker"
+            pins = build_synthetic_repo(root, build_marker_file=build_marker)
+
+            heldout_dir = Path(td) / "heldout"
+            heldout_id = "e" * 64
+            write_synthetic_proof_dir(heldout_dir, ident=heldout_id)
+            heldout_ref = Path(td) / "heldout-ref.stdout"
+
+            bad_transcripts = [
+                ("not a valid transcript\n", "accepting 'YES' verdict"),
+                ("accounting: only yes\nYES\n", "exactly one result-v1 line"),
+                (
+                    f"result-v1 status=1 claim=exact-match id={heldout_id} build={'c' * 64}\nYES\n",
+                    "status must be '0'",
+                ),
+                (
+                    f"result-v1 status=0 claim=exact-match id={'a' * 64} build={'c' * 64}\nYES\n",
+                    "id mismatch",
+                ),
+                (
+                    f"result-v1 status=0 status=1 claim=exact-match id={heldout_id} build={'c' * 64}\nYES\n",
+                    "duplicate result-v1 key",
+                ),
+                (
+                    f"result-v1 status=0 claim=exact-match id={heldout_id} build=nothex\nYES\n",
+                    "64-hex digest",
+                ),
+            ]
+            for content, pattern in bad_transcripts:
+                heldout_ref.write_text(content, encoding="utf-8")
+                with patched_env(
+                    {
+                        "FLASHPROVE_BENCH_REPS": "1",
+                        "FLASHPROVE_BENCH_WARMUP": "0",
+                        "FLASHPROVE_HELDOUT_PROOF_DIR": str(heldout_dir),
+                        "FLASHPROVE_HELDOUT_REF_STDOUT": str(heldout_ref),
+                        "FLASHPROVE_HELDOUT_PROOF_ID": heldout_id,
+                    }
+                ):
+                    with self.assertRaisesRegex(mod.VerifierCheckError, pattern):
+                        mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+                self.assertFalse(build_marker.exists())
 
 
 if __name__ == "__main__":

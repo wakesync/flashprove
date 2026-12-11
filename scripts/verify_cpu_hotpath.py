@@ -66,13 +66,17 @@ Threat model and isolation boundaries:
       all regular files under verifier/, prover/, and blocks/ are hashed before
       and after the build to catch untracked header/include mutations.
     - Process containment and accounting: on Linux, PR_SET_CHILD_SUBREAPER is
-      enabled (fail closed if prctl fails) so orphaned or setsid descendants
-      reparent to the oracle instead of init. Every candidate/helper subprocess
-      uses bounded per-stream stdout/stderr capture, start_new_session, process
+      enabled (fail closed if prctl fails) and /proc visibility (directory
+      enumeration and self /proc/<pid>/stat readability) is verified before
+      launching any candidate so orphaned or setsid descendants reparent to
+      the oracle instead of init. Every candidate/helper subprocess uses
+      bounded per-stream stdout/stderr capture, start_new_session, process
       group cleanup (treating PermissionError as failure), /proc descendant
-      tree termination, and waitpid reaping; RUSAGE_CHILDREN is sampled only
-      after reaping all descendants, and any lingering/escaped descendant fails
-      closed.
+      tree termination (failing closed on procfs unavailability or persistent
+      permission/IO errors), and targeted waitpid(pid, WNOHANG) reaping of
+      owned descendants only (never waitpid(-1)); RUSAGE_CHILDREN is sampled
+      only after reaping all descendants, and any lingering, unwaitable, or
+      escaped descendant fails closed.
     - Altered-proof suite runs directly inside this script via the same bounded
       per-stream runner, strict result-v1 validator (enforcing expected build=
       digest and rejecting duplicate keys on accepting calls), and subreaper
@@ -114,6 +118,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import ctypes
+import errno
 import hashlib
 import json
 import math
@@ -132,7 +137,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from typing import Iterator, NamedTuple, NoReturn
+from typing import Any, Iterator, NamedTuple, NoReturn
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DIFFERENTIAL_REF_REL = "research/performance/real/results/differential-final"
@@ -166,7 +171,12 @@ STDERR_MAX_BYTES = 2 * 1024 * 1024
 MAX_ENV_INT_LEN = 10
 MAX_REGULAR_FILE_BYTES = 256 * 1024 * 1024
 MAX_SOURCE_TREE_FILES = 20000
+MAX_SOURCE_TREE_ENTRIES = 40000
+MAX_SOURCE_TREE_TOTAL_BYTES = 512 * 1024 * 1024
+MAX_HELDOUT_POOL_CASES = MAX_BENCH_REPS + MAX_BENCH_WARMUP + 200
+MAX_HELDOUT_POOL_ENTRIES = MAX_HELDOUT_POOL_CASES
 MAX_CLEANUP_ENTRIES = 200000
+MAX_CLEANUP_DEPTH = 256
 
 # Single-thread CPU/wall check. Sub-50ms runs are exempt because synthetic
 # unit-test stubs finish in ~20-40ms where startup jitter dominates, whereas
@@ -458,42 +468,192 @@ def parse_env_flag(name: str) -> bool:
     fail(f"{name} must be '0', '1', or unset, got {raw!r}")
 
 
-def _chmod_tree_writable(root: Path, *, deadline: float | None = None) -> None:
-    if not root.exists() and not root.is_symlink():
-        return
+def _open_owned_dir_nofollow(
+    name: str | Path,
+    *,
+    dir_fd: int | None = None,
+    my_uid: int,
+) -> int | None:
+    """Open an owned directory without following symlinks and chmod 0o700 via fd."""
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    open_flags = os.O_RDONLY | os.O_DIRECTORY | nofollow
     try:
-        os.chmod(root, 0o700)
-    except OSError:
-        pass
-    seen = 0
-    for dirpath, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
-        if deadline is not None and time.monotonic() >= deadline:
-            break
-        dp = Path(dirpath)
+        fd = os.open(name, open_flags, dir_fd=dir_fd)
+    except PermissionError:
+        o_path = getattr(os, "O_PATH", 0)
+        if not o_path:
+            return None
         try:
-            os.chmod(dp, 0o700)
+            pfd = os.open(name, o_path | os.O_DIRECTORY | nofollow, dir_fd=dir_fd)
+        except OSError:
+            return None
+        try:
+            pst = os.fstat(pfd)
+            if not stat.S_ISDIR(pst.st_mode) or pst.st_uid != my_uid:
+                return None
+            os.chmod(f"/proc/self/fd/{pfd}", 0o700)
+        except OSError:
+            return None
+        finally:
+            try:
+                os.close(pfd)
+            except OSError:
+                pass
+        try:
+            fd = os.open(name, open_flags, dir_fd=dir_fd)
+        except OSError:
+            return None
+    except OSError:
+        return None
+
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISDIR(st.st_mode) or st.st_uid != my_uid:
+            os.close(fd)
+            return None
+        if (stat.S_IMODE(st.st_mode) & 0o700) != 0o700:
+            try:
+                os.fchmod(fd, 0o700)
+            except OSError:
+                pass
+        return fd
+    except OSError:
+        try:
+            os.close(fd)
         except OSError:
             pass
-        for name in dirnames:
+        return None
+
+
+def _remove_tree_bounded(
+    root: Path,
+    *,
+    deadline: float | None = None,
+    max_entries: int = MAX_CLEANUP_ENTRIES,
+) -> bool:
+    """Remove a private temp tree without chmodding non-dirs or following symlinks."""
+    try:
+        root_st = os.lstat(root)
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+
+    if stat.S_ISLNK(root_st.st_mode) or not stat.S_ISDIR(root_st.st_mode):
+        return False
+    if deadline is not None and time.monotonic() >= deadline:
+        return False
+
+    my_uid = os.getuid()
+    if root_st.st_uid != my_uid:
+        return False
+
+    root_fd = _open_owned_dir_nofollow(root, my_uid=my_uid)
+    if root_fd is None:
+        return False
+
+    try:
+        root_iter = os.scandir(root_fd)
+    except OSError:
+        try:
+            os.close(root_fd)
+        except OSError:
+            pass
+        return False
+
+    stack: list[tuple[int, str | None, Any]] = [(root_fd, None, root_iter)]
+    seen = 0
+    completed = True
+    try:
+        while stack:
+            if deadline is not None and time.monotonic() >= deadline:
+                completed = False
+                break
+            dir_fd, name_in_parent, it = stack[-1]
+            try:
+                entry = next(it)
+            except StopIteration:
+                it.close()
+                os.close(dir_fd)
+                stack.pop()
+                if name_in_parent is not None:
+                    parent_fd = stack[-1][0]
+                    try:
+                        os.rmdir(name_in_parent, dir_fd=parent_fd)
+                    except FileNotFoundError:
+                        pass
+                    except OSError:
+                        completed = False
+                else:
+                    try:
+                        os.rmdir(root)
+                    except FileNotFoundError:
+                        pass
+                    except OSError:
+                        completed = False
+                continue
+            except OSError:
+                completed = False
+                it.close()
+                os.close(dir_fd)
+                stack.pop()
+                continue
+
             seen += 1
-            if seen > MAX_CLEANUP_ENTRIES:
-                return
-            sub = dp / name
-            if not sub.is_symlink():
+            if seen > max_entries:
+                completed = False
+                break
+            if deadline is not None and time.monotonic() >= deadline:
+                completed = False
+                break
+
+            try:
+                est = os.lstat(entry.name, dir_fd=dir_fd)
+            except FileNotFoundError:
+                continue
+            except OSError:
+                completed = False
+                continue
+
+            if stat.S_ISDIR(est.st_mode):
+                if len(stack) >= MAX_CLEANUP_DEPTH:
+                    completed = False
+                    break
+                child_fd = _open_owned_dir_nofollow(
+                    entry.name, dir_fd=dir_fd, my_uid=my_uid
+                )
+                if child_fd is None:
+                    completed = False
+                    continue
                 try:
-                    os.chmod(sub, 0o700)
+                    child_iter = os.scandir(child_fd)
                 except OSError:
-                    pass
-        for name in filenames:
-            seen += 1
-            if seen > MAX_CLEANUP_ENTRIES:
-                return
-            fp = dp / name
-            if not fp.is_symlink():
+                    try:
+                        os.close(child_fd)
+                    except OSError:
+                        pass
+                    completed = False
+                    continue
+                stack.append((child_fd, entry.name, child_iter))
+            else:
                 try:
-                    os.chmod(fp, 0o600)
-                except OSError:
+                    os.unlink(entry.name, dir_fd=dir_fd)
+                except FileNotFoundError:
                     pass
+                except OSError:
+                    completed = False
+    finally:
+        while stack:
+            dir_fd, _, it = stack.pop()
+            try:
+                it.close()
+            except OSError:
+                pass
+            try:
+                os.close(dir_fd)
+            except OSError:
+                pass
+    return completed
 
 
 @contextmanager
@@ -501,15 +661,25 @@ def private_tempdir(prefix: str, *, job_deadline: float | None = None) -> Iterat
     _check_job_deadline(job_deadline, f"create tempdir {prefix}")
     raw_dir = tempfile.mkdtemp(prefix=prefix)
     path = Path(raw_dir)
+    exc_active = False
     try:
         os.chmod(path, 0o700)
         yield path
+    except BaseException:
+        exc_active = True
+        raise
     finally:
-        cleanup_deadline = time.monotonic() + 5.0
+        now = time.monotonic()
         if job_deadline is not None:
-            cleanup_deadline = min(cleanup_deadline, max(time.monotonic() + 1.0, job_deadline))
-        _chmod_tree_writable(path, deadline=cleanup_deadline)
-        shutil.rmtree(path, ignore_errors=True)
+            if exc_active:
+                cleanup_deadline = min(now + 1.0, max(now + 0.5, job_deadline))
+            else:
+                cleanup_deadline = min(now + 5.0, job_deadline)
+        else:
+            cleanup_deadline = now + 5.0
+        _remove_tree_bounded(path, deadline=cleanup_deadline)
+        if not exc_active:
+            _check_job_deadline(job_deadline, f"cleanup tempdir {prefix}")
 
 
 def _check_no_symlinks_under(base: Path, rel: Path, context: str) -> Path:
@@ -735,10 +905,55 @@ def _parse_commitment_id_bytes(raw: bytes, label: str) -> str:
     return ident
 
 
+def _validate_heldout_ref_stdout(
+    text: str,
+    *,
+    expected_id: str,
+    context: str,
+) -> None:
+    """Validate accepting held-out reference transcript shape before candidate execution."""
+    lines = text.splitlines()
+    if not lines or lines[-1] != "YES":
+        last = lines[-1] if lines else ""
+        fail(
+            f"{context}: held-out reference stdout must end with accepting 'YES' verdict, "
+            f"got {last!r}"
+        )
+    result_lines = [line for line in lines if line.startswith("result-v1 ")]
+    if len(result_lines) != 1:
+        fail(
+            f"{context}: held-out reference stdout must contain exactly one result-v1 line, "
+            f"got {len(result_lines)}"
+        )
+    fields = parse_result_v1_line(result_lines[0], context=context)
+    if fields.get("status") != "0":
+        fail(
+            f"{context}: held-out reference result-v1 status must be '0', "
+            f"got {fields.get('status')!r}"
+        )
+    if fields.get("claim") != "exact-match":
+        fail(
+            f"{context}: held-out reference result-v1 claim must be 'exact-match', "
+            f"got {fields.get('claim')!r}"
+        )
+    if fields.get("id") != expected_id:
+        fail(
+            f"{context}: held-out reference result-v1 id mismatch: "
+            f"expected {expected_id!r}, got {fields.get('id')!r}"
+        )
+    build_val = fields.get("build")
+    if not isinstance(build_val, str) or not HEX64_RE.fullmatch(build_val):
+        fail(
+            f"{context}: held-out reference result-v1 build must be a 64-hex digest, "
+            f"got {build_val!r}"
+        )
+
+
 def _read_heldout_ref_file(
     ref_path: Path,
     context: str,
     *,
+    expected_id: str,
     job_deadline: float | None = None,
 ) -> str:
     if ref_path.is_symlink() or not ref_path.is_file():
@@ -755,6 +970,7 @@ def _read_heldout_ref_file(
         fail(f"{context}: held-out reference stdout is not valid UTF-8: {exc}")
     if not text.strip():
         fail(f"{context}: held-out reference stdout is empty: {ref_path}")
+    _validate_heldout_ref_stdout(text, expected_id=expected_id, context=context)
     return text
 
 
@@ -804,6 +1020,7 @@ def _snapshot_heldout_case(
     ref_stdout = _read_heldout_ref_file(
         ref_path,
         f"snapshot heldout ref {case_name}",
+        expected_id=commitment_id,
         job_deadline=job_deadline,
     )
     content_key = hashlib.sha256(
@@ -1055,21 +1272,42 @@ def snapshot_frozen_inputs(
                     )
                 ref_dir_override = ref_cand
 
+            case_dirs: list[Path] = []
+            visited_entries = 0
             try:
-                pool_entries = sorted(
-                    heldout_src.iterdir(), key=lambda p: p.name.encode("utf-8")
-                )
+                with os.scandir(heldout_src) as it:
+                    for entry in it:
+                        _check_job_deadline(job_deadline, "held-out pool enumeration")
+                        visited_entries += 1
+                        if visited_entries > MAX_HELDOUT_POOL_ENTRIES:
+                            fail(
+                                f"held-out proof pool directory exceeds maximum supported "
+                                f"entry count ({MAX_HELDOUT_POOL_ENTRIES}): {heldout_src}"
+                            )
+                        if entry.name.startswith("."):
+                            continue
+                        try:
+                            is_link = entry.is_symlink()
+                            is_dir = False if is_link else entry.is_dir(follow_symlinks=False)
+                        except OSError as exc:
+                            fail(f"cannot stat held-out pool entry {entry.path}: {exc}")
+                        if is_link:
+                            fail(
+                                f"symlink not permitted in held-out pool directory: {entry.path}"
+                            )
+                        if is_dir:
+                            case_dirs.append(Path(entry.path))
+                            if len(case_dirs) > MAX_HELDOUT_POOL_CASES:
+                                fail(
+                                    f"held-out proof pool exceeds maximum supported case count: "
+                                    f"{len(case_dirs)}"
+                                )
+            except VerifierCheckError:
+                raise
             except OSError as exc:
                 fail(f"cannot list held-out pool directory {heldout_src}: {exc}")
 
-            case_dirs: list[Path] = []
-            for entry in pool_entries:
-                if entry.name.startswith("."):
-                    continue
-                if entry.is_symlink():
-                    fail(f"symlink not permitted in held-out pool directory: {entry}")
-                if entry.is_dir():
-                    case_dirs.append(entry)
+            case_dirs.sort(key=lambda p: p.name.encode("utf-8"))
 
             needed_cases = warmup + reps
             if not case_dirs:
@@ -1082,11 +1320,6 @@ def snapshot_frozen_inputs(
                     f"held-out proof pool has {len(case_dirs)} case(s), but "
                     f"warmup ({warmup}) + reps ({reps}) requires at least {needed_cases} "
                     f"distinct cases"
-                )
-            if len(case_dirs) > MAX_BENCH_REPS + MAX_BENCH_WARMUP + 200:
-                fail(
-                    f"held-out proof pool exceeds maximum supported case count: "
-                    f"{len(case_dirs)}"
                 )
 
             seen_content_keys: set[str] = set()
@@ -1245,11 +1478,26 @@ def compute_source_digest(
     lines: list[str] = []
 
     # 1. verifier/src/* in LC_ALL=C byte order (non-dot entries)
+    src_files: list[Path] = []
+    src_visited = 0
     try:
-        src_entries = sorted(src_dir.iterdir(), key=lambda p: p.name.encode("utf-8"))
+        with os.scandir(src_dir) as it:
+            for entry in it:
+                _check_job_deadline(job_deadline, "source digest verifier/src")
+                src_visited += 1
+                if src_visited > MAX_SOURCE_TREE_ENTRIES:
+                    fail(
+                        f"source digest: verifier/src entry count exceeds "
+                        f"{MAX_SOURCE_TREE_ENTRIES}"
+                    )
+                if entry.name.startswith("."):
+                    continue
+                src_files.append(Path(entry.path))
+    except VerifierCheckError:
+        raise
     except OSError as exc:
         fail(f"source digest: cannot list {src_dir}: {exc}")
-    src_files = [p for p in src_entries if not p.name.startswith(".")]
+    src_files.sort(key=lambda p: p.name.encode("utf-8"))
     if not src_files:
         fail(f"source digest: no files in {src_dir}")
     for entry in src_files:
@@ -1264,14 +1512,28 @@ def compute_source_digest(
     prover_dir = _check_no_symlinks_under(repo_root, Path("prover"), "source digest")
     if not prover_dir.is_dir():
         fail(f"source digest: missing directory {prover_dir}")
+    prover_children: list[Path] = []
+    prover_visited = 0
     try:
-        prover_children = sorted(prover_dir.iterdir(), key=lambda p: p.name.encode("utf-8"))
+        with os.scandir(prover_dir) as it:
+            for entry in it:
+                _check_job_deadline(job_deadline, "source digest prover")
+                prover_visited += 1
+                if prover_visited > MAX_SOURCE_TREE_ENTRIES:
+                    fail(
+                        f"source digest: prover entry count exceeds "
+                        f"{MAX_SOURCE_TREE_ENTRIES}"
+                    )
+                if entry.name.startswith("."):
+                    continue
+                prover_children.append(Path(entry.path))
+    except VerifierCheckError:
+        raise
     except OSError as exc:
         fail(f"source digest: cannot list {prover_dir}: {exc}")
+    prover_children.sort(key=lambda p: p.name.encode("utf-8"))
     plan_matches: list[tuple[str, Path]] = []
     for child in prover_children:
-        if child.name.startswith("."):
-            continue
         if child.is_symlink() or not child.is_dir():
             continue
         cand = child / "plan_rounds.h"
@@ -1298,15 +1560,35 @@ def compute_source_digest(
     blocks_dir = _check_no_symlinks_under(repo_root, Path("blocks"), "source digest")
     if not blocks_dir.is_dir():
         fail(f"source digest: missing directory {blocks_dir}")
+
+    def _on_blocks_walk_error(exc: OSError) -> NoReturn:
+        fail(f"source digest: directory traversal error under {blocks_dir}: {exc}")
+
     block_files: list[tuple[str, Path]] = []
-    for dirpath, dirnames, filenames in os.walk(blocks_dir, followlinks=False):
+    blocks_visited = 0
+    for dirpath, dirnames, filenames in os.walk(
+        blocks_dir, followlinks=False, onerror=_on_blocks_walk_error
+    ):
         _check_job_deadline(job_deadline, "source digest blocks walk")
         dirnames.sort()
         dp = Path(dirpath)
         for dname in dirnames:
+            blocks_visited += 1
+            if blocks_visited > MAX_SOURCE_TREE_ENTRIES:
+                fail(
+                    f"source digest: blocks entry count exceeds "
+                    f"{MAX_SOURCE_TREE_ENTRIES}"
+                )
             if (dp / dname).is_symlink():
                 fail(f"source digest: symlink directory in blocks: {dp / dname}")
         for fname in filenames:
+            _check_job_deadline(job_deadline, "source digest blocks walk")
+            blocks_visited += 1
+            if blocks_visited > MAX_SOURCE_TREE_ENTRIES:
+                fail(
+                    f"source digest: blocks entry count exceeds "
+                    f"{MAX_SOURCE_TREE_ENTRIES}"
+                )
             if not fname.endswith(".h"):
                 continue
             full = dp / fname
@@ -1340,6 +1622,8 @@ def hash_build_input_trees(
     """Hash all regular files under verifier/, prover/, and blocks/ (pre/post build check)."""
     digests: dict[str, str] = {}
     file_count = 0
+    entry_count = 0
+    total_bytes = 0
     for tree_name in ("verifier", "prover", "blocks"):
         _check_job_deadline(job_deadline, f"build tree hash {tree_name}")
         tree_root = _check_no_symlinks_under(
@@ -1347,16 +1631,36 @@ def hash_build_input_trees(
         )
         if not tree_root.is_dir():
             fail(f"build tree hash: missing directory {tree_root}")
-        for dirpath, dirnames, filenames in os.walk(tree_root, followlinks=False):
+
+        def _on_tree_walk_error(exc: OSError, *, _tree: str = tree_name) -> NoReturn:
+            fail(f"build tree hash {_tree}: directory traversal error: {exc}")
+
+        for dirpath, dirnames, filenames in os.walk(
+            tree_root, followlinks=False, onerror=_on_tree_walk_error
+        ):
             _check_job_deadline(job_deadline, f"build tree hash {tree_name}")
             dirnames.sort()
             filenames.sort()
             dp = Path(dirpath)
             for dname in dirnames:
+                _check_job_deadline(job_deadline, f"build tree hash {tree_name}")
+                entry_count += 1
+                if entry_count > MAX_SOURCE_TREE_ENTRIES:
+                    fail(
+                        f"build tree hash: entry count under verifier/prover/blocks "
+                        f"exceeds {MAX_SOURCE_TREE_ENTRIES}"
+                    )
                 sub = dp / dname
                 if sub.is_symlink():
                     fail(f"build tree hash: symlink directory not permitted: {sub}")
             for fname in filenames:
+                _check_job_deadline(job_deadline, f"build tree hash {tree_name}")
+                entry_count += 1
+                if entry_count > MAX_SOURCE_TREE_ENTRIES:
+                    fail(
+                        f"build tree hash: entry count under verifier/prover/blocks "
+                        f"exceeds {MAX_SOURCE_TREE_ENTRIES}"
+                    )
                 file_count += 1
                 if file_count > MAX_SOURCE_TREE_FILES:
                     fail(
@@ -1370,6 +1674,12 @@ def hash_build_input_trees(
                     fail(f"build tree hash: cannot stat {full}: {exc}")
                 if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
                     fail(f"build tree hash: non-regular entry not permitted: {full}")
+                total_bytes += st.st_size
+                if total_bytes > MAX_SOURCE_TREE_TOTAL_BYTES:
+                    fail(
+                        f"build tree hash: total bytes under verifier/prover/blocks "
+                        f"exceeds {MAX_SOURCE_TREE_TOTAL_BYTES}"
+                    )
                 rel_key = full.relative_to(repo_root).as_posix()
                 digests[rel_key] = hash_regular_file(
                     full, f"build tree hash {rel_key}", job_deadline=job_deadline
@@ -1430,60 +1740,113 @@ def _ensure_process_group_empty(
     return False, perm_err
 
 
-def _read_proc_children_map() -> dict[int, list[int]]:
-    """Return {ppid: [child_pids]} by scanning Linux /proc/<pid>/stat."""
+def _read_proc_stat_bytes(stat_path: str, flags: int) -> bytes:
+    fd = os.open(stat_path, flags)
+    try:
+        return os.read(fd, 4096)
+    finally:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+
+
+def _is_vanished_proc_error(exc: OSError) -> bool:
+    return isinstance(exc, (FileNotFoundError, ProcessLookupError)) or exc.errno in (
+        errno.ENOENT,
+        errno.ESRCH,
+    )
+
+
+def _read_proc_children_map(*, context: str = "procfs scan") -> dict[int, list[int]]:
+    """Return {ppid: [child_pids]} by scanning Linux /proc/<pid>/stat.
+
+    Fails closed if /proc is unavailable, unreadable, missing self PID, or
+    encounters persistent permission/IO errors on any entry. Only transient
+    ENOENT/ESRCH for vanished non-self PIDs are ignored.
+    """
     proc_root = Path("/proc")
     if not proc_root.is_dir():
-        return {}
-    children_by_ppid: dict[int, list[int]] = {}
+        fail(f"{context}: procfs unavailable at /proc")
     try:
         entries = os.listdir("/proc")
-    except OSError:
-        return {}
+    except OSError as exc:
+        fail(f"{context}: cannot list /proc: {exc}")
+
+    my_pid = os.getpid()
+    saw_self = False
+    children_by_ppid: dict[int, list[int]] = {}
     flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+
     for name in entries:
         if not name.isdigit():
             continue
         pid = int(name)
         stat_path = f"/proc/{pid}/stat"
-        try:
-            fd = os.open(stat_path, flags)
-        except OSError:
-            continue
-        try:
-            raw = os.read(fd, 4096)
-        except OSError:
-            continue
-        finally:
+        raw: bytes | None = None
+        for attempt in range(2):
             try:
-                os.close(fd)
-            except OSError:
-                pass
+                raw = _read_proc_stat_bytes(stat_path, flags)
+            except OSError as exc:
+                if _is_vanished_proc_error(exc):
+                    if pid == my_pid:
+                        fail(f"{context}: cannot read self procfs entry {stat_path}: {exc}")
+                    raw = None
+                    break
+                if attempt == 0:
+                    continue
+                fail(f"{context}: persistent procfs read failure on {stat_path}: {exc}")
+            if raw:
+                break
+            if pid == my_pid:
+                fail(f"{context}: empty self procfs entry {stat_path}")
+            if attempt == 1:
+                fail(f"{context}: persistent empty procfs entry {stat_path}")
+        if raw is None:
+            continue
+
         rparen = raw.rfind(b")")
         if rparen < 0:
-            continue
+            fail(f"{context}: malformed procfs stat entry {stat_path}")
         fields = raw[rparen + 2 :].split()
         if len(fields) < 2:
-            continue
+            fail(f"{context}: truncated procfs stat entry {stat_path}")
         try:
             ppid = int(fields[1])
         except ValueError:
-            continue
+            fail(f"{context}: invalid ppid in procfs stat entry {stat_path}")
+        if pid == my_pid:
+            saw_self = True
         children_by_ppid.setdefault(ppid, []).append(pid)
+
+    if not saw_self:
+        fail(f"{context}: self process /proc/{my_pid}/stat not visible in /proc")
     return children_by_ppid
 
 
-def _list_direct_child_pids() -> set[int]:
+def verify_procfs_visibility(context: str = "procfs preflight") -> None:
+    """Verify Linux procfs enumeration and self stat readability before candidate launch."""
+    if not sys.platform.startswith("linux"):
+        return
+    _read_proc_children_map(context=context)
+
+
+def _list_direct_child_pids(*, context: str = "procfs pre-launch") -> set[int]:
     if not sys.platform.startswith("linux"):
         return set()
     my_pid = os.getpid()
-    return set(_read_proc_children_map().get(my_pid, ()))
+    return set(_read_proc_children_map(context=context).get(my_pid, ()))
 
 
-def _list_proc_descendants(root_pid: int, exclude_roots: set[int]) -> list[int]:
+def _list_proc_descendants(
+    root_pid: int,
+    exclude_roots: set[int],
+    *,
+    context: str = "procfs descendant scan",
+) -> list[int]:
     if not sys.platform.startswith("linux"):
         return []
-    children_by_ppid = _read_proc_children_map()
+    children_by_ppid = _read_proc_children_map(context=context)
     found: list[int] = []
     seen: set[int] = {root_pid, *exclude_roots}
     queue = [pid for pid in children_by_ppid.get(root_pid, ()) if pid not in seen]
@@ -1500,59 +1863,116 @@ def _list_proc_descendants(root_pid: int, exclude_roots: set[int]) -> list[int]:
     return found
 
 
-def _drain_waitpid_children(exclude_pids: set[int], reaped_pids: set[int]) -> None:
-    while True:
+def _reap_targeted_pids(
+    tracked_pids: set[int],
+    exclude_pids: set[int],
+    reaped_pids: set[int],
+) -> tuple[set[int], set[int]]:
+    """Reap only explicitly tracked owned PIDs via targeted waitpid(pid, WNOHANG).
+
+    Returns (unwaitable_pids, echild_pids). Never calls waitpid(-1).
+    """
+    unwaitable_pids: set[int] = set()
+    echild_pids: set[int] = set()
+    for pid in sorted(tracked_pids):
+        if pid in exclude_pids:
+            continue
         try:
-            pid, _ = os.waitpid(-1, os.WNOHANG)
+            wpid, _ = os.waitpid(pid, os.WNOHANG)
         except ChildProcessError:
-            break
-        if pid <= 0:
-            break
-        if pid not in exclude_pids:
+            echild_pids.add(pid)
+            continue
+        if wpid == pid:
             reaped_pids.add(pid)
+        else:
+            unwaitable_pids.add(pid)
+    tracked_pids.difference_update(reaped_pids)
+    return unwaitable_pids, echild_pids
 
 
 def _reap_subreaper_descendants(
     exclude_pids: set[int],
     *,
+    context: str = "subreaper reap",
     wait_s: float = KILL_REAP_TIMEOUT_S,
     job_deadline: float | None = None,
+    extra_owned_pids: set[int] | None = None,
 ) -> tuple[int, int, int]:
     """Kill and reap any orphaned/setsid descendants reparented to this process.
+
+    Tracks only owned descendants discovered via /proc (plus any explicit
+    extra_owned_pids), never calls waitpid(-1), fails closed if /proc
+    visibility is lost, and counts any PID whose waitpid(pid, WNOHANG) keeps
+    returning 0 past the grace window as remaining alive.
 
     Returns (reaped_count, killed_count, remaining_alive_count).
     """
     my_pid = os.getpid()
+    tracked_pids: set[int] = set()
+    if extra_owned_pids:
+        tracked_pids.update(pid for pid in extra_owned_pids if pid not in exclude_pids)
     reaped_pids: set[int] = set()
     killed_pids: set[int] = set()
+    perm_error_pids: set[int] = set()
 
     deadline = time.monotonic() + wait_s
     if job_deadline is not None:
         deadline = min(deadline, max(time.monotonic() + 0.5, job_deadline))
 
     while True:
-        _drain_waitpid_children(exclude_pids, reaped_pids)
-        descendants = _list_proc_descendants(my_pid, exclude_pids)
-        if not descendants:
-            _drain_waitpid_children(exclude_pids, reaped_pids)
+        descendants = _list_proc_descendants(my_pid, exclude_pids, context=context)
+        desc_set = set(descendants)
+        tracked_pids.update(pid for pid in desc_set if pid not in exclude_pids)
+
+        if not descendants and not tracked_pids:
             break
-        for pid in descendants:
+
+        unwaitable_pids, echild_pids = _reap_targeted_pids(
+            tracked_pids, exclude_pids, reaped_pids
+        )
+        for pid in echild_pids:
+            if pid not in desc_set:
+                tracked_pids.discard(pid)
+
+        kill_targets: list[int] = [pid for pid in descendants if pid not in reaped_pids]
+        for pid in sorted(unwaitable_pids):
+            if pid not in reaped_pids and pid not in desc_set:
+                kill_targets.append(pid)
+
+        for pid in kill_targets:
             try:
                 os.kill(pid, signal.SIGKILL)
             except ProcessLookupError:
                 continue
             except PermissionError:
+                perm_error_pids.add(pid)
                 killed_pids.add(pid)
                 continue
             killed_pids.add(pid)
-        _drain_waitpid_children(exclude_pids, reaped_pids)
+
+        unwaitable_pids, echild_pids = _reap_targeted_pids(
+            tracked_pids, exclude_pids, reaped_pids
+        )
+        for pid in echild_pids:
+            if pid not in desc_set:
+                tracked_pids.discard(pid)
+
+        if not tracked_pids and not kill_targets:
+            continue
         if time.monotonic() >= deadline:
             break
         time.sleep(0.01)
 
-    _drain_waitpid_children(exclude_pids, reaped_pids)
-    remaining = _list_proc_descendants(my_pid, exclude_pids)
-    return len(reaped_pids), len(killed_pids), len(remaining)
+    unwaitable_pids, echild_pids = _reap_targeted_pids(
+        tracked_pids, exclude_pids, reaped_pids
+    )
+    remaining_proc = set(_list_proc_descendants(my_pid, exclude_pids, context=context))
+    for pid in echild_pids:
+        if pid not in remaining_proc:
+            tracked_pids.discard(pid)
+
+    remaining_alive = remaining_proc | unwaitable_pids | perm_error_pids
+    return len(reaped_pids), len(killed_pids), len(remaining_alive)
 
 
 def run_bounded_command(
@@ -1578,7 +1998,7 @@ def run_bounded_command(
         tmp_dir.mkdir(mode=0o700)
         child_env = make_minimal_env(home_dir, tmp_dir)
 
-        pre_existing_children = _list_direct_child_pids()
+        pre_existing_children = _list_direct_child_pids(context=f"{context} pre-launch")
         ru_before = (
             resource.getrusage(resource.RUSAGE_CHILDREN) if measure_cpu else None
         )
@@ -1609,6 +2029,7 @@ def run_bounded_command(
         lingering_detail: str | None = None
         rc: int | None = None
         cleaned_up = False
+        reap_attempted = False
         wall_s = 0.0
         cpu_s = 0.0
         call_deadline = time.monotonic() + effective_timeout
@@ -1652,9 +2073,11 @@ def run_bounded_command(
                 else:
                     wall_s = time.perf_counter() - t0
                     pgid_clean, pgid_perm_err = _ensure_process_group_empty(pgid)
+                    reap_attempted = True
                     reaped_orphans, killed_orphans, alive_orphans = (
                         _reap_subreaper_descendants(
                             pre_existing_children,
+                            context=f"{context} subreaper reap",
                             job_deadline=job_deadline,
                         )
                     )
@@ -1701,7 +2124,18 @@ def run_bounded_command(
                     _kill_process_group(pgid)
             if not cleaned_up:
                 _ensure_process_group_empty(pgid)
-                _reap_subreaper_descendants(pre_existing_children, wait_s=KILL_REAP_TIMEOUT_S)
+                if not reap_attempted:
+                    extra_owned = {proc.pid} if proc.poll() is None else None
+                    try:
+                        _reap_subreaper_descendants(
+                            pre_existing_children,
+                            context=f"{context} subreaper cleanup",
+                            wait_s=KILL_REAP_TIMEOUT_S,
+                            extra_owned_pids=extra_owned,
+                        )
+                    except VerifierCheckError:
+                        if not timed_out and cap_error is None:
+                            raise
 
     if cap_error is not None:
         fail(f"{context}: {cap_error}")
@@ -2000,7 +2434,12 @@ def get_allowed_cpus() -> list[int]:
 
 def _make_tree_readonly(root: Path) -> None:
     """Set files to 0444 and directories to 0500 (bottom-up)."""
-    for dirpath, _, filenames in os.walk(root, topdown=False, followlinks=False):
+    def _on_ro_walk_error(exc: OSError) -> NoReturn:
+        fail(f"cannot traverse tree to set readonly at {root}: {exc}")
+
+    for dirpath, _, filenames in os.walk(
+        root, topdown=False, followlinks=False, onerror=_on_ro_walk_error
+    ):
         dp = Path(dirpath)
         for name in filenames:
             os.chmod(dp / name, 0o444)
@@ -2766,6 +3205,7 @@ def run_all(
     _require_elf: bool = True,
 ) -> dict[str, int | float]:
     ensure_child_subreaper()
+    verify_procfs_visibility("preflight")
 
     reps = parse_env_int(
         "FLASHPROVE_BENCH_REPS", DEFAULT_BENCH_REPS, MIN_BENCH_REPS, MAX_BENCH_REPS
@@ -2855,6 +3295,7 @@ def run_all(
             job_deadline=job_deadline,
         )
 
+    _check_job_deadline(job_deadline, "final post-cleanup check")
     median_wall_s = statistics.median(wall_samples)
     median_cpu_s = statistics.median(cpu_samples)
     return {
