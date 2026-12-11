@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+import ctypes
 import errno
 import hashlib
 import importlib.util
@@ -17,7 +18,9 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+from typing import Any
 import unittest
 from unittest import mock
 
@@ -1363,6 +1366,7 @@ class VerifyCpuHotpathTests(unittest.TestCase):
     def test_procfs_visibility_loss_or_permission_error_during_reap_fails_closed(self) -> None:
         mod = load_module()
         with tempfile.TemporaryDirectory(prefix="fp-unit-proc-reap-") as td:
+            child_env = mod.make_minimal_env(Path(td), Path(td))
             # (a) Persistent PermissionError on a /proc/<pid>/stat entry during reap fails closed.
             real_open = os.open
             real_listdir = os.listdir
@@ -1372,7 +1376,9 @@ class VerifyCpuHotpathTests(unittest.TestCase):
                 if str(path) == "/proc":
                     calls["proc_lists"] += 1
                     entries = real_listdir(path)
-                    if calls["proc_lists"] >= 2 and "999998" not in entries:
+                    # Call 1 = supervisor preflight, Call 2 = pre-reap candidate visibility,
+                    # Call 3 = post-exit subreaper reap.
+                    if calls["proc_lists"] >= 3 and "999998" not in entries:
                         return entries + ["999998"]
                     return entries
                 return real_listdir(path)
@@ -1383,15 +1389,17 @@ class VerifyCpuHotpathTests(unittest.TestCase):
                 return real_open(path, flags, *args, **kwargs)
 
             with (
+                mock.patch.object(mod, "ensure_child_subreaper", return_value=True),
                 mock.patch.object(mod.os, "listdir", side_effect=listdir_with_fake_pid),
                 mock.patch.object(mod.os, "open", side_effect=open_perm_err),
             ):
                 with self.assertRaisesRegex(
                     mod.VerifierCheckError, "persistent procfs read failure"
                 ):
-                    mod.run_bounded_command(
+                    mod._run_supervised_candidate(
                         [sys.executable, "-I", "-B", "-c", "print('ok')"],
                         cwd=Path(td),
+                        child_env=child_env,
                         timeout_s=5.0,
                         job_deadline=time.monotonic() + 30.0,
                         stdout_cap=4096,
@@ -1405,15 +1413,19 @@ class VerifyCpuHotpathTests(unittest.TestCase):
             def listdir_lose_proc(path: object = ".") -> list[str]:
                 if str(path) == "/proc":
                     calls["proc_lists"] += 1
-                    if calls["proc_lists"] >= 2:
+                    if calls["proc_lists"] >= 3:
                         raise OSError(errno.EIO, "Input/output error", "/proc")
                 return real_listdir(path)
 
-            with mock.patch.object(mod.os, "listdir", side_effect=listdir_lose_proc):
+            with (
+                mock.patch.object(mod, "ensure_child_subreaper", return_value=True),
+                mock.patch.object(mod.os, "listdir", side_effect=listdir_lose_proc),
+            ):
                 with self.assertRaisesRegex(mod.VerifierCheckError, "cannot list /proc"):
-                    mod.run_bounded_command(
+                    mod._run_supervised_candidate(
                         [sys.executable, "-I", "-B", "-c", "print('ok')"],
                         cwd=Path(td),
+                        child_env=child_env,
                         timeout_s=5.0,
                         job_deadline=time.monotonic() + 30.0,
                         stdout_cap=4096,
@@ -1423,64 +1435,53 @@ class VerifyCpuHotpathTests(unittest.TestCase):
 
     def test_targeted_waitpid_returning_zero_fails_closed(self) -> None:
         mod = load_module()
-        fake_pid = 999997
         real_waitpid = os.waitpid
-        real_kill = os.kill
         waitpid_args: list[tuple[int, int]] = []
 
-        def fake_waitpid(pid: int, options: int) -> tuple[int, int]:
+        def fake_waitpid_never_echild(pid: int, options: int) -> tuple[int, int]:
             waitpid_args.append((pid, options))
-            if pid == fake_pid:
+            if pid == -1 and options == os.WNOHANG:
                 return (0, 0)
             return real_waitpid(pid, options)
 
-        def fake_kill(pid: int, sig: int) -> None:
-            if pid == fake_pid:
-                return None
-            return real_kill(pid, sig)
-
-        scan_calls = {"n": 0}
-
-        def fake_descendants(
-            root_pid: int, exclude_roots: set[int], *, context: str = ""
-        ) -> list[int]:
-            scan_calls["n"] += 1
-            return [fake_pid] if scan_calls["n"] == 1 else []
-
+        # Even when /proc reports zero descendants (e.g. hidden/filtered descendant),
+        # failing to observe kernel ECHILD from waitpid(-1, WNOHANG) fails closed.
         with (
-            mock.patch.object(mod, "_list_proc_descendants", side_effect=fake_descendants),
-            mock.patch.object(mod.os, "waitpid", side_effect=fake_waitpid),
-            mock.patch.object(mod.os, "kill", side_effect=fake_kill),
+            mock.patch.object(mod, "_list_proc_descendants", return_value=[]),
+            mock.patch.object(mod.os, "waitpid", side_effect=fake_waitpid_never_echild),
+            mock.patch.object(mod, "_kill_process_group"),
         ):
-            reaped, killed, remaining = mod._reap_subreaper_descendants(
-                set(), wait_s=0.05
+            reaped, killed, remaining, echild_clean = mod._reap_supervisor_descendants(
+                pgid=999997, wait_s=0.05
             )
         self.assertEqual(reaped, 0)
-        self.assertGreaterEqual(killed, 1)
+        self.assertEqual(killed, 0)
         self.assertGreaterEqual(remaining, 1)
-        self.assertTrue(all(pid != -1 for pid, _ in waitpid_args))
+        self.assertFalse(echild_clean)
+        self.assertIn((-1, os.WNOHANG), waitpid_args)
 
-        # Verify run_bounded_command fails closed when waitpid returns 0 for a descendant.
+        # Verify _run_supervised_candidate fails closed when waitpid(-1, WNOHANG) keeps returning 0.
         with tempfile.TemporaryDirectory(prefix="fp-unit-wpzero-") as td:
-            scan_calls["n"] = 0
+            child_env = mod.make_minimal_env(Path(td), Path(td))
             with (
-                mock.patch.object(mod, "_list_proc_descendants", side_effect=fake_descendants),
-                mock.patch.object(mod.os, "waitpid", side_effect=fake_waitpid),
-                mock.patch.object(mod.os, "kill", side_effect=fake_kill),
-                mock.patch.object(mod, "KILL_REAP_TIMEOUT_S", 0.05),
+                mock.patch.object(mod, "ensure_child_subreaper", return_value=True),
+                mock.patch.object(mod, "_list_proc_descendants", return_value=[]),
+                mock.patch.object(mod.os, "waitpid", side_effect=fake_waitpid_never_echild),
             ):
                 with self.assertRaisesRegex(
                     mod.VerifierCheckError,
-                    r"lingering or escaped descendant.*remaining_alive=1",
+                    r"lingering or escaped descendant.*echild_clean=0.*remaining_alive=1",
                 ):
-                    mod.run_bounded_command(
+                    mod._run_supervised_candidate(
                         [sys.executable, "-I", "-B", "-c", "print('ok')"],
                         cwd=Path(td),
+                        child_env=child_env,
                         timeout_s=5.0,
                         job_deadline=time.monotonic() + 30.0,
                         stdout_cap=4096,
                         stderr_cap=4096,
                         context="waitpid-zero-survivor",
+                        kill_reap_timeout_s=0.05,
                     )
 
     def test_targeted_descendant_reaping_does_not_reap_unrelated_child(self) -> None:
@@ -1781,6 +1782,376 @@ class VerifyCpuHotpathTests(unittest.TestCase):
                     with self.assertRaisesRegex(mod.VerifierCheckError, pattern):
                         mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
                 self.assertFalse(build_marker.exists())
+
+    def test_partial_filtered_procfs_and_hidepid_mountinfo_fail_closed(self) -> None:
+        mod = load_module()
+        if not sys.platform.startswith("linux"):
+            self.skipTest("procfs test requires Linux")
+
+        # (1) Filtered /proc that shows supervisor PID with no read error, yet omits
+        # candidate PID before reaping, must fail closed.
+        with tempfile.TemporaryDirectory(prefix="fp-unit-filtered-proc-") as td:
+            child_env = mod.make_minimal_env(Path(td), Path(td))
+            my_pid_str = str(os.getpid())
+            real_listdir = os.listdir
+            calls = {"n": 0}
+
+            def filtered_listdir(path: object = ".") -> list[str]:
+                if str(path) == "/proc":
+                    calls["n"] += 1
+                    entries = real_listdir(path)
+                    # Call 2 is the pre-reap candidate visibility check: return only self PID
+                    # (simulating a filtered procfs omitting other-UID candidate without error).
+                    if calls["n"] == 2:
+                        return [my_pid_str]
+                    return entries
+                return real_listdir(path)
+
+            with (
+                mock.patch.object(mod, "ensure_child_subreaper", return_value=True),
+                mock.patch.object(mod.os, "listdir", side_effect=filtered_listdir),
+            ):
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError,
+                    r"candidate pid .* not visible.*filtered or partial procfs visibility",
+                ):
+                    mod._run_supervised_candidate(
+                        [sys.executable, "-I", "-B", "-c", "print('ok')"],
+                        cwd=Path(td),
+                        child_env=child_env,
+                        timeout_s=5.0,
+                        job_deadline=time.monotonic() + 30.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="filtered-proc-omits-candidate",
+                    )
+
+        # (2) Restricted hidepid options or bad /proc mount in /proc/self/mountinfo fail closed.
+        bad_mountinfos = [
+            (
+                b"25 30 0:23 / /proc rw,nosuid,nodev,noexec,relatime shared:12 - proc proc rw,hidepid=1\n",
+                "restricted hidepid",
+            ),
+            (
+                b"25 30 0:23 / /proc rw,nosuid,nodev,noexec,relatime shared:12 - proc proc rw,hidepid=2\n",
+                "restricted hidepid",
+            ),
+            (
+                b"25 30 0:23 / /proc rw,nosuid,nodev,noexec,relatime shared:12 - proc proc rw,hidepid=invisible\n",
+                "restricted hidepid",
+            ),
+            (
+                b"25 30 0:23 / /proc rw,nosuid,nodev,noexec,relatime shared:12 - proc proc rw,hidepid=noaccess\n",
+                "restricted hidepid",
+            ),
+            (
+                b"25 30 0:23 / /proc rw,nosuid,nodev,noexec,relatime shared:12 - proc proc rw,hidepid=ptraceable\n",
+                "restricted hidepid",
+            ),
+            (
+                b"25 30 0:23 / /sys rw,nosuid,nodev,noexec,relatime shared:12 - sysfs sysfs rw\n",
+                "not found in /proc/self/mountinfo",
+            ),
+            (
+                b"25 30 0:23 / /proc rw,nosuid,nodev,noexec,relatime shared:12 - tmpfs tmpfs rw\n",
+                "unexpected fstype",
+            ),
+        ]
+        for raw, pattern in bad_mountinfos:
+            with mock.patch.object(mod, "_read_proc_mountinfo_bytes", return_value=raw):
+                with self.assertRaisesRegex(mod.VerifierCheckError, pattern):
+                    mod.verify_procfs_visibility("hidepid-check")
+
+        # Unrestricted hidepid=0 / hidepid=off mounts remain accepted.
+        for ok_raw in (
+            b"25 30 0:23 / /proc rw,nosuid,nodev,noexec,relatime shared:12 - proc proc rw,hidepid=0\n",
+            b"25 30 0:23 / /proc rw,nosuid,nodev,noexec,relatime shared:12 - proc proc rw,hidepid=off\n",
+        ):
+            with mock.patch.object(mod, "_read_proc_mountinfo_bytes", return_value=ok_raw):
+                mod._verify_proc_mountinfo(context="hidepid-ok-check")
+
+    def test_foreign_proc_self_link_mismatch_fails_closed(self) -> None:
+        mod = load_module()
+        if not sys.platform.startswith("linux"):
+            self.skipTest("procfs test requires Linux")
+
+        real_readlink = os.readlink
+
+        def foreign_readlink(path: object) -> str:
+            if str(path) == "/proc/self":
+                return str(os.getpid() + 1)
+            return real_readlink(path)
+
+        with tempfile.TemporaryDirectory(prefix="fp-unit-procself-") as td:
+            cand_marker = Path(td) / "cand_ran.marker"
+            with mock.patch.object(mod.os, "readlink", side_effect=foreign_readlink):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "PID namespace mismatch"):
+                    mod.verify_procfs_visibility("foreign-proc-self")
+                with self.assertRaisesRegex(mod.VerifierCheckError, "PID namespace mismatch"):
+                    mod.run_bounded_command(
+                        [
+                            sys.executable,
+                            "-I",
+                            "-B",
+                            "-c",
+                            f"open({str(cand_marker)!r}, 'w').write('ran')",
+                        ],
+                        cwd=Path(td),
+                        timeout_s=5.0,
+                        job_deadline=time.monotonic() + 30.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="foreign-proc-self-run",
+                    )
+            self.assertFalse(cand_marker.exists())
+
+            def broken_readlink(path: object) -> str:
+                if str(path) == "/proc/self":
+                    raise OSError(errno.ENOENT, "No such file or directory", "/proc/self")
+                return real_readlink(path)
+
+            with mock.patch.object(mod.os, "readlink", side_effect=broken_readlink):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "cannot readlink /proc/self"):
+                    mod.verify_procfs_visibility("broken-proc-self")
+
+    def test_concurrent_caller_child_started_during_run_is_preserved(self) -> None:
+        mod = load_module()
+        if not sys.platform.startswith("linux"):
+            self.skipTest("subreaper test requires Linux")
+
+        with tempfile.TemporaryDirectory(prefix="fp-unit-concurrent-child-") as td:
+            started_flag = Path(td) / "cand_started"
+            release_flag = Path(td) / "cand_release"
+            unrelated_release = Path(td) / "unrelated_release"
+
+            cand_script = (
+                "import pathlib, time\n"
+                f"pathlib.Path({str(started_flag)!r}).write_text('running')\n"
+                f"rel = pathlib.Path({str(release_flag)!r})\n"
+                "t_end = time.monotonic() + 10.0\n"
+                "while not rel.exists() and time.monotonic() < t_end:\n"
+                "    time.sleep(0.01)\n"
+                "print('candidate_done')\n"
+            )
+            live_unrelated_script = (
+                "import pathlib, time\n"
+                f"rel = pathlib.Path({str(unrelated_release)!r})\n"
+                "t_end = time.monotonic() + 10.0\n"
+                "while not rel.exists() and time.monotonic() < t_end:\n"
+                "    time.sleep(0.01)\n"
+                "raise SystemExit(19)\n"
+            )
+
+            outcome: dict[str, object] = {}
+
+            def worker() -> None:
+                try:
+                    outcome["res"] = mod.run_bounded_command(
+                        [sys.executable, "-I", "-B", "-c", cand_script],
+                        cwd=Path(td),
+                        timeout_s=10.0,
+                        job_deadline=time.monotonic() + 30.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="concurrent-caller-child-test",
+                    )
+                except BaseException as exc:
+                    outcome["exc"] = exc
+
+            thread = threading.Thread(target=worker)
+            thread.start()
+
+            exiting_unrelated: subprocess.Popen[bytes] | None = None
+            live_unrelated: subprocess.Popen[bytes] | None = None
+            try:
+                # Wait until candidate is confirmed running inside its dedicated supervisor.
+                wait_deadline = time.monotonic() + 5.0
+                while not started_flag.exists() and time.monotonic() < wait_deadline:
+                    time.sleep(0.01)
+                self.assertTrue(started_flag.exists(), "candidate did not start in time")
+
+                # Spawn TWO unrelated caller children strictly AFTER candidate launch began:
+                # (1) exits during the run (becomes a waitable zombie with exit 42),
+                # (2) stays alive across the entire run and exits with 19 after release.
+                exiting_unrelated = subprocess.Popen(
+                    [sys.executable, "-I", "-B", "-c", "raise SystemExit(42)"],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                live_unrelated = subprocess.Popen(
+                    [sys.executable, "-I", "-B", "-c", live_unrelated_script],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+
+                # Wait until exiting_unrelated is an unreaped zombie while candidate is still running.
+                z_deadline = time.monotonic() + 5.0
+                while time.monotonic() < z_deadline:
+                    st_raw = Path(f"/proc/{exiting_unrelated.pid}/stat").read_text(encoding="utf-8")
+                    if st_raw[st_raw.rfind(")") + 2 :].split()[0] == "Z":
+                        break
+                    time.sleep(0.01)
+
+                # Release the candidate so the dedicated supervisor completes and runs full reap.
+                release_flag.write_text("go", encoding="utf-8")
+                thread.join(timeout=15.0)
+                self.assertFalse(thread.is_alive(), "run_bounded_command thread hung")
+                if "exc" in outcome:
+                    raised = outcome["exc"]
+                    assert isinstance(raised, BaseException)
+                    raise raised
+                res = outcome["res"]
+                assert isinstance(res, mod.CommandResult)
+                self.assertEqual(res.returncode, 0)
+                self.assertEqual(res.stdout.strip(), "candidate_done")
+
+                # Confirm exiting_unrelated was NEVER reaped by run_bounded_command and keeps exit 42.
+                wpid1, status1 = os.waitpid(exiting_unrelated.pid, os.WNOHANG)
+                self.assertEqual(wpid1, exiting_unrelated.pid)
+                self.assertTrue(os.WIFEXITED(status1))
+                self.assertEqual(os.WEXITSTATUS(status1), 42)
+                exiting_unrelated.returncode = 42
+
+                # Confirm live_unrelated was NEVER signaled or killed during the run.
+                os.kill(live_unrelated.pid, 0)
+                wpid2_pre, _ = os.waitpid(live_unrelated.pid, os.WNOHANG)
+                self.assertEqual(wpid2_pre, 0)
+                unrelated_release.write_text("go", encoding="utf-8")
+                wpid2, status2 = os.waitpid(live_unrelated.pid, 0)
+                self.assertEqual(wpid2, live_unrelated.pid)
+                self.assertTrue(os.WIFEXITED(status2))
+                self.assertEqual(os.WEXITSTATUS(status2), 19)
+                live_unrelated.returncode = 19
+
+                # Confirm caller process itself was NOT turned into a child subreaper.
+                libc = ctypes.CDLL(None, use_errno=True)
+                flag = ctypes.c_int(-1)
+                rc = libc.prctl(mod.PR_GET_CHILD_SUBREAPER, ctypes.byref(flag), 0, 0, 0)
+                self.assertEqual(rc, 0)
+                self.assertEqual(flag.value, 0)
+            finally:
+                release_flag.write_text("go", encoding="utf-8")
+                unrelated_release.write_text("go", encoding="utf-8")
+                thread.join(timeout=5.0)
+                for proc_obj in (exiting_unrelated, live_unrelated):
+                    if proc_obj is not None and proc_obj.returncode is None:
+                        proc_obj.kill()
+                        proc_obj.wait()
+
+    def test_private_tempdir_fails_on_incomplete_cleanup_and_preserves_active_exc(self) -> None:
+        mod = load_module()
+        real_remove = mod._remove_tree_bounded
+        leaked_dirs: list[Path] = []
+        try:
+            # (1) Normal success path: incomplete cleanup fails closed even when whole-job
+            # deadline still has plenty of time remaining.
+            far_deadline = time.monotonic() + 300.0
+            with mock.patch.object(mod, "_remove_tree_bounded", return_value=False):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "incomplete cleanup"):
+                    with mod.private_tempdir("fp-incomp-", job_deadline=far_deadline) as td:
+                        leaked_dirs.append(td)
+                        (td / "leftover.txt").write_text("x", encoding="utf-8")
+
+            # Also verify real entry-cap exhaustion triggers incomplete cleanup failure on success path.
+            with mock.patch.object(mod, "MAX_CLEANUP_ENTRIES", 1):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "incomplete cleanup"):
+                    with mod.private_tempdir("fp-cap-", job_deadline=far_deadline) as td:
+                        leaked_dirs.append(td)
+                        for idx in range(5):
+                            (td / f"f{idx}.txt").write_text("x", encoding="utf-8")
+
+            # (2) Active exception path: incomplete cleanup must NOT mask the original exception.
+            with mock.patch.object(mod, "_remove_tree_bounded", return_value=False):
+                with self.assertRaisesRegex(ValueError, "original-failure-preserved"):
+                    with mod.private_tempdir("fp-exc-", job_deadline=far_deadline) as td:
+                        leaked_dirs.append(td)
+                        raise ValueError("original-failure-preserved")
+        finally:
+            for d in leaked_dirs:
+                real_remove(d)
+
+    def test_streaming_directory_traversal_bounds_memory_without_os_walk(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-stream-") as td:
+            root = Path(td)
+            build_synthetic_repo(root)
+            extra_dir = root / "blocks" / "many"
+            extra_dir.mkdir(parents=True, exist_ok=True)
+            for idx in range(25):
+                (extra_dir / f"hdr_{idx:02d}.h").write_text("// header\n", encoding="utf-8")
+
+            # (1) os.walk must never be invoked by source digest, build tree hash, or readonly pass.
+            ro_target = Path(td) / "ro_tree"
+            (ro_target / "sub").mkdir(parents=True)
+            (ro_target / "sub" / "a.txt").write_text("data\n", encoding="utf-8")
+            with mock.patch.object(
+                mod.os, "walk", side_effect=AssertionError("os.walk must not be used")
+            ):
+                digest = mod.compute_source_digest(root)
+                self.assertEqual(len(digest), 64)
+                tree_hashes = mod.hash_build_input_trees(root)
+                self.assertIn("blocks/many/hdr_00.h", tree_hashes)
+                mod._make_tree_readonly(ro_target)
+            try:
+                self.assertEqual(stat.S_IMODE(os.lstat(ro_target / "sub" / "a.txt").st_mode), 0o444)
+                self.assertEqual(stat.S_IMODE(os.lstat(ro_target / "sub").st_mode), 0o500)
+                self.assertEqual(stat.S_IMODE(os.lstat(ro_target).st_mode), 0o500)
+            finally:
+                os.chmod(ro_target, 0o700)
+                os.chmod(ro_target / "sub", 0o700)
+                os.chmod(ro_target / "sub" / "a.txt", 0o600)
+
+            # (2) Streaming entry cap stops immediately without reading remaining directory entries
+            # and closes the scandir iterator cleanly.
+            real_scandir = os.scandir
+            stats = {"next_calls": 0, "closed": 0}
+
+            class CountingScandir:
+                def __init__(self, inner: Any) -> None:
+                    self._inner = inner
+
+                def __iter__(self) -> CountingScandir:
+                    return self
+
+                def __next__(self) -> Any:
+                    stats["next_calls"] += 1
+                    return next(self._inner)
+
+                def close(self) -> None:
+                    stats["closed"] += 1
+                    self._inner.close()
+
+                def __enter__(self) -> CountingScandir:
+                    return self
+
+                def __exit__(self, *args: object) -> None:
+                    self.close()
+
+            def tracked_scandir(path: object = ".") -> CountingScandir:
+                return CountingScandir(real_scandir(path))
+
+            with (
+                mock.patch.object(mod, "MAX_SOURCE_TREE_ENTRIES", 4),
+                mock.patch.object(mod.os, "scandir", side_effect=tracked_scandir),
+            ):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "entry count exceeds 4"):
+                    mod.hash_build_input_trees(root)
+            # Stopped on entry 5 (4 allowed + 1 overflow), never materializing all 25+ entries.
+            self.assertLessEqual(stats["next_calls"], 8)
+            self.assertGreaterEqual(stats["closed"], 1)
+
+            stats["next_calls"] = 0
+            stats["closed"] = 0
+            with (
+                mock.patch.object(mod, "MAX_SOURCE_TREE_ENTRIES", 4),
+                mock.patch.object(mod.os, "scandir", side_effect=tracked_scandir),
+            ):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "entry count exceeds 4"):
+                    mod.compute_source_digest(root)
+            self.assertLessEqual(stats["next_calls"], 16)
+            self.assertGreaterEqual(stats["closed"], 1)
 
 
 if __name__ == "__main__":

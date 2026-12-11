@@ -65,18 +65,22 @@ Threat model and isolation boundaries:
       build.sh build=<hex> and every accepting cp_verify result-v1 build=<hex>;
       all regular files under verifier/, prover/, and blocks/ are hashed before
       and after the build to catch untracked header/include mutations.
-    - Process containment and accounting: on Linux, PR_SET_CHILD_SUBREAPER is
-      enabled (fail closed if prctl fails) and /proc visibility (directory
-      enumeration and self /proc/<pid>/stat readability) is verified before
-      launching any candidate so orphaned or setsid descendants reparent to
-      the oracle instead of init. Every candidate/helper subprocess uses
-      bounded per-stream stdout/stderr capture, start_new_session, process
-      group cleanup (treating PermissionError as failure), /proc descendant
-      tree termination (failing closed on procfs unavailability or persistent
-      permission/IO errors), and targeted waitpid(pid, WNOHANG) reaping of
-      owned descendants only (never waitpid(-1)); RUSAGE_CHILDREN is sampled
-      only after reaping all descendants, and any lingering, unwaitable, or
-      escaped descendant fails closed.
+    - Process containment and accounting: on Linux, each candidate/helper
+      invocation runs inside a dedicated per-run supervisor child process
+      (python3 -I -B) that sets PR_SET_CHILD_SUBREAPER on itself (never on
+      the caller process), verifies /proc PID namespace binding
+      (readlink /proc/self == pid) and /proc/self/mountinfo (failing closed
+      on restricted hidepid mounts), launches only the single candidate with
+      start_new_session, verifies the candidate PID is visible under the
+      supervisor in /proc before reaping it (closing partial/filtered procfs
+      visibility), enforces bounded per-stream stdout/stderr capture and
+      timeouts, kills -pgid and all /proc descendants, and requires BOTH a
+      clean /proc descendant scan AND kernel ECHILD from waitpid(-1, WNOHANG)
+      inside the dedicated supervisor before declaring containment clean.
+      The caller waits only on the single supervisor PID and never signals
+      or reaps unrelated caller children. RUSAGE_CHILDREN is sampled inside
+      the dedicated supervisor after reaping all descendants, and any
+      lingering, unwaitable, or escaped descendant fails closed.
     - Altered-proof suite runs directly inside this script via the same bounded
       per-stream runner, strict result-v1 validator (enforcing expected build=
       digest and rejecting duplicate keys on accepting calls), and subreaper
@@ -172,11 +176,16 @@ MAX_ENV_INT_LEN = 10
 MAX_REGULAR_FILE_BYTES = 256 * 1024 * 1024
 MAX_SOURCE_TREE_FILES = 20000
 MAX_SOURCE_TREE_ENTRIES = 40000
+MAX_SOURCE_TREE_DEPTH = 64
 MAX_SOURCE_TREE_TOTAL_BYTES = 512 * 1024 * 1024
 MAX_HELDOUT_POOL_CASES = MAX_BENCH_REPS + MAX_BENCH_WARMUP + 200
 MAX_HELDOUT_POOL_ENTRIES = MAX_HELDOUT_POOL_CASES
 MAX_CLEANUP_ENTRIES = 200000
 MAX_CLEANUP_DEPTH = 256
+PROC_MOUNTINFO_MAX_BYTES = 4 * 1024 * 1024
+SUPERVISOR_REQ_MAX_BYTES = 1024 * 1024
+SUPERVISOR_META_MAX_BYTES = 64 * 1024
+SUPERVISOR_STDERR_MAX_BYTES = 64 * 1024
 
 # Single-thread CPU/wall check. Sub-50ms runs are exempt because synthetic
 # unit-test stubs finish in ~20-40ms where startup jitter dominates, whereas
@@ -194,6 +203,7 @@ COLD_MEDIAN_MIN_WALL_S = 0.25
 MAX_COLD_MEDIAN_RATIO = 3.0
 
 PR_SET_CHILD_SUBREAPER = 36
+PR_GET_CHILD_SUBREAPER = 37
 _SUBREAPER_ENABLED = False
 
 SANDBOX_PATH = "/usr/bin:/bin"
@@ -410,6 +420,31 @@ def _check_job_deadline(job_deadline: float | None, context: str) -> float:
     return remaining
 
 
+def probe_child_subreaper_support() -> bool:
+    """Verify Linux libc prctl supports PR_GET_CHILD_SUBREAPER without mutating caller."""
+    if not sys.platform.startswith("linux"):
+        return False
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        prctl = libc.prctl
+        prctl.argtypes = [
+            ctypes.c_int,
+            ctypes.c_void_p,
+            ctypes.c_ulong,
+            ctypes.c_ulong,
+            ctypes.c_ulong,
+        ]
+        prctl.restype = ctypes.c_int
+        flag = ctypes.c_int(0)
+        rc = prctl(PR_GET_CHILD_SUBREAPER, ctypes.byref(flag), 0, 0, 0)
+    except OSError as exc:
+        fail(f"failed to load libc prctl for PR_GET_CHILD_SUBREAPER: {exc}")
+    if rc != 0:
+        err = ctypes.get_errno()
+        fail(f"prctl(PR_GET_CHILD_SUBREAPER) failed: errno={err}")
+    return True
+
+
 def ensure_child_subreaper() -> bool:
     """Enable Linux PR_SET_CHILD_SUBREAPER so orphaned/setsid descendants reparent here."""
     global _SUBREAPER_ENABLED
@@ -529,9 +564,10 @@ def _remove_tree_bounded(
     root: Path,
     *,
     deadline: float | None = None,
-    max_entries: int = MAX_CLEANUP_ENTRIES,
+    max_entries: int | None = None,
 ) -> bool:
     """Remove a private temp tree without chmodding non-dirs or following symlinks."""
+    entry_limit = MAX_CLEANUP_ENTRIES if max_entries is None else max_entries
     try:
         root_st = os.lstat(root)
     except FileNotFoundError:
@@ -600,7 +636,7 @@ def _remove_tree_bounded(
                 continue
 
             seen += 1
-            if seen > max_entries:
+            if seen > entry_limit:
                 completed = False
                 break
             if deadline is not None and time.monotonic() >= deadline:
@@ -677,9 +713,14 @@ def private_tempdir(prefix: str, *, job_deadline: float | None = None) -> Iterat
                 cleanup_deadline = min(now + 5.0, job_deadline)
         else:
             cleanup_deadline = now + 5.0
-        _remove_tree_bounded(path, deadline=cleanup_deadline)
+        cleaned = _remove_tree_bounded(path, deadline=cleanup_deadline)
         if not exc_active:
             _check_job_deadline(job_deadline, f"cleanup tempdir {prefix}")
+            if not cleaned:
+                fail(
+                    f"cleanup tempdir {prefix}: incomplete cleanup of {path} "
+                    f"(cleanup limit reached or unowned directory)"
+                )
 
 
 def _check_no_symlinks_under(base: Path, rel: Path, context: str) -> Path:
@@ -1561,47 +1602,33 @@ def compute_source_digest(
     if not blocks_dir.is_dir():
         fail(f"source digest: missing directory {blocks_dir}")
 
-    def _on_blocks_walk_error(exc: OSError) -> NoReturn:
-        fail(f"source digest: directory traversal error under {blocks_dir}: {exc}")
-
     block_files: list[tuple[str, Path]] = []
-    blocks_visited = 0
-    for dirpath, dirnames, filenames in os.walk(
-        blocks_dir, followlinks=False, onerror=_on_blocks_walk_error
+    blocks_counter = [0]
+    for full, entry, is_dir, is_symlink in _iter_tree_streaming(
+        blocks_dir,
+        context="source digest blocks walk",
+        max_entries=MAX_SOURCE_TREE_ENTRIES,
+        max_depth=MAX_SOURCE_TREE_DEPTH,
+        job_deadline=job_deadline,
+        entry_counter=blocks_counter,
     ):
-        _check_job_deadline(job_deadline, "source digest blocks walk")
-        dirnames.sort()
-        dp = Path(dirpath)
-        for dname in dirnames:
-            blocks_visited += 1
-            if blocks_visited > MAX_SOURCE_TREE_ENTRIES:
-                fail(
-                    f"source digest: blocks entry count exceeds "
-                    f"{MAX_SOURCE_TREE_ENTRIES}"
-                )
-            if (dp / dname).is_symlink():
-                fail(f"source digest: symlink directory in blocks: {dp / dname}")
-        for fname in filenames:
-            _check_job_deadline(job_deadline, "source digest blocks walk")
-            blocks_visited += 1
-            if blocks_visited > MAX_SOURCE_TREE_ENTRIES:
-                fail(
-                    f"source digest: blocks entry count exceeds "
-                    f"{MAX_SOURCE_TREE_ENTRIES}"
-                )
-            if not fname.endswith(".h"):
-                continue
-            full = dp / fname
-            rel_posix = "./" + full.relative_to(blocks_dir).as_posix()
-            if "/tests/" in rel_posix:
-                continue
-            if full.is_symlink() or not full.is_file():
-                fail(f"source digest: non-regular header in blocks: {full}")
-            if any(ch.isspace() for ch in rel_posix):
-                fail(f"source digest: whitespace not permitted in blocks path: {rel_posix!r}")
-            block_files.append((rel_posix, full))
-            if len(block_files) > MAX_SOURCE_TREE_FILES:
-                fail(f"source digest: blocks header count exceeds {MAX_SOURCE_TREE_FILES}")
+        if is_symlink:
+            if full.is_dir():
+                fail(f"source digest: symlink directory in blocks: {full}")
+        if is_dir:
+            continue
+        if not entry.name.endswith(".h"):
+            continue
+        rel_posix = "./" + full.relative_to(blocks_dir).as_posix()
+        if "/tests/" in rel_posix:
+            continue
+        if is_symlink or not entry.is_file(follow_symlinks=False):
+            fail(f"source digest: non-regular header in blocks: {full}")
+        if any(ch.isspace() for ch in rel_posix):
+            fail(f"source digest: whitespace not permitted in blocks path: {rel_posix!r}")
+        block_files.append((rel_posix, full))
+        if len(block_files) > MAX_SOURCE_TREE_FILES:
+            fail(f"source digest: blocks header count exceeds {MAX_SOURCE_TREE_FILES}")
     if not block_files:
         fail("source digest: no blocks/**/*.h files matched")
     block_files.sort(key=lambda item: item[0].encode("utf-8"))
@@ -1614,6 +1641,76 @@ def compute_source_digest(
     return hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()
 
 
+def _iter_tree_streaming(
+    root: Path,
+    *,
+    context: str,
+    max_entries: int,
+    max_depth: int = MAX_SOURCE_TREE_DEPTH,
+    job_deadline: float | None = None,
+    entry_counter: list[int] | None = None,
+) -> Iterator[tuple[Path, os.DirEntry[str], bool, bool]]:
+    """Iteratively stream directory entries via os.scandir without per-dir list materialization.
+
+    Enforces entry count, nesting depth, and whole-job deadline on every entry,
+    propagates directory open/read errors fail-closed, and always closes open
+    scandir iterators on exit.
+    """
+    _check_job_deadline(job_deadline, context)
+    counter = entry_counter if entry_counter is not None else [0]
+    try:
+        root_it = os.scandir(root)
+    except OSError as exc:
+        fail(f"{context}: directory traversal error under {root}: {exc}")
+
+    stack: list[tuple[Path, Any]] = [(root, root_it)]
+    try:
+        while stack:
+            _check_job_deadline(job_deadline, context)
+            cur_dir, it = stack[-1]
+            try:
+                entry = next(it)
+            except StopIteration:
+                it.close()
+                stack.pop()
+                continue
+            except OSError as exc:
+                fail(f"{context}: directory traversal error under {cur_dir}: {exc}")
+
+            _check_job_deadline(job_deadline, context)
+            counter[0] += 1
+            if counter[0] > max_entries:
+                fail(f"{context}: entry count exceeds {max_entries}")
+
+            full = cur_dir / entry.name
+            try:
+                is_symlink = entry.is_symlink()
+                is_dir = False if is_symlink else entry.is_dir(follow_symlinks=False)
+            except OSError as exc:
+                fail(f"{context}: cannot stat {full}: {exc}")
+
+            yield full, entry, is_dir, is_symlink
+
+            if is_dir:
+                if len(stack) >= max_depth:
+                    fail(
+                        f"{context}: directory nesting depth exceeds "
+                        f"{max_depth} at {full}"
+                    )
+                try:
+                    child_it = os.scandir(full)
+                except OSError as exc:
+                    fail(f"{context}: directory traversal error under {full}: {exc}")
+                stack.append((full, child_it))
+    finally:
+        while stack:
+            _, it = stack.pop()
+            try:
+                it.close()
+            except OSError:
+                pass
+
+
 def hash_build_input_trees(
     repo_root: Path,
     *,
@@ -1622,7 +1719,7 @@ def hash_build_input_trees(
     """Hash all regular files under verifier/, prover/, and blocks/ (pre/post build check)."""
     digests: dict[str, str] = {}
     file_count = 0
-    entry_count = 0
+    entry_counter = [0]
     total_bytes = 0
     for tree_name in ("verifier", "prover", "blocks"):
         _check_job_deadline(job_deadline, f"build tree hash {tree_name}")
@@ -1632,58 +1729,42 @@ def hash_build_input_trees(
         if not tree_root.is_dir():
             fail(f"build tree hash: missing directory {tree_root}")
 
-        def _on_tree_walk_error(exc: OSError, *, _tree: str = tree_name) -> NoReturn:
-            fail(f"build tree hash {_tree}: directory traversal error: {exc}")
-
-        for dirpath, dirnames, filenames in os.walk(
-            tree_root, followlinks=False, onerror=_on_tree_walk_error
+        for full, _entry, is_dir, is_symlink in _iter_tree_streaming(
+            tree_root,
+            context=f"build tree hash {tree_name}",
+            max_entries=MAX_SOURCE_TREE_ENTRIES,
+            max_depth=MAX_SOURCE_TREE_DEPTH,
+            job_deadline=job_deadline,
+            entry_counter=entry_counter,
         ):
-            _check_job_deadline(job_deadline, f"build tree hash {tree_name}")
-            dirnames.sort()
-            filenames.sort()
-            dp = Path(dirpath)
-            for dname in dirnames:
-                _check_job_deadline(job_deadline, f"build tree hash {tree_name}")
-                entry_count += 1
-                if entry_count > MAX_SOURCE_TREE_ENTRIES:
-                    fail(
-                        f"build tree hash: entry count under verifier/prover/blocks "
-                        f"exceeds {MAX_SOURCE_TREE_ENTRIES}"
-                    )
-                sub = dp / dname
-                if sub.is_symlink():
-                    fail(f"build tree hash: symlink directory not permitted: {sub}")
-            for fname in filenames:
-                _check_job_deadline(job_deadline, f"build tree hash {tree_name}")
-                entry_count += 1
-                if entry_count > MAX_SOURCE_TREE_ENTRIES:
-                    fail(
-                        f"build tree hash: entry count under verifier/prover/blocks "
-                        f"exceeds {MAX_SOURCE_TREE_ENTRIES}"
-                    )
-                file_count += 1
-                if file_count > MAX_SOURCE_TREE_FILES:
-                    fail(
-                        f"build tree hash: file count under verifier/prover/blocks "
-                        f"exceeds {MAX_SOURCE_TREE_FILES}"
-                    )
-                full = dp / fname
-                try:
-                    st = os.lstat(full)
-                except OSError as exc:
-                    fail(f"build tree hash: cannot stat {full}: {exc}")
-                if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
-                    fail(f"build tree hash: non-regular entry not permitted: {full}")
-                total_bytes += st.st_size
-                if total_bytes > MAX_SOURCE_TREE_TOTAL_BYTES:
-                    fail(
-                        f"build tree hash: total bytes under verifier/prover/blocks "
-                        f"exceeds {MAX_SOURCE_TREE_TOTAL_BYTES}"
-                    )
-                rel_key = full.relative_to(repo_root).as_posix()
-                digests[rel_key] = hash_regular_file(
-                    full, f"build tree hash {rel_key}", job_deadline=job_deadline
+            if is_symlink:
+                if full.is_dir():
+                    fail(f"build tree hash: symlink directory not permitted: {full}")
+                fail(f"build tree hash: non-regular entry not permitted: {full}")
+            if is_dir:
+                continue
+            file_count += 1
+            if file_count > MAX_SOURCE_TREE_FILES:
+                fail(
+                    f"build tree hash: file count under verifier/prover/blocks "
+                    f"exceeds {MAX_SOURCE_TREE_FILES}"
                 )
+            try:
+                st = os.lstat(full)
+            except OSError as exc:
+                fail(f"build tree hash: cannot stat {full}: {exc}")
+            if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
+                fail(f"build tree hash: non-regular entry not permitted: {full}")
+            total_bytes += st.st_size
+            if total_bytes > MAX_SOURCE_TREE_TOTAL_BYTES:
+                fail(
+                    f"build tree hash: total bytes under verifier/prover/blocks "
+                    f"exceeds {MAX_SOURCE_TREE_TOTAL_BYTES}"
+                )
+            rel_key = full.relative_to(repo_root).as_posix()
+            digests[rel_key] = hash_regular_file(
+                full, f"build tree hash {rel_key}", job_deadline=job_deadline
+            )
     return digests
 
 
@@ -1751,6 +1832,82 @@ def _read_proc_stat_bytes(stat_path: str, flags: int) -> bytes:
             pass
 
 
+def _read_proc_mountinfo_bytes() -> bytes:
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open("/proc/self/mountinfo", flags)
+    chunks = bytearray()
+    try:
+        while True:
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                break
+            chunks.extend(chunk)
+            if len(chunks) > PROC_MOUNTINFO_MAX_BYTES:
+                fail(
+                    f"procfs mountinfo exceeded {PROC_MOUNTINFO_MAX_BYTES} byte limit"
+                )
+    finally:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+    return bytes(chunks)
+
+
+def _verify_proc_mountinfo(*, context: str = "procfs mountinfo") -> None:
+    """Verify /proc mount in /proc/self/mountinfo has no restricted hidepid option."""
+    try:
+        raw = _read_proc_mountinfo_bytes()
+    except VerifierCheckError:
+        raise
+    except OSError as exc:
+        fail(f"{context}: cannot read /proc/self/mountinfo: {exc}")
+    if not raw:
+        fail(f"{context}: empty /proc/self/mountinfo")
+    try:
+        text = raw.decode("utf-8", errors="strict")
+    except UnicodeDecodeError as exc:
+        fail(f"{context}: invalid UTF-8 in /proc/self/mountinfo: {exc}")
+
+    proc_entry: tuple[str, str, str, str] | None = None
+    for line in text.splitlines():
+        if " - " not in line:
+            continue
+        left, right = line.split(" - ", 1)
+        left_fields = left.split()
+        right_fields = right.split()
+        if len(left_fields) < 6 or len(right_fields) < 1:
+            continue
+        mount_root = left_fields[3]
+        mount_point = left_fields[4]
+        if mount_point == "/proc":
+            mount_opts = left_fields[5]
+            fstype = right_fields[0]
+            super_opts = right_fields[2] if len(right_fields) >= 3 else ""
+            proc_entry = (mount_root, fstype, mount_opts, super_opts)
+
+    if proc_entry is None:
+        fail(f"{context}: /proc mount entry not found in /proc/self/mountinfo")
+    mount_root, fstype, mount_opts, super_opts = proc_entry
+    if mount_root != "/":
+        fail(f"{context}: /proc mount has unexpected root {mount_root!r}")
+    if fstype != "proc":
+        fail(f"{context}: /proc mount has unexpected fstype {fstype!r}")
+
+    for opt_str in (mount_opts, super_opts):
+        for opt in opt_str.split(","):
+            opt = opt.strip()
+            if not opt:
+                continue
+            if opt == "hidepid" or opt.startswith("hidepid="):
+                val = opt.split("=", 1)[1].strip().lower() if "=" in opt else ""
+                if val not in ("0", "off"):
+                    fail(
+                        f"{context}: /proc mounted with restricted hidepid option "
+                        f"{opt!r} (filtered procfs visibility)"
+                    )
+
+
 def _is_vanished_proc_error(exc: OSError) -> bool:
     return isinstance(exc, (FileNotFoundError, ProcessLookupError)) or exc.errno in (
         errno.ENOENT,
@@ -1761,19 +1918,34 @@ def _is_vanished_proc_error(exc: OSError) -> bool:
 def _read_proc_children_map(*, context: str = "procfs scan") -> dict[int, list[int]]:
     """Return {ppid: [child_pids]} by scanning Linux /proc/<pid>/stat.
 
-    Fails closed if /proc is unavailable, unreadable, missing self PID, or
-    encounters persistent permission/IO errors on any entry. Only transient
-    ENOENT/ESRCH for vanished non-self PIDs are ignored.
+    Fails closed if /proc is unavailable, /proc/self does not match os.getpid()
+    (PID namespace mismatch), /proc/self/mountinfo shows a restricted hidepid
+    mount, /proc is unreadable, self PID is missing, or any entry encounters a
+    persistent permission/IO error. Only transient ENOENT/ESRCH for vanished
+    non-self PIDs are ignored.
     """
     proc_root = Path("/proc")
     if not proc_root.is_dir():
         fail(f"{context}: procfs unavailable at /proc")
+
+    my_pid = os.getpid()
+    try:
+        self_link = os.readlink("/proc/self")
+    except OSError as exc:
+        fail(f"{context}: cannot readlink /proc/self: {exc}")
+    if self_link != str(my_pid):
+        fail(
+            f"{context}: /proc/self resolves to {self_link!r}, expected "
+            f"{str(my_pid)!r} (PID namespace mismatch)"
+        )
+
+    _verify_proc_mountinfo(context=context)
+
     try:
         entries = os.listdir("/proc")
     except OSError as exc:
         fail(f"{context}: cannot list /proc: {exc}")
 
-    my_pid = os.getpid()
     saw_self = False
     children_by_ppid: dict[int, list[int]] = {}
     flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
@@ -1825,17 +1997,29 @@ def _read_proc_children_map(*, context: str = "procfs scan") -> dict[int, list[i
 
 
 def verify_procfs_visibility(context: str = "procfs preflight") -> None:
-    """Verify Linux procfs enumeration and self stat readability before candidate launch."""
+    """Verify Linux procfs namespace binding, mountinfo, and self stat readability."""
     if not sys.platform.startswith("linux"):
         return
     _read_proc_children_map(context=context)
 
 
-def _list_direct_child_pids(*, context: str = "procfs pre-launch") -> set[int]:
+def _verify_candidate_visible_in_proc(
+    supervisor_pid: int,
+    candidate_pid: int,
+    *,
+    context: str = "candidate procfs visibility",
+) -> None:
+    """Verify candidate_pid is visible under supervisor_pid in /proc before reaping."""
     if not sys.platform.startswith("linux"):
-        return set()
-    my_pid = os.getpid()
-    return set(_read_proc_children_map(context=context).get(my_pid, ()))
+        return
+    children_by_ppid = _read_proc_children_map(context=context)
+    direct_children = children_by_ppid.get(supervisor_pid, ())
+    if candidate_pid not in direct_children:
+        fail(
+            f"{context}: candidate pid {candidate_pid} not visible under "
+            f"supervisor pid {supervisor_pid} in /proc "
+            f"(filtered or partial procfs visibility)"
+        )
 
 
 def _list_proc_descendants(
@@ -1863,54 +2047,41 @@ def _list_proc_descendants(
     return found
 
 
-def _reap_targeted_pids(
-    tracked_pids: set[int],
-    exclude_pids: set[int],
-    reaped_pids: set[int],
-) -> tuple[set[int], set[int]]:
-    """Reap only explicitly tracked owned PIDs via targeted waitpid(pid, WNOHANG).
+def _drain_supervisor_children_wnohang(reaped_pids: set[int]) -> bool:
+    """Reap all exited children of this dedicated supervisor via waitpid(-1, WNOHANG).
 
-    Returns (unwaitable_pids, echild_pids). Never calls waitpid(-1).
+    Only called inside a dedicated per-run supervisor process that owns no
+    unrelated children. Returns True iff the kernel reports ECHILD (zero
+    children remaining).
     """
-    unwaitable_pids: set[int] = set()
-    echild_pids: set[int] = set()
-    for pid in sorted(tracked_pids):
-        if pid in exclude_pids:
-            continue
+    while True:
         try:
-            wpid, _ = os.waitpid(pid, os.WNOHANG)
+            wpid, _ = os.waitpid(-1, os.WNOHANG)
         except ChildProcessError:
-            echild_pids.add(pid)
-            continue
-        if wpid == pid:
-            reaped_pids.add(pid)
-        else:
-            unwaitable_pids.add(pid)
-    tracked_pids.difference_update(reaped_pids)
-    return unwaitable_pids, echild_pids
+            return True
+        if wpid == 0:
+            return False
+        reaped_pids.add(wpid)
 
 
-def _reap_subreaper_descendants(
-    exclude_pids: set[int],
+def _reap_supervisor_descendants(
     *,
+    pgid: int,
     context: str = "subreaper reap",
     wait_s: float = KILL_REAP_TIMEOUT_S,
     job_deadline: float | None = None,
-    extra_owned_pids: set[int] | None = None,
-) -> tuple[int, int, int]:
-    """Kill and reap any orphaned/setsid descendants reparented to this process.
+) -> tuple[int, int, int, bool]:
+    """Kill and reap any orphaned/setsid descendants inside the dedicated supervisor.
 
-    Tracks only owned descendants discovered via /proc (plus any explicit
-    extra_owned_pids), never calls waitpid(-1), fails closed if /proc
-    visibility is lost, and counts any PID whose waitpid(pid, WNOHANG) keeps
-    returning 0 past the grace window as remaining alive.
+    Requires BOTH a clean /proc descendant scan AND kernel ECHILD from
+    waitpid(-1, WNOHANG) before declaring containment clean. Because this runs
+    inside a dedicated per-run PR_SET_CHILD_SUBREAPER supervisor that owns no
+    unrelated children, even a descendant hidden from /proc prevents ECHILD
+    and fails closed.
 
-    Returns (reaped_count, killed_count, remaining_alive_count).
+    Returns (reaped_count, killed_count, remaining_alive_count, echild_clean).
     """
     my_pid = os.getpid()
-    tracked_pids: set[int] = set()
-    if extra_owned_pids:
-        tracked_pids.update(pid for pid in extra_owned_pids if pid not in exclude_pids)
     reaped_pids: set[int] = set()
     killed_pids: set[int] = set()
     perm_error_pids: set[int] = set()
@@ -1919,27 +2090,20 @@ def _reap_subreaper_descendants(
     if job_deadline is not None:
         deadline = min(deadline, max(time.monotonic() + 0.5, job_deadline))
 
+    echild_clean = False
+    clean_exit = False
     while True:
-        descendants = _list_proc_descendants(my_pid, exclude_pids, context=context)
-        desc_set = set(descendants)
-        tracked_pids.update(pid for pid in desc_set if pid not in exclude_pids)
+        echild_clean = _drain_supervisor_children_wnohang(reaped_pids)
+        descendants = _list_proc_descendants(my_pid, set(), context=context)
 
-        if not descendants and not tracked_pids:
+        if not descendants and echild_clean:
+            clean_exit = True
             break
 
-        unwaitable_pids, echild_pids = _reap_targeted_pids(
-            tracked_pids, exclude_pids, reaped_pids
-        )
-        for pid in echild_pids:
-            if pid not in desc_set:
-                tracked_pids.discard(pid)
-
-        kill_targets: list[int] = [pid for pid in descendants if pid not in reaped_pids]
-        for pid in sorted(unwaitable_pids):
-            if pid not in reaped_pids and pid not in desc_set:
-                kill_targets.append(pid)
-
-        for pid in kill_targets:
+        _kill_process_group(pgid)
+        for pid in descendants:
+            if pid in reaped_pids:
+                continue
             try:
                 os.kill(pid, signal.SIGKILL)
             except ProcessLookupError:
@@ -1950,192 +2114,200 @@ def _reap_subreaper_descendants(
                 continue
             killed_pids.add(pid)
 
-        unwaitable_pids, echild_pids = _reap_targeted_pids(
-            tracked_pids, exclude_pids, reaped_pids
-        )
-        for pid in echild_pids:
-            if pid not in desc_set:
-                tracked_pids.discard(pid)
+        echild_clean = _drain_supervisor_children_wnohang(reaped_pids)
+        if not descendants and echild_clean:
+            clean_exit = True
+            break
 
-        if not tracked_pids and not kill_targets:
-            continue
         if time.monotonic() >= deadline:
             break
         time.sleep(0.01)
 
-    unwaitable_pids, echild_pids = _reap_targeted_pids(
-        tracked_pids, exclude_pids, reaped_pids
-    )
-    remaining_proc = set(_list_proc_descendants(my_pid, exclude_pids, context=context))
-    for pid in echild_pids:
-        if pid not in remaining_proc:
-            tracked_pids.discard(pid)
+    if not clean_exit:
+        echild_clean = _drain_supervisor_children_wnohang(reaped_pids)
+        remaining_proc = set(_list_proc_descendants(my_pid, set(), context=context))
+    else:
+        remaining_proc = set()
 
-    remaining_alive = remaining_proc | unwaitable_pids | perm_error_pids
-    return len(reaped_pids), len(killed_pids), len(remaining_alive)
+    remaining_alive_pids = remaining_proc | perm_error_pids
+    remaining_alive_count = len(remaining_alive_pids)
+    if not echild_clean and remaining_alive_count == 0:
+        remaining_alive_count = 1
+    return len(reaped_pids), len(killed_pids), remaining_alive_count, echild_clean
 
 
-def run_bounded_command(
+def _run_supervised_candidate(
     cmd: list[str],
     *,
     cwd: Path,
+    child_env: dict[str, str],
     timeout_s: float,
     job_deadline: float,
     stdout_cap: int,
     stderr_cap: int,
     context: str,
     measure_cpu: bool = False,
+    kill_reap_timeout_s: float = KILL_REAP_TIMEOUT_S,
 ) -> CommandResult:
-    """Execute cmd in an isolated session with strict caps, timeouts, and subreaper cleanup."""
+    """Execute a single candidate inside a dedicated per-run subreaper supervisor.
+
+    Sets PR_SET_CHILD_SUBREAPER on the supervisor itself, verifies /proc
+    namespace binding and mountinfo, verifies the candidate PID is visible
+    under this supervisor in /proc BEFORE reaping it, and requires BOTH a clean
+    /proc scan and kernel ECHILD from waitpid(-1, WNOHANG) before reporting
+    clean containment.
+    """
     ensure_child_subreaper()
+    verify_procfs_visibility(f"{context} supervisor preflight")
     remaining = _check_job_deadline(job_deadline, context)
     effective_timeout = min(float(timeout_s), remaining)
 
-    with private_tempdir("fp-env-", job_deadline=job_deadline) as env_root:
-        home_dir = env_root / "home"
-        tmp_dir = env_root / "tmp"
-        home_dir.mkdir(mode=0o700)
-        tmp_dir.mkdir(mode=0o700)
-        child_env = make_minimal_env(home_dir, tmp_dir)
-
-        pre_existing_children = _list_direct_child_pids(context=f"{context} pre-launch")
-        ru_before = (
-            resource.getrusage(resource.RUSAGE_CHILDREN) if measure_cpu else None
+    ru_before = resource.getrusage(resource.RUSAGE_CHILDREN) if measure_cpu else None
+    t0 = time.perf_counter()
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            cwd=str(cwd),
+            env=child_env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
+            close_fds=True,
         )
-        t0 = time.perf_counter()
-        try:
-            proc = subprocess.Popen(
-                cmd,
-                cwd=str(cwd),
-                env=child_env,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                start_new_session=True,
-                close_fds=True,
+    except OSError as exc:
+        fail(f"{context}: failed to spawn {cmd[0]!r}: {exc}")
+
+    assert proc.stdout is not None and proc.stderr is not None
+    supervisor_pid = os.getpid()
+    cand_pid = proc.pid
+    pgid = proc.pid
+    os.set_blocking(proc.stdout.fileno(), False)
+    os.set_blocking(proc.stderr.fileno(), False)
+
+    stdout_buf = bytearray()
+    stderr_buf = bytearray()
+    cap_error: str | None = None
+    timed_out = False
+    lingering_detail: str | None = None
+    rc: int | None = None
+    cleaned_up = False
+    reap_attempted = False
+    wall_s = 0.0
+    cpu_s = 0.0
+    call_deadline = time.monotonic() + effective_timeout
+
+    sel = selectors.DefaultSelector()
+    try:
+        sel.register(proc.stdout, selectors.EVENT_READ, ("stdout", stdout_buf, stdout_cap))
+        sel.register(proc.stderr, selectors.EVENT_READ, ("stderr", stderr_buf, stderr_cap))
+
+        while sel.get_map():
+            wait_left = call_deadline - time.monotonic()
+            if wait_left <= 0.0:
+                timed_out = True
+                break
+            events = sel.select(timeout=min(wait_left, 0.2))
+            for key, _ in events:
+                stream_name, buf, cap = key.data
+                try:
+                    chunk = os.read(key.fd, 65536)
+                except BlockingIOError:
+                    continue
+                except OSError:
+                    sel.unregister(key.fileobj)
+                    continue
+                if not chunk:
+                    sel.unregister(key.fileobj)
+                    continue
+                buf.extend(chunk)
+                if len(buf) > cap:
+                    cap_error = f"{stream_name} exceeded {cap} byte cap"
+                    break
+            if cap_error is not None:
+                break
+
+        if not timed_out and cap_error is None:
+            # Verify candidate PID visibility BEFORE reaping it (alive or unreaped zombie).
+            _verify_candidate_visible_in_proc(
+                supervisor_pid,
+                cand_pid,
+                context=f"{context} candidate procfs visibility",
             )
-        except OSError as exc:
-            fail(f"{context}: failed to spawn {cmd[0]!r}: {exc}")
-
-        assert proc.stdout is not None and proc.stderr is not None
-        pgid = proc.pid
-        os.set_blocking(proc.stdout.fileno(), False)
-        os.set_blocking(proc.stderr.fileno(), False)
-
-        stdout_buf = bytearray()
-        stderr_buf = bytearray()
-        cap_error: str | None = None
-        timed_out = False
-        lingering_detail: str | None = None
-        rc: int | None = None
-        cleaned_up = False
-        reap_attempted = False
-        wall_s = 0.0
-        cpu_s = 0.0
-        call_deadline = time.monotonic() + effective_timeout
-
-        sel = selectors.DefaultSelector()
-        try:
-            sel.register(proc.stdout, selectors.EVENT_READ, ("stdout", stdout_buf, stdout_cap))
-            sel.register(proc.stderr, selectors.EVENT_READ, ("stderr", stderr_buf, stderr_cap))
-
-            while sel.get_map():
-                wait_left = call_deadline - time.monotonic()
-                if wait_left <= 0.0:
-                    timed_out = True
-                    break
-                events = sel.select(timeout=min(wait_left, 0.2))
-                for key, _ in events:
-                    stream_name, buf, cap = key.data
-                    try:
-                        chunk = os.read(key.fd, 65536)
-                    except BlockingIOError:
-                        continue
-                    except OSError:
-                        sel.unregister(key.fileobj)
-                        continue
-                    if not chunk:
-                        sel.unregister(key.fileobj)
-                        continue
-                    buf.extend(chunk)
-                    if len(buf) > cap:
-                        cap_error = f"{stream_name} exceeded {cap} byte cap"
-                        break
-                if cap_error is not None:
-                    break
-
-            if not timed_out and cap_error is None:
-                wait_left = max(0.05, call_deadline - time.monotonic())
-                try:
-                    rc = proc.wait(timeout=wait_left)
-                except subprocess.TimeoutExpired:
-                    timed_out = True
-                else:
-                    wall_s = time.perf_counter() - t0
-                    pgid_clean, pgid_perm_err = _ensure_process_group_empty(pgid)
-                    reap_attempted = True
-                    reaped_orphans, killed_orphans, alive_orphans = (
-                        _reap_subreaper_descendants(
-                            pre_existing_children,
-                            context=f"{context} subreaper reap",
-                            job_deadline=job_deadline,
-                        )
+            wait_left = max(0.05, call_deadline - time.monotonic())
+            try:
+                rc = proc.wait(timeout=wait_left)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+            else:
+                wall_s = time.perf_counter() - t0
+                pgid_clean, pgid_perm_err = _ensure_process_group_empty(pgid)
+                reap_attempted = True
+                reaped_orphans, killed_orphans, alive_orphans, echild_clean = (
+                    _reap_supervisor_descendants(
+                        pgid=pgid,
+                        context=f"{context} subreaper reap",
+                        wait_s=kill_reap_timeout_s,
+                        job_deadline=job_deadline,
                     )
-                    cleaned_up = True
-                    if measure_cpu and ru_before is not None:
-                        ru_after = resource.getrusage(resource.RUSAGE_CHILDREN)
-                        raw_cpu = (
-                            (ru_after.ru_utime - ru_before.ru_utime)
-                            + (ru_after.ru_stime - ru_before.ru_stime)
-                        )
-                        cpu_s = max(0.0, raw_cpu)
-                    if (
-                        not pgid_clean
-                        or pgid_perm_err
-                        or reaped_orphans > 0
-                        or killed_orphans > 0
-                        or alive_orphans > 0
-                    ):
-                        extra_cpu = f", recovered_cpu_s={cpu_s:.4f}" if measure_cpu else ""
-                        lingering_detail = (
-                            f"pgid_clean={int(pgid_clean)}, "
-                            f"pgid_perm_err={int(pgid_perm_err)}, "
-                            f"subreaper_reaped={reaped_orphans}, "
-                            f"subreaper_killed={killed_orphans}, "
-                            f"remaining_alive={alive_orphans}{extra_cpu}"
-                        )
-        finally:
-            sel.close()
-            _kill_process_group(pgid)
-            if proc.stdout is not None:
+                )
+                cleaned_up = True
+                if measure_cpu and ru_before is not None:
+                    ru_after = resource.getrusage(resource.RUSAGE_CHILDREN)
+                    raw_cpu = (
+                        (ru_after.ru_utime - ru_before.ru_utime)
+                        + (ru_after.ru_stime - ru_before.ru_stime)
+                    )
+                    cpu_s = max(0.0, raw_cpu)
+                if (
+                    not pgid_clean
+                    or pgid_perm_err
+                    or not echild_clean
+                    or reaped_orphans > 0
+                    or killed_orphans > 0
+                    or alive_orphans > 0
+                ):
+                    extra_cpu = f", recovered_cpu_s={cpu_s:.4f}" if measure_cpu else ""
+                    lingering_detail = (
+                        f"pgid_clean={int(pgid_clean)}, "
+                        f"pgid_perm_err={int(pgid_perm_err)}, "
+                        f"echild_clean={int(echild_clean)}, "
+                        f"subreaper_reaped={reaped_orphans}, "
+                        f"subreaper_killed={killed_orphans}, "
+                        f"remaining_alive={alive_orphans}{extra_cpu}"
+                    )
+    finally:
+        exc_active = sys.exc_info()[0] is not None
+        sel.close()
+        _kill_process_group(pgid)
+        if proc.stdout is not None:
+            try:
+                proc.stdout.close()
+            except OSError:
+                pass
+        if proc.stderr is not None:
+            try:
+                proc.stderr.close()
+            except OSError:
+                pass
+        if rc is None:
+            try:
+                proc.wait(timeout=kill_reap_timeout_s)
+            except subprocess.TimeoutExpired:
+                _kill_process_group(pgid)
+        if not cleaned_up:
+            _ensure_process_group_empty(pgid)
+            if not reap_attempted:
                 try:
-                    proc.stdout.close()
-                except OSError:
-                    pass
-            if proc.stderr is not None:
-                try:
-                    proc.stderr.close()
-                except OSError:
-                    pass
-            if rc is None:
-                try:
-                    proc.wait(timeout=KILL_REAP_TIMEOUT_S)
-                except subprocess.TimeoutExpired:
-                    _kill_process_group(pgid)
-            if not cleaned_up:
-                _ensure_process_group_empty(pgid)
-                if not reap_attempted:
-                    extra_owned = {proc.pid} if proc.poll() is None else None
-                    try:
-                        _reap_subreaper_descendants(
-                            pre_existing_children,
-                            context=f"{context} subreaper cleanup",
-                            wait_s=KILL_REAP_TIMEOUT_S,
-                            extra_owned_pids=extra_owned,
-                        )
-                    except VerifierCheckError:
-                        if not timed_out and cap_error is None:
-                            raise
+                    _reap_supervisor_descendants(
+                        pgid=pgid,
+                        context=f"{context} subreaper cleanup",
+                        wait_s=kill_reap_timeout_s,
+                        job_deadline=job_deadline,
+                    )
+                except VerifierCheckError:
+                    if not timed_out and cap_error is None and not exc_active:
+                        raise
 
     if cap_error is not None:
         fail(f"{context}: {cap_error}")
@@ -2165,6 +2337,313 @@ def run_bounded_command(
         stderr=stderr_text,
         wall_s=wall_s,
         cpu_s=cpu_s,
+    )
+
+
+def _write_all_fd(fd: int, data: bytes) -> None:
+    view = memoryview(data)
+    written = 0
+    total = len(data)
+    while written < total:
+        n = os.write(fd, view[written:])
+        if n <= 0:
+            raise OSError(errno.EPIPE, "short write to supervisor result pipe")
+        written += n
+
+
+def _supervisor_main(result_fd: int) -> int:
+    """Entrypoint for the dedicated per-run subreaper supervisor subprocess."""
+    try:
+        os.set_inheritable(result_fd, False)
+    except OSError:
+        return 2
+
+    def _send_frame(meta: dict[str, Any], out_b: bytes = b"", err_b: bytes = b"") -> None:
+        meta_b = json.dumps(meta, separators=(",", ":")).encode("utf-8")
+        header = struct.pack(">III", len(meta_b), len(out_b), len(err_b))
+        _write_all_fd(result_fd, header)
+        _write_all_fd(result_fd, meta_b)
+        if out_b:
+            _write_all_fd(result_fd, out_b)
+        if err_b:
+            _write_all_fd(result_fd, err_b)
+
+    context = "supervisor"
+    try:
+        raw_req = sys.stdin.buffer.read(SUPERVISOR_REQ_MAX_BYTES + 1)
+        if len(raw_req) > SUPERVISOR_REQ_MAX_BYTES:
+            fail("supervisor: request exceeded size limit")
+        req = json.loads(raw_req.decode("utf-8"))
+        context = str(req["context"])
+        cmd = [str(x) for x in req["cmd"]]
+        cwd = Path(str(req["cwd"]))
+        child_env = {str(k): str(v) for k, v in req["child_env"].items()}
+        timeout_s = float(req["timeout_s"])
+        job_remaining_s = float(req["job_remaining_s"])
+        stdout_cap = int(req["stdout_cap"])
+        stderr_cap = int(req["stderr_cap"])
+        measure_cpu = bool(req["measure_cpu"])
+        kill_reap_timeout_s = float(req.get("kill_reap_timeout_s", KILL_REAP_TIMEOUT_S))
+        sup_job_deadline = time.monotonic() + job_remaining_s
+
+        res = _run_supervised_candidate(
+            cmd,
+            cwd=cwd,
+            child_env=child_env,
+            timeout_s=timeout_s,
+            job_deadline=sup_job_deadline,
+            stdout_cap=stdout_cap,
+            stderr_cap=stderr_cap,
+            context=context,
+            measure_cpu=measure_cpu,
+            kill_reap_timeout_s=kill_reap_timeout_s,
+        )
+        out_b = res.stdout.encode("utf-8")
+        err_b = res.stderr.encode("utf-8")
+        _send_frame(
+            {
+                "ok": True,
+                "returncode": res.returncode,
+                "wall_s": res.wall_s,
+                "cpu_s": res.cpu_s,
+            },
+            out_b,
+            err_b,
+        )
+        return 0
+    except VerifierCheckError as exc:
+        try:
+            _send_frame({"ok": False, "error": str(exc)})
+        except OSError:
+            pass
+        return 0
+    except Exception as exc:
+        try:
+            _send_frame(
+                {
+                    "ok": False,
+                    "error": f"{context}: unexpected supervisor error: {type(exc).__name__}: {exc}",
+                }
+            )
+        except OSError:
+            pass
+        return 1
+    finally:
+        try:
+            os.close(result_fd)
+        except OSError:
+            pass
+
+
+def run_bounded_command(
+    cmd: list[str],
+    *,
+    cwd: Path,
+    timeout_s: float,
+    job_deadline: float,
+    stdout_cap: int,
+    stderr_cap: int,
+    context: str,
+    measure_cpu: bool = False,
+) -> CommandResult:
+    """Execute cmd inside a dedicated per-run subreaper supervisor child process.
+
+    The caller never enables PR_SET_CHILD_SUBREAPER on itself, never calls
+    waitpid(-1), and never signals or reaps any child other than the single
+    per-run supervisor process.
+    """
+    remaining = _check_job_deadline(job_deadline, context)
+    verify_procfs_visibility(f"{context} preflight")
+    effective_timeout = min(float(timeout_s), remaining)
+
+    with private_tempdir("fp-env-", job_deadline=job_deadline) as env_root:
+        home_dir = env_root / "home"
+        tmp_dir = env_root / "tmp"
+        sup_home = env_root / "sup_home"
+        sup_tmp = env_root / "sup_tmp"
+        home_dir.mkdir(mode=0o700)
+        tmp_dir.mkdir(mode=0o700)
+        sup_home.mkdir(mode=0o700)
+        sup_tmp.mkdir(mode=0o700)
+        child_env = make_minimal_env(home_dir, tmp_dir)
+        supervisor_env = make_minimal_env(sup_home, sup_tmp)
+
+        req_payload = {
+            "cmd": list(cmd),
+            "cwd": str(cwd),
+            "child_env": child_env,
+            "timeout_s": float(timeout_s),
+            "job_remaining_s": float(remaining),
+            "stdout_cap": int(stdout_cap),
+            "stderr_cap": int(stderr_cap),
+            "context": context,
+            "measure_cpu": bool(measure_cpu),
+            "kill_reap_timeout_s": float(KILL_REAP_TIMEOUT_S),
+        }
+        req_bytes = json.dumps(req_payload, separators=(",", ":")).encode("utf-8")
+        if len(req_bytes) > SUPERVISOR_REQ_MAX_BYTES:
+            fail(f"{context}: supervisor request exceeded size limit")
+
+        res_r_fd, res_w_fd = os.pipe()
+        supervisor_cmd = [
+            sys.executable,
+            "-I",
+            "-B",
+            str(Path(__file__).resolve()),
+            "--internal-supervisor",
+            str(res_w_fd),
+        ]
+        try:
+            sup_proc = subprocess.Popen(
+                supervisor_cmd,
+                cwd=str(env_root),
+                env=supervisor_env,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+                start_new_session=True,
+                close_fds=True,
+                pass_fds=(res_w_fd,),
+            )
+        except OSError as exc:
+            os.close(res_r_fd)
+            os.close(res_w_fd)
+            fail(f"{context}: failed to spawn per-run supervisor: {exc}")
+        os.close(res_w_fd)
+
+        assert sup_proc.stdin is not None and sup_proc.stderr is not None
+        res_buf = bytearray()
+        sup_err_buf = bytearray()
+        res_cap = 12 + SUPERVISOR_META_MAX_BYTES + stdout_cap + stderr_cap
+        sup_timed_out = False
+        sup_cap_error: str | None = None
+        sup_rc: int | None = None
+        sup_timeout_s = effective_timeout + KILL_REAP_TIMEOUT_S + 15.0
+        sup_deadline = time.monotonic() + sup_timeout_s
+        res_fd_open = True
+
+        sel = selectors.DefaultSelector()
+        try:
+            try:
+                sup_proc.stdin.write(req_bytes)
+                sup_proc.stdin.close()
+            except OSError:
+                try:
+                    sup_proc.stdin.close()
+                except OSError:
+                    pass
+
+            os.set_blocking(res_r_fd, False)
+            os.set_blocking(sup_proc.stderr.fileno(), False)
+            sel.register(res_r_fd, selectors.EVENT_READ, ("result", res_buf, res_cap))
+            sel.register(
+                sup_proc.stderr,
+                selectors.EVENT_READ,
+                ("supervisor stderr", sup_err_buf, SUPERVISOR_STDERR_MAX_BYTES),
+            )
+
+            while sel.get_map():
+                wait_left = sup_deadline - time.monotonic()
+                if wait_left <= 0.0:
+                    sup_timed_out = True
+                    break
+                events = sel.select(timeout=min(wait_left, 0.2))
+                for key, _ in events:
+                    stream_name, buf, cap = key.data
+                    try:
+                        chunk = os.read(key.fd, 65536)
+                    except BlockingIOError:
+                        continue
+                    except OSError:
+                        sel.unregister(key.fileobj)
+                        continue
+                    if not chunk:
+                        sel.unregister(key.fileobj)
+                        continue
+                    buf.extend(chunk)
+                    if len(buf) > cap:
+                        sup_cap_error = f"{stream_name} exceeded {cap} byte cap"
+                        break
+                if sup_cap_error is not None:
+                    break
+
+            if not sup_timed_out and sup_cap_error is None:
+                wait_left = max(0.05, sup_deadline - time.monotonic())
+                try:
+                    sup_rc = sup_proc.wait(timeout=wait_left)
+                except subprocess.TimeoutExpired:
+                    sup_timed_out = True
+        finally:
+            sel.close()
+            if res_fd_open:
+                try:
+                    os.close(res_r_fd)
+                except OSError:
+                    pass
+                res_fd_open = False
+            try:
+                sup_proc.stderr.close()
+            except OSError:
+                pass
+            if sup_rc is None:
+                _kill_process_group(sup_proc.pid)
+                try:
+                    sup_proc.wait(timeout=KILL_REAP_TIMEOUT_S)
+                except subprocess.TimeoutExpired:
+                    _kill_process_group(sup_proc.pid)
+
+    if sup_cap_error is not None:
+        fail(f"{context}: supervisor IPC error: {sup_cap_error}")
+    if sup_timed_out:
+        fail(f"{context}: per-run supervisor exceeded timeout ({sup_timeout_s:.1f}s)")
+
+    if len(res_buf) < 12:
+        err_text = sup_err_buf.decode("utf-8", errors="replace").strip()[:400]
+        fail(
+            f"{context}: per-run supervisor exited {sup_rc} without result frame"
+            + (f" ({err_text})" if err_text else "")
+        )
+
+    meta_len, out_len, err_len = struct.unpack(">III", bytes(res_buf[:12]))
+    if (
+        meta_len > SUPERVISOR_META_MAX_BYTES
+        or out_len > stdout_cap
+        or err_len > stderr_cap
+        or len(res_buf) != 12 + meta_len + out_len + err_len
+    ):
+        fail(f"{context}: malformed supervisor result frame")
+
+    meta_start = 12
+    out_start = meta_start + meta_len
+    err_start = out_start + out_len
+    try:
+        meta = json.loads(bytes(res_buf[meta_start:out_start]).decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        fail(f"{context}: corrupt supervisor metadata: {exc}")
+
+    if not isinstance(meta, dict) or not meta.get("ok"):
+        err_msg = (
+            str(meta.get("error"))
+            if isinstance(meta, dict) and meta.get("error")
+            else f"{context}: per-run supervisor failed (rc={sup_rc})"
+        )
+        fail(err_msg)
+
+    if sup_rc != 0:
+        fail(f"{context}: per-run supervisor exited nonzero ({sup_rc})")
+
+    try:
+        stdout_text = bytes(res_buf[out_start:err_start]).decode("utf-8")
+        stderr_text = bytes(res_buf[err_start:]).decode("utf-8")
+    except UnicodeDecodeError as exc:
+        fail(f"{context}: supervisor returned non-UTF-8 output: {exc}")
+
+    return CommandResult(
+        returncode=int(meta["returncode"]),
+        stdout=stdout_text,
+        stderr=stderr_text,
+        wall_s=float(meta["wall_s"]),
+        cpu_s=float(meta["cpu_s"]),
     )
 
 
@@ -2432,18 +2911,80 @@ def get_allowed_cpus() -> list[int]:
         return []
 
 
-def _make_tree_readonly(root: Path) -> None:
-    """Set files to 0444 and directories to 0500 (bottom-up)."""
-    def _on_ro_walk_error(exc: OSError) -> NoReturn:
+def _make_tree_readonly(
+    root: Path,
+    *,
+    job_deadline: float | None = None,
+    max_entries: int | None = None,
+    max_depth: int | None = None,
+) -> None:
+    """Set files to 0444 and directories to 0500 (bottom-up via streaming os.scandir)."""
+    entry_limit = MAX_SOURCE_TREE_ENTRIES if max_entries is None else max_entries
+    depth_limit = MAX_SOURCE_TREE_DEPTH if max_depth is None else max_depth
+    _check_job_deadline(job_deadline, f"set readonly {root}")
+    try:
+        root_st = os.lstat(root)
+    except OSError as exc:
+        fail(f"cannot stat tree root to set readonly at {root}: {exc}")
+    if stat.S_ISLNK(root_st.st_mode) or not stat.S_ISDIR(root_st.st_mode):
+        fail(f"cannot set readonly on non-directory root at {root}")
+
+    try:
+        root_it = os.scandir(root)
+    except OSError as exc:
         fail(f"cannot traverse tree to set readonly at {root}: {exc}")
 
-    for dirpath, _, filenames in os.walk(
-        root, topdown=False, followlinks=False, onerror=_on_ro_walk_error
-    ):
-        dp = Path(dirpath)
-        for name in filenames:
-            os.chmod(dp / name, 0o444)
-        os.chmod(dp, 0o500)
+    stack: list[tuple[Path, Any]] = [(root, root_it)]
+    seen = 0
+    try:
+        while stack:
+            _check_job_deadline(job_deadline, f"set readonly {root}")
+            cur_dir, it = stack[-1]
+            try:
+                entry = next(it)
+            except StopIteration:
+                it.close()
+                stack.pop()
+                try:
+                    os.chmod(cur_dir, 0o500)
+                except OSError as exc:
+                    fail(f"cannot chmod readonly directory {cur_dir}: {exc}")
+                continue
+            except OSError as exc:
+                fail(f"cannot traverse tree to set readonly at {cur_dir}: {exc}")
+
+            seen += 1
+            if seen > entry_limit:
+                fail(f"set readonly at {root}: entry count exceeds {entry_limit}")
+
+            full = cur_dir / entry.name
+            try:
+                if entry.is_symlink():
+                    fail(f"set readonly at {root}: symlink not permitted at {full}")
+                is_dir = entry.is_dir(follow_symlinks=False)
+            except OSError as exc:
+                fail(f"cannot stat entry to set readonly at {full}: {exc}")
+
+            if is_dir:
+                if len(stack) >= depth_limit:
+                    fail(f"set readonly at {root}: depth exceeds {depth_limit} at {full}")
+                try:
+                    child_it = os.scandir(full)
+                except OSError as exc:
+                    fail(f"cannot traverse tree to set readonly at {full}: {exc}")
+                stack.append((full, child_it))
+            else:
+                try:
+                    os.chmod(full, 0o444)
+                except OSError as exc:
+                    fail(f"cannot chmod readonly file {full}: {exc}")
+    finally:
+        while stack:
+            _, it = stack.pop()
+            try:
+                it.close()
+            except OSError:
+                pass
 
 
 def _copy_verified_proof_dir(
@@ -2467,7 +3008,7 @@ def _copy_verified_proof_dir(
             job_deadline=job_deadline,
         )
     if readonly:
-        _make_tree_readonly(dest_dir)
+        _make_tree_readonly(dest_dir, job_deadline=job_deadline)
 
 
 def verify_stored_proofs(
@@ -3204,7 +3745,7 @@ def run_all(
     _pinned_hashes: dict[str, str] | None = None,
     _require_elf: bool = True,
 ) -> dict[str, int | float]:
-    ensure_child_subreaper()
+    probe_child_subreaper_support()
     verify_procfs_visibility("preflight")
 
     reps = parse_env_int(
@@ -3330,4 +3871,11 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--internal-supervisor":
+        try:
+            _result_fd = int(sys.argv[2])
+        except ValueError:
+            sys.stderr.write("verify_cpu_hotpath: FAIL: invalid supervisor fd\n")
+            raise SystemExit(2)
+        raise SystemExit(_supervisor_main(_result_fd))
     raise SystemExit(main())
