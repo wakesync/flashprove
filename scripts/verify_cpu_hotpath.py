@@ -65,23 +65,28 @@ Threat model and isolation boundaries:
       build.sh build=<hex> and every accepting cp_verify result-v1 build=<hex>;
       all regular files under verifier/, prover/, and blocks/ are hashed before
       and after the build to catch untracked header/include mutations.
-    - Process containment and accounting: on Linux, each candidate/helper
-      invocation runs inside a dedicated per-run supervisor child process
-      (python3 -I -B) executed from a fresh per-run kernel-sealed memfd
-      (/proc/self/fd/<n>) populated from this script's own bytes snapshotted
-      once at module load time (preventing same-UID on-disk script tampering
-      between runs). Inside the supervisor, PR_SET_DUMPABLE(0) blocks same-UID
-      ptrace and /proc/<supervisor>/fd|mem access, PR_SET_CHILD_SUBREAPER is
-      enabled on the supervisor itself (never on the caller process), /proc
-      PID namespace binding (readlink /proc/self == pid) and
-      /proc/self/mountinfo (failing closed on restricted hidepid mounts) are
-      verified, only the single candidate is launched with start_new_session,
-      exact candidate exit time is timestamped via non-blocking Linux pidfd
-      readiness before post-exit /proc verification (so post-exit procfs scans
-      are never charged to verify_wall_s), the candidate PID is verified
-      visible under the supervisor in /proc while still an unreaped zombie,
-      non-blocking supervisor request delivery and result reads are bounded
-      under the caller's absolute monotonic deadline, bounded per-stream
+    - Process containment and accounting: on Linux, both the caller process
+      and each dedicated per-run supervisor child process (python3 -I -B)
+      enable PR_SET_DUMPABLE(0) to block same-UID ptrace and
+      /proc/<pid>/fd|mem access, and each supervisor executes from a fresh
+      per-run kernel-sealed memfd (/proc/self/fd/<n>) populated from this
+      script's own bytes snapshotted once at module load time (preventing
+      same-UID on-disk script tampering between runs). Each supervisor run
+      also authenticates its result frame with a per-run 256-bit secret nonce
+      verified via constant-time comparison. Inside the supervisor,
+      PR_SET_CHILD_SUBREAPER is enabled on the supervisor itself (never on
+      the caller process), /proc PID namespace binding (readlink /proc/self
+      == pid) and /proc/self/mountinfo (failing closed on restricted hidepid
+      mounts) are verified, only the single candidate is launched with
+      start_new_session, exact candidate exit time is timestamped via
+      non-blocking Linux pidfd readiness before post-exit /proc verification
+      (so post-exit procfs scans are never charged to verify_wall_s), the
+      candidate PID is verified visible under the supervisor in /proc while
+      still an unreaped zombie, non-blocking supervisor request delivery and
+      result reads are bounded under the caller's absolute monotonic command
+      and whole-job deadlines (with exec_deadline enforced before candidate
+      launch and throughout execution, and shutdown grace reserved strictly
+      for cleanup/reaping and result delivery), bounded per-stream
       stdout/stderr capture and timeouts are enforced, -pgid and all /proc
       descendants are killed, and BOTH a clean /proc descendant scan AND
       kernel ECHILD from waitpid(-1, WNOHANG) inside the dedicated supervisor
@@ -140,6 +145,7 @@ import ctypes
 import errno
 import fcntl
 import hashlib
+import hmac
 import json
 import math
 import os
@@ -223,6 +229,7 @@ PR_SET_DUMPABLE = 4
 PR_SET_CHILD_SUBREAPER = 36
 PR_GET_CHILD_SUBREAPER = 37
 _SUBREAPER_ENABLED = False
+_DUMPABLE_DISABLED_PID: int | None = None
 
 SANDBOX_PATH = "/usr/bin:/bin"
 ELF_MAGIC = b"\x7fELF"
@@ -492,8 +499,12 @@ def ensure_child_subreaper() -> bool:
 
 
 def _disable_process_dumpable() -> None:
-    """Disable ptrace and same-UID /proc/<pid>/fd|mem access on the Linux supervisor."""
+    """Disable ptrace and same-UID /proc/<pid>/fd|mem access on Linux."""
+    global _DUMPABLE_DISABLED_PID
     if not sys.platform.startswith("linux"):
+        return
+    my_pid = os.getpid()
+    if _DUMPABLE_DISABLED_PID == my_pid:
         return
     try:
         libc = ctypes.CDLL(None, use_errno=True)
@@ -512,6 +523,11 @@ def _disable_process_dumpable() -> None:
     if rc != 0:
         err = ctypes.get_errno()
         fail(f"prctl(PR_SET_DUMPABLE, 0) failed: errno={err}")
+    _DUMPABLE_DISABLED_PID = my_pid
+
+
+def _reject_json_constant(token: str) -> NoReturn:
+    raise ValueError(f"non-finite JSON constant: {token!r}")
 
 
 def parse_env_int(name: str, default: int, minimum: int, maximum: int) -> int:
@@ -2233,7 +2249,7 @@ def _open_candidate_pidfd(pid: int, context: str) -> int | None:
 def _run_supervised_candidate(
     cmd: list[str],
     *,
-    cwd: Path,
+    cwd: Path | str,
     child_env: dict[str, str],
     timeout_s: float,
     job_deadline: float,
@@ -2242,28 +2258,39 @@ def _run_supervised_candidate(
     context: str,
     measure_cpu: bool = False,
     kill_reap_timeout_s: float = KILL_REAP_TIMEOUT_S,
+    exec_deadline: float | None = None,
 ) -> CommandResult:
     """Execute a single candidate inside a dedicated per-run subreaper supervisor.
 
     Sets PR_SET_CHILD_SUBREAPER on the supervisor itself, verifies /proc
-    namespace binding and mountinfo, timestamps exact candidate exit via a
-    non-blocking Linux pidfd before post-exit /proc verification, verifies the
-    candidate PID is visible under this supervisor in /proc BEFORE reaping it,
-    and requires BOTH a clean /proc scan and kernel ECHILD from
+    namespace binding and mountinfo, enforces absolute exec_deadline and
+    job_deadline before launch and during execution, timestamps exact candidate
+    exit via a non-blocking Linux pidfd before post-exit /proc verification,
+    verifies the candidate PID is visible under this supervisor in /proc BEFORE
+    reaping it, and requires BOTH a clean /proc scan and kernel ECHILD from
     waitpid(-1, WNOHANG) before reporting clean containment.
     """
     ensure_child_subreaper()
     verify_procfs_visibility(f"{context} supervisor preflight")
     _check_job_deadline(job_deadline, context)
+    if exec_deadline is not None:
+        if not math.isfinite(exec_deadline):
+            fail(f"{context}: non-finite exec_deadline: {exec_deadline!r}")
+        call_deadline = min(float(exec_deadline), float(job_deadline))
+    else:
+        call_deadline = min(time.monotonic() + float(timeout_s), float(job_deadline))
 
     ru_before = resource.getrusage(resource.RUSAGE_CHILDREN) if measure_cpu else None
-    t0_mono = time.monotonic()
-    call_deadline = min(t0_mono + float(timeout_s), float(job_deadline))
+    now_before_spawn = time.monotonic()
+    if now_before_spawn >= job_deadline:
+        fail(f"{context}: whole-job deadline exceeded")
+    if now_before_spawn >= call_deadline:
+        fail(f"{context}: exceeded timeout ({timeout_s}s)")
     t0 = time.perf_counter()
     try:
         proc = subprocess.Popen(
             cmd,
-            cwd=str(cwd),
+            cwd=os.fspath(cwd),
             env=child_env,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
@@ -2344,50 +2371,57 @@ def _run_supervised_candidate(
                 cand_pid,
                 context=f"{context} candidate procfs visibility",
             )
-            wait_left = max(0.05, call_deadline - time.monotonic())
-            try:
-                rc = proc.wait(timeout=wait_left)
-            except subprocess.TimeoutExpired:
+            wait_left = (
+                max(0.05, call_deadline - time.monotonic())
+                if pidfd is not None
+                else (call_deadline - time.monotonic())
+            )
+            if wait_left <= 0.0:
                 timed_out = True
             else:
-                if exit_perf is None:
-                    exit_perf = time.perf_counter()
-                wall_s = max(0.0, exit_perf - t0)
-                pgid_clean, pgid_perm_err = _ensure_process_group_empty(pgid)
-                reap_attempted = True
-                reaped_orphans, killed_orphans, alive_orphans, echild_clean = (
-                    _reap_supervisor_descendants(
-                        pgid=pgid,
-                        context=f"{context} subreaper reap",
-                        wait_s=kill_reap_timeout_s,
-                        job_deadline=job_deadline,
+                try:
+                    rc = proc.wait(timeout=wait_left)
+                except subprocess.TimeoutExpired:
+                    timed_out = True
+                else:
+                    if exit_perf is None:
+                        exit_perf = time.perf_counter()
+                    wall_s = max(0.0, exit_perf - t0)
+                    pgid_clean, pgid_perm_err = _ensure_process_group_empty(pgid)
+                    reap_attempted = True
+                    reaped_orphans, killed_orphans, alive_orphans, echild_clean = (
+                        _reap_supervisor_descendants(
+                            pgid=pgid,
+                            context=f"{context} subreaper reap",
+                            wait_s=kill_reap_timeout_s,
+                            job_deadline=job_deadline,
+                        )
                     )
-                )
-                cleaned_up = True
-                if measure_cpu and ru_before is not None:
-                    ru_after = resource.getrusage(resource.RUSAGE_CHILDREN)
-                    raw_cpu = (
-                        (ru_after.ru_utime - ru_before.ru_utime)
-                        + (ru_after.ru_stime - ru_before.ru_stime)
-                    )
-                    cpu_s = max(0.0, raw_cpu)
-                if (
-                    not pgid_clean
-                    or pgid_perm_err
-                    or not echild_clean
-                    or reaped_orphans > 0
-                    or killed_orphans > 0
-                    or alive_orphans > 0
-                ):
-                    extra_cpu = f", recovered_cpu_s={cpu_s:.4f}" if measure_cpu else ""
-                    lingering_detail = (
-                        f"pgid_clean={int(pgid_clean)}, "
-                        f"pgid_perm_err={int(pgid_perm_err)}, "
-                        f"echild_clean={int(echild_clean)}, "
-                        f"subreaper_reaped={reaped_orphans}, "
-                        f"subreaper_killed={killed_orphans}, "
-                        f"remaining_alive={alive_orphans}{extra_cpu}"
-                    )
+                    cleaned_up = True
+                    if measure_cpu and ru_before is not None:
+                        ru_after = resource.getrusage(resource.RUSAGE_CHILDREN)
+                        raw_cpu = (
+                            (ru_after.ru_utime - ru_before.ru_utime)
+                            + (ru_after.ru_stime - ru_before.ru_stime)
+                        )
+                        cpu_s = max(0.0, raw_cpu)
+                    if (
+                        not pgid_clean
+                        or pgid_perm_err
+                        or not echild_clean
+                        or reaped_orphans > 0
+                        or killed_orphans > 0
+                        or alive_orphans > 0
+                    ):
+                        extra_cpu = f", recovered_cpu_s={cpu_s:.4f}" if measure_cpu else ""
+                        lingering_detail = (
+                            f"pgid_clean={int(pgid_clean)}, "
+                            f"pgid_perm_err={int(pgid_perm_err)}, "
+                            f"echild_clean={int(echild_clean)}, "
+                            f"subreaper_reaped={reaped_orphans}, "
+                            f"subreaper_killed={killed_orphans}, "
+                            f"remaining_alive={alive_orphans}{extra_cpu}"
+                        )
     finally:
         exc_active = sys.exc_info()[0] is not None
         sel.close()
@@ -2522,7 +2556,7 @@ def _supervisor_main(result_fd: int) -> int:
                     pass
 
     def _send_frame(meta: dict[str, Any], out_b: bytes = b"", err_b: bytes = b"") -> None:
-        meta_b = json.dumps(meta, separators=(",", ":")).encode("utf-8")
+        meta_b = json.dumps(meta, separators=(",", ":"), allow_nan=False).encode("utf-8")
         header = struct.pack(">III", len(meta_b), len(out_b), len(err_b))
         _write_all_fd(result_fd, header)
         _write_all_fd(result_fd, meta_b)
@@ -2532,23 +2566,52 @@ def _supervisor_main(result_fd: int) -> int:
             _write_all_fd(result_fd, err_b)
 
     context = "supervisor"
+    req_nonce: str | None = None
     try:
         _disable_process_dumpable()
         raw_req = sys.stdin.buffer.read(SUPERVISOR_REQ_MAX_BYTES + 1)
         if len(raw_req) > SUPERVISOR_REQ_MAX_BYTES:
             fail("supervisor: request exceeded size limit")
-        req = json.loads(raw_req.decode("utf-8"))
+        try:
+            req = json.loads(
+                raw_req.decode("utf-8"),
+                parse_constant=_reject_json_constant,
+            )
+        except (UnicodeDecodeError, ValueError) as exc:
+            fail(f"supervisor: corrupt request JSON: {exc}")
+        if not isinstance(req, dict):
+            fail("supervisor: request must be a JSON object")
         context = str(req["context"])
+        raw_nonce = req.get("nonce")
+        if not isinstance(raw_nonce, str) or not HEX64_RE.fullmatch(raw_nonce):
+            fail(f"{context}: missing or invalid nonce in supervisor request")
+        req_nonce = raw_nonce
         cmd = [str(x) for x in req["cmd"]]
-        cwd = Path(str(req["cwd"]))
+        raw_cwd = req.get("cwd")
+        if not isinstance(raw_cwd, str) or not raw_cwd or "\x00" in raw_cwd:
+            fail(f"{context}: invalid cwd in supervisor request")
         child_env = {str(k): str(v) for k, v in req["child_env"].items()}
-        timeout_s = float(req["timeout_s"])
-        if "job_deadline" not in req or req["job_deadline"] is None:
-            fail(f"{context}: missing job_deadline in supervisor request")
-        sup_job_deadline = float(req["job_deadline"])
+        raw_timeout = req.get("timeout_s")
+        if isinstance(raw_timeout, bool) or not isinstance(raw_timeout, (int, float)):
+            fail(f"{context}: invalid timeout_s in supervisor request")
+        timeout_s = float(raw_timeout)
+        if not math.isfinite(timeout_s) or timeout_s <= 0.0:
+            fail(f"{context}: invalid timeout_s in supervisor request")
+        raw_job_deadline = req.get("job_deadline")
+        if isinstance(raw_job_deadline, bool) or not isinstance(raw_job_deadline, (int, float)):
+            fail(f"{context}: missing or invalid job_deadline in supervisor request")
+        sup_job_deadline = float(raw_job_deadline)
         if not math.isfinite(sup_job_deadline):
             fail(f"{context}: non-finite job_deadline in supervisor request")
+        raw_exec_deadline = req.get("exec_deadline")
+        if isinstance(raw_exec_deadline, bool) or not isinstance(raw_exec_deadline, (int, float)):
+            fail(f"{context}: missing or invalid exec_deadline in supervisor request")
+        sup_exec_deadline = float(raw_exec_deadline)
+        if not math.isfinite(sup_exec_deadline):
+            fail(f"{context}: non-finite exec_deadline in supervisor request")
         _check_job_deadline(sup_job_deadline, context)
+        if time.monotonic() >= sup_exec_deadline:
+            fail(f"{context}: exceeded timeout ({timeout_s}s)")
         stdout_cap = int(req["stdout_cap"])
         stderr_cap = int(req["stderr_cap"])
         measure_cpu = bool(req["measure_cpu"])
@@ -2556,10 +2619,11 @@ def _supervisor_main(result_fd: int) -> int:
 
         res = _run_supervised_candidate(
             cmd,
-            cwd=cwd,
+            cwd=raw_cwd,
             child_env=child_env,
             timeout_s=timeout_s,
             job_deadline=sup_job_deadline,
+            exec_deadline=sup_exec_deadline,
             stdout_cap=stdout_cap,
             stderr_cap=stderr_cap,
             context=context,
@@ -2571,6 +2635,7 @@ def _supervisor_main(result_fd: int) -> int:
         _send_frame(
             {
                 "ok": True,
+                "nonce": req_nonce,
                 "returncode": res.returncode,
                 "wall_s": res.wall_s,
                 "cpu_s": res.cpu_s,
@@ -2581,18 +2646,22 @@ def _supervisor_main(result_fd: int) -> int:
         return 0
     except VerifierCheckError as exc:
         try:
-            _send_frame({"ok": False, "error": str(exc)})
+            err_meta: dict[str, Any] = {"ok": False, "error": str(exc)}
+            if req_nonce is not None:
+                err_meta["nonce"] = req_nonce
+            _send_frame(err_meta)
         except OSError:
             pass
         return 0
     except Exception as exc:
         try:
-            _send_frame(
-                {
-                    "ok": False,
-                    "error": f"{context}: unexpected supervisor error: {type(exc).__name__}: {exc}",
-                }
-            )
+            err_meta = {
+                "ok": False,
+                "error": f"{context}: unexpected supervisor error: {type(exc).__name__}: {exc}",
+            }
+            if req_nonce is not None:
+                err_meta["nonce"] = req_nonce
+            _send_frame(err_meta)
         except OSError:
             pass
         return 1
@@ -2606,7 +2675,7 @@ def _supervisor_main(result_fd: int) -> int:
 def run_bounded_command(
     cmd: list[str],
     *,
-    cwd: Path,
+    cwd: Path | str,
     timeout_s: float,
     job_deadline: float,
     stdout_cap: int,
@@ -2616,21 +2685,42 @@ def run_bounded_command(
 ) -> CommandResult:
     """Execute cmd inside a dedicated per-run subreaper supervisor child process.
 
-    The caller never enables PR_SET_CHILD_SUBREAPER on itself, never calls
-    waitpid(-1), and never signals or reaps any child other than the single
-    per-run supervisor process. On Linux, each supervisor runs from a fresh
-    per-run kernel-sealed memfd populated from script bytes snapshotted at
-    module load time.
+    The caller disables PR_SET_DUMPABLE(0) on itself on Linux (blocking same-UID
+    /proc/<caller>/fd result-pipe forging), never enables PR_SET_CHILD_SUBREAPER
+    on itself, never calls waitpid(-1), and never signals or reaps any child
+    other than the single per-run supervisor process. On Linux, each supervisor
+    runs from a fresh per-run kernel-sealed memfd populated from script bytes
+    snapshotted at module load time, and authenticates its result frame with a
+    per-run 256-bit nonce.
     """
+    _disable_process_dumpable()
     _check_job_deadline(job_deadline, context)
     if not math.isfinite(job_deadline):
         fail(f"{context}: non-finite job_deadline: {job_deadline!r}")
+    if not math.isfinite(timeout_s) or float(timeout_s) <= 0.0:
+        fail(f"{context}: invalid timeout_s: {timeout_s!r}")
     call_start = time.monotonic()
     outer_timeout_deadline = call_start + float(timeout_s)
     exec_deadline = min(outer_timeout_deadline, float(job_deadline))
-    resolved_cwd = Path(cwd).resolve()
+    if not math.isfinite(exec_deadline):
+        fail(f"{context}: non-finite exec_deadline: {exec_deadline!r}")
+    raw_cwd = os.fspath(cwd)
+    if not isinstance(raw_cwd, str) or not raw_cwd:
+        fail(f"{context}: empty working directory")
+    if "\x00" in raw_cwd:
+        fail(f"{context}: invalid NUL byte in working directory")
+    if os.path.isabs(raw_cwd):
+        anchored_cwd = raw_cwd
+    else:
+        try:
+            caller_cwd = os.getcwd()
+        except OSError as exc:
+            fail(f"{context}: failed to determine current working directory: {exc}")
+        anchored_cwd = os.path.join(caller_cwd, raw_cwd)
     verify_procfs_visibility(f"{context} preflight")
     _check_job_deadline(job_deadline, context)
+    if time.monotonic() >= exec_deadline:
+        fail(f"{context}: exceeded timeout ({float(timeout_s):.1f}s)")
 
     with private_tempdir("fp-env-", job_deadline=job_deadline) as env_root:
         home_dir = env_root / "home"
@@ -2643,13 +2733,16 @@ def run_bounded_command(
         sup_tmp.mkdir(mode=0o700)
         child_env = make_minimal_env(home_dir, tmp_dir)
         supervisor_env = make_minimal_env(sup_home, sup_tmp)
+        run_nonce = secrets.token_hex(32)
 
         req_payload = {
             "cmd": list(cmd),
-            "cwd": str(resolved_cwd),
+            "cwd": anchored_cwd,
             "child_env": child_env,
             "timeout_s": float(timeout_s),
+            "exec_deadline": float(exec_deadline),
             "job_deadline": float(job_deadline),
+            "nonce": run_nonce,
             "stdout_cap": int(stdout_cap),
             "stderr_cap": int(stderr_cap),
             "context": context,
@@ -2663,6 +2756,8 @@ def run_bounded_command(
             fail(f"{context}: supervisor request exceeded size limit")
 
         _check_job_deadline(job_deadline, context)
+        if time.monotonic() >= exec_deadline:
+            fail(f"{context}: exceeded timeout ({float(timeout_s):.1f}s)")
 
         script_fd: int | None = None
         if sys.platform.startswith("linux"):
@@ -2862,20 +2957,50 @@ def run_bounded_command(
         out_start = meta_start + meta_len
         err_start = out_start + out_len
         try:
-            meta = json.loads(bytes(res_buf[meta_start:out_start]).decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            meta = json.loads(
+                bytes(res_buf[meta_start:out_start]).decode("utf-8"),
+                parse_constant=_reject_json_constant,
+            )
+        except (UnicodeDecodeError, ValueError) as exc:
             fail(f"{context}: corrupt supervisor metadata: {exc}")
 
-        if not isinstance(meta, dict) or not meta.get("ok"):
+        if not isinstance(meta, dict):
+            fail(f"{context}: corrupt supervisor metadata")
+
+        meta_nonce = meta.get("nonce")
+        nonce_valid = isinstance(meta_nonce, str) and hmac.compare_digest(
+            meta_nonce, run_nonce
+        )
+        if meta.get("ok") is True:
+            if not nonce_valid:
+                fail(f"{context}: supervisor result frame missing or mismatched nonce")
+        else:
+            if meta_nonce is not None and not nonce_valid:
+                fail(f"{context}: supervisor result frame mismatched nonce")
             err_msg = (
                 str(meta.get("error"))
-                if isinstance(meta, dict) and meta.get("error")
+                if meta.get("error")
                 else f"{context}: per-run supervisor failed (rc={sup_rc})"
             )
             fail(err_msg)
 
         if sup_rc != 0:
             fail(f"{context}: per-run supervisor exited nonzero ({sup_rc})")
+
+        raw_rc = meta.get("returncode")
+        raw_wall = meta.get("wall_s")
+        raw_cpu = meta.get("cpu_s")
+        if (
+            isinstance(raw_rc, bool)
+            or not isinstance(raw_rc, int)
+            or isinstance(raw_wall, bool)
+            or not isinstance(raw_wall, (int, float))
+            or isinstance(raw_cpu, bool)
+            or not isinstance(raw_cpu, (int, float))
+            or not math.isfinite(float(raw_wall))
+            or not math.isfinite(float(raw_cpu))
+        ):
+            fail(f"{context}: invalid supervisor result metrics")
 
         try:
             stdout_text = bytes(res_buf[out_start:err_start]).decode("utf-8")
@@ -2884,11 +3009,11 @@ def run_bounded_command(
             fail(f"{context}: supervisor returned non-UTF-8 output: {exc}")
 
         result = CommandResult(
-            returncode=int(meta["returncode"]),
+            returncode=raw_rc,
             stdout=stdout_text,
             stderr=stderr_text,
-            wall_s=float(meta["wall_s"]),
-            cpu_s=float(meta["cpu_s"]),
+            wall_s=float(raw_wall),
+            cpu_s=float(raw_cpu),
         )
 
     return result
@@ -4104,6 +4229,7 @@ def run_all(
 
 def main() -> int:
     try:
+        _disable_process_dumpable()
         payload = run_all()
     except VerifierCheckError as exc:
         sys.stderr.write(f"verify_cpu_hotpath: FAIL: {_format_single_line(str(exc))}\n")

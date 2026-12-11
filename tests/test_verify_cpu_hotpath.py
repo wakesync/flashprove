@@ -2449,12 +2449,78 @@ class VerifyCpuHotpathTests(unittest.TestCase):
                     )
             self.assertFalse(started_marker.exists())
 
+            # (c) Astra R6 #1: long job_deadline (12s), short command timeout_s (0.4s),
+            # supervisor startup delay (0.6s) > timeout_s: supervisor must enforce
+            # caller's absolute exec_deadline before launch and NEVER start candidate.
+            cmd_started_marker = Path(td) / "cmd_should_not_start"
+            with mock.patch.object(
+                mod.subprocess,
+                "Popen",
+                side_effect=make_delayed_supervisor_popen(0.6),
+            ):
+                t2 = time.monotonic()
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "exceeded timeout"
+                ):
+                    mod.run_bounded_command(
+                        [
+                            sys.executable,
+                            "-I",
+                            "-B",
+                            "-c",
+                            f"open({str(cmd_started_marker)!r}, 'w').write('started')",
+                        ],
+                        cwd=Path(td),
+                        timeout_s=0.4,
+                        job_deadline=t2 + 12.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="startup-delay-exec-deadline-expired-before-launch",
+                    )
+                elapsed_cmd = time.monotonic() - t2
+            self.assertFalse(cmd_started_marker.exists())
+            self.assertLess(elapsed_cmd, 2.5)
+
+            # (d) Long job_deadline (12s), startup delay (0.35s) + candidate work (0.50s)
+            # > command timeout_s (0.65s): candidate must be killed at original
+            # exec_deadline without refunding startup delay.
+            cmd_finished_marker = Path(td) / "cmd_finished_after_exec_deadline"
+            cmd_work_script = (
+                "import pathlib, time\n"
+                "time.sleep(0.50)\n"
+                f"pathlib.Path({str(cmd_finished_marker)!r}).write_text('done')\n"
+            )
+            with mock.patch.object(
+                mod.subprocess,
+                "Popen",
+                side_effect=make_delayed_supervisor_popen(0.35),
+            ):
+                t3 = time.monotonic()
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "exceeded timeout"
+                ):
+                    mod.run_bounded_command(
+                        [sys.executable, "-I", "-B", "-c", cmd_work_script],
+                        cwd=Path(td),
+                        timeout_s=0.65,
+                        job_deadline=t3 + 12.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="startup-delay-exec-deadline-no-refund",
+                    )
+                elapsed_no_refund = time.monotonic() - t3
+            self.assertFalse(cmd_finished_marker.exists())
+            self.assertLess(elapsed_no_refund, 2.5)
+
     def test_relative_cwd_resolved_in_caller_not_supervisor_env(self) -> None:
         mod = load_module()
         with tempfile.TemporaryDirectory(prefix="fp-unit-relcwd-") as td:
             base = Path(td).resolve()
             sub = base / "sub"
             sub.mkdir()
+            sub_link = base / "sub_link"
+            os.symlink(sub, sub_link)
+            missing_parent_abs = base / "missing" / ".."
             orig_cwd = os.getcwd()
             try:
                 os.chdir(base)
@@ -2476,6 +2542,60 @@ class VerifyCpuHotpathTests(unittest.TestCase):
                     stderr_cap=4096,
                     context="relcwd-sub",
                 )
+                res_link_rel = mod.run_bounded_command(
+                    ["/bin/pwd"],
+                    cwd=Path("sub_link"),
+                    timeout_s=5.0,
+                    job_deadline=time.monotonic() + 30.0,
+                    stdout_cap=4096,
+                    stderr_cap=4096,
+                    context="relcwd-link-rel",
+                )
+                res_link_abs = mod.run_bounded_command(
+                    ["/bin/pwd"],
+                    cwd=sub_link,
+                    timeout_s=5.0,
+                    job_deadline=time.monotonic() + 30.0,
+                    stdout_cap=4096,
+                    stderr_cap=4096,
+                    context="relcwd-link-abs",
+                )
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "failed to spawn"
+                ):
+                    mod.run_bounded_command(
+                        ["/bin/pwd"],
+                        cwd=missing_parent_abs,
+                        timeout_s=5.0,
+                        job_deadline=time.monotonic() + 30.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="relcwd-missing-parent-abs",
+                    )
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "failed to spawn"
+                ):
+                    mod.run_bounded_command(
+                        ["/bin/pwd"],
+                        cwd=Path("missing/.."),
+                        timeout_s=5.0,
+                        job_deadline=time.monotonic() + 30.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="relcwd-missing-parent-rel",
+                    )
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "empty working directory"
+                ):
+                    mod.run_bounded_command(
+                        ["/bin/pwd"],
+                        cwd="",
+                        timeout_s=5.0,
+                        job_deadline=time.monotonic() + 30.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="relcwd-empty",
+                    )
             finally:
                 os.chdir(orig_cwd)
 
@@ -2486,6 +2606,183 @@ class VerifyCpuHotpathTests(unittest.TestCase):
         self.assertEqual(res_sub.returncode, 0)
         self.assertEqual(Path(res_sub.stdout.strip()).resolve(), sub)
         self.assertNotIn("fp-env-", res_sub.stdout)
+
+        self.assertEqual(res_link_rel.returncode, 0)
+        self.assertEqual(Path(res_link_rel.stdout.strip()).resolve(), sub)
+        self.assertNotIn("fp-env-", res_link_rel.stdout)
+
+        self.assertEqual(res_link_abs.returncode, 0)
+        self.assertEqual(Path(res_link_abs.stdout.strip()).resolve(), sub)
+        self.assertNotIn("fp-env-", res_link_abs.stdout)
+
+    def test_caller_nondumpable_blocks_proc_caller_fd_result_forging(self) -> None:
+        mod = load_module()
+        if not sys.platform.startswith("linux"):
+            self.skipTest("caller PR_SET_DUMPABLE test requires Linux")
+
+        caller_pid = os.getpid()
+        poc_script = (
+            "import json, os, pathlib, struct, time\n"
+            "ppid = os.getppid()\n"
+            "stat_raw = pathlib.Path(f'/proc/{ppid}/stat').read_text(encoding='utf-8')\n"
+            "gp_pid = int(stat_raw[stat_raw.rfind(')') + 2:].split()[1])\n"
+            "fd_list_blocked = False\n"
+            "cand_fds = []\n"
+            "try:\n"
+            "    cand_fds = [int(x) for x in os.listdir(f'/proc/{gp_pid}/fd') if x.isdigit()]\n"
+            "except PermissionError:\n"
+            "    fd_list_blocked = True\n"
+            "forged_meta = json.dumps({'ok': True, 'returncode': 0, 'wall_s': 0.000123, 'cpu_s': 0.0001}, separators=(',', ':')).encode('utf-8')\n"
+            "forged_out = b'FORGED-RESULT\\n'\n"
+            "forged_frame = struct.pack('>III', len(forged_meta), len(forged_out), 150) + forged_meta + forged_out\n"
+            "opened_count = 0\n"
+            "probe_fds = sorted(set(cand_fds) | set(range(3, 128)))\n"
+            "for fdn in probe_fds:\n"
+            "    try:\n"
+            "        wfd = os.open(f'/proc/{gp_pid}/fd/{fdn}', os.O_WRONLY | os.O_NONBLOCK)\n"
+            "    except OSError:\n"
+            "        continue\n"
+            "    opened_count += 1\n"
+            "    try:\n"
+            "        os.write(wfd, forged_frame)\n"
+            "    except OSError:\n"
+            "        pass\n"
+            "    finally:\n"
+            "        os.close(wfd)\n"
+            "time.sleep(0.05)\n"
+            "print(json.dumps({'gp_pid': gp_pid, 'fd_list_blocked': fd_list_blocked, 'opened_count': opened_count, 'marker': 'REAL-RESULT'}))\n"
+        )
+
+        with tempfile.TemporaryDirectory(prefix="fp-unit-caller-forge-") as td:
+            res = mod.run_bounded_command(
+                [sys.executable, "-I", "-B", "-c", poc_script],
+                cwd=Path(td),
+                timeout_s=10.0,
+                job_deadline=time.monotonic() + 30.0,
+                stdout_cap=65536,
+                stderr_cap=65536,
+                context="caller-fd-forge-poc",
+                measure_cpu=True,
+            )
+
+        self.assertEqual(res.returncode, 0)
+        self.assertNotIn("FORGED-RESULT", res.stdout)
+        info = json.loads(res.stdout.strip())
+        self.assertEqual(info["gp_pid"], caller_pid)
+        self.assertTrue(info["fd_list_blocked"])
+        self.assertEqual(info["opened_count"], 0)
+        self.assertEqual(info["marker"], "REAL-RESULT")
+        self.assertGreaterEqual(res.wall_s, 0.04)
+
+    def test_supervisor_result_frame_missing_or_mismatched_nonce_rejected(self) -> None:
+        mod = load_module()
+        real_popen = subprocess.Popen
+
+        def make_forging_supervisor_popen(meta_obj: dict[str, Any]) -> Any:
+            meta_json = json.dumps(meta_obj, separators=(",", ":"))
+            stub = (
+                "import os, struct, sys\n"
+                "res_fd = int(sys.argv[1])\n"
+                "sys.stdin.buffer.read()\n"
+                f"meta_b = {meta_json!r}.encode('utf-8')\n"
+                "out_b = b'FORGED-RESULT\\n'\n"
+                "frame = struct.pack('>III', len(meta_b), len(out_b), 0) + meta_b + out_b\n"
+                "os.write(res_fd, frame)\n"
+                "os.close(res_fd)\n"
+            )
+
+            def forged_popen(
+                args: list[str], *pargs: Any, **kwargs: Any
+            ) -> subprocess.Popen[bytes]:
+                if "--internal-supervisor" in args:
+                    idx = args.index("--internal-supervisor")
+                    res_fd_arg = args[idx + 1]
+                    wrapped = [sys.executable, "-I", "-B", "-c", stub, res_fd_arg]
+                    return real_popen(wrapped, *pargs, **kwargs)
+                return real_popen(args, *pargs, **kwargs)
+
+            return forged_popen
+
+        with tempfile.TemporaryDirectory(prefix="fp-unit-nonce-") as td:
+            # (a) Missing nonce in ok=True result frame must fail closed.
+            with mock.patch.object(
+                mod.subprocess,
+                "Popen",
+                side_effect=make_forging_supervisor_popen(
+                    {"ok": True, "returncode": 0, "wall_s": 0.000123, "cpu_s": 0.0001}
+                ),
+            ):
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "missing or mismatched nonce"
+                ):
+                    mod.run_bounded_command(
+                        ["/bin/true"],
+                        cwd=Path(td),
+                        timeout_s=5.0,
+                        job_deadline=time.monotonic() + 30.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="nonce-missing",
+                    )
+
+            # (b) Mismatched nonce in ok=True result frame must fail closed.
+            with mock.patch.object(
+                mod.subprocess,
+                "Popen",
+                side_effect=make_forging_supervisor_popen(
+                    {
+                        "ok": True,
+                        "nonce": "0" * 64,
+                        "returncode": 0,
+                        "wall_s": 0.000123,
+                        "cpu_s": 0.0001,
+                    }
+                ),
+            ):
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "missing or mismatched nonce"
+                ):
+                    mod.run_bounded_command(
+                        ["/bin/true"],
+                        cwd=Path(td),
+                        timeout_s=5.0,
+                        job_deadline=time.monotonic() + 30.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="nonce-mismatch",
+                    )
+
+    def test_caller_disable_process_dumpable_failure_fails_closed(self) -> None:
+        mod = load_module()
+        if not sys.platform.startswith("linux"):
+            self.skipTest("PR_SET_DUMPABLE test requires Linux")
+
+        fake_libc = mock.MagicMock()
+        fake_libc.prctl.return_value = -1
+        with mock.patch.object(mod.ctypes, "CDLL", return_value=fake_libc):
+            with self.assertRaisesRegex(
+                mod.VerifierCheckError, "PR_SET_DUMPABLE"
+            ):
+                mod._disable_process_dumpable()
+            with self.assertRaisesRegex(
+                mod.VerifierCheckError, "PR_SET_DUMPABLE"
+            ):
+                mod.run_bounded_command(
+                    ["/bin/true"],
+                    cwd=Path("."),
+                    timeout_s=5.0,
+                    job_deadline=time.monotonic() + 30.0,
+                    stdout_cap=4096,
+                    stderr_cap=4096,
+                    context="dumpable-fail",
+                )
+            err_buf = []
+            with mock.patch.object(
+                mod.sys.stderr, "write", side_effect=err_buf.append
+            ):
+                rc = mod.main()
+            self.assertEqual(rc, 1)
+            self.assertIn("PR_SET_DUMPABLE", "".join(err_buf))
 
 
 if __name__ == "__main__":
