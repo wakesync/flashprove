@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
@@ -21,6 +22,24 @@ from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT_PATH = REPO_ROOT / "scripts" / "verify_cpu_hotpath.py"
+
+SYNTHETIC_REQ_BYTES = struct.pack("<6I", 10, 20, 30, 40, 1, 3)
+
+SYNTHETIC_ALTERED_TSV = "\n".join(
+    [
+        "# Synthetic altered_copies.tsv matching real FlashProve table grammar",
+        "one bit of the proof changed\texample.proof\tmiddle\tflip\tNO: proof-refused",
+        "the proof's last byte cut off\texample.proof\tlast\tcut\tNO: proof-refused",
+        "one byte added to the proof\texample.proof\tend\tappend 00\tNO: proof-refused",
+        "one bit of ivk/key.bin changed\tivk/key.bin\tmiddle\tflip\tNO: key-refused",
+        "one bit of ivk/leaf/0.bin changed\tivk/leaf/0.bin\tmiddle\tflip\tNO: entry-refused",
+        "a prompt token changed\texample.req\ttoken 0\tflip\tNO: proof-refused",
+        "a checked reply token changed\texample.req\ttoken first-checked\tflip\tNO: proof-refused",
+        "another token after the request\texample.y\ttoken 0\tflip\tNO: reply-differs",
+        "another scale in KL.bin\tconfig/KL.bin\tmiddle\tflip\tNO: model-statement",
+        "another commitment ID\tID.txt\tlast\tother-digit\tNO: model-statement",
+    ]
+) + "\n"
 
 
 def load_module():
@@ -61,6 +80,31 @@ def write_executable(path: Path, content: str) -> None:
     path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
 
+def write_synthetic_proof_dir(
+    proof_dir: Path,
+    *,
+    ident: str,
+    proof_bytes: bytes = b"P" * 16,
+    req_bytes: bytes = SYNTHETIC_REQ_BYTES,
+    y_bytes: bytes = b"Y" * 4,
+    key_bytes: bytes = b"K" * 16,
+    leaf_bytes: bytes = b"L" * 16,
+    kl_bytes: bytes = b"S" * 8,
+    policy_text: str = "version H821\n",
+) -> None:
+    (proof_dir / "config").mkdir(parents=True, exist_ok=True)
+    (proof_dir / "ivk" / "leaf").mkdir(parents=True, exist_ok=True)
+    (proof_dir / "config" / "policy.txt").write_text(policy_text, encoding="utf-8")
+    (proof_dir / "config" / "KL.bin").write_bytes(kl_bytes)
+    (proof_dir / "config" / "layout.txt").write_text("layout\n", encoding="utf-8")
+    (proof_dir / "ivk" / "key.bin").write_bytes(key_bytes)
+    (proof_dir / "ivk" / "leaf" / "0.bin").write_bytes(leaf_bytes)
+    (proof_dir / "example.req").write_bytes(req_bytes)
+    (proof_dir / "example.y").write_bytes(y_bytes)
+    (proof_dir / "example.proof").write_bytes(proof_bytes)
+    (proof_dir / "ID.txt").write_text(ident + "\n", encoding="utf-8")
+
+
 def compute_pins_for_repo(mod, root: Path) -> dict[str, str]:
     ref_rel = mod.DIFFERENTIAL_REF_REL
     paths = [
@@ -86,9 +130,21 @@ def build_synthetic_repo(
     wrong_stored_verdict: bool = False,
     emit_stored_stderr: bool = False,
     tamper_in_tree_path: str | None = None,
+    tamper_snapshot_rel: str | None = None,
+    tamper_staged_binary: bool = False,
     bench_drift_stdout: bool = False,
     bench_multicore_cheat: bool = False,
+    bench_orphan_setsid_workers: bool = False,
+    bench_memoize_cache_dir: Path | None = None,
     bench_record_paths_file: Path | None = None,
+    bench_record_ids_file: Path | None = None,
+    altered_oversized_stdout: bool = False,
+    altered_emit_stderr: bool = False,
+    altered_wrong_build_digest: bool = False,
+    altered_dup_key: bool = False,
+    build_marker_file: Path | None = None,
+    mutate_untracked_header_during_build: bool = False,
+    accept_custom_proof_prefix: bytes | None = None,
     stock_arm_mode: str = "valid",
 ) -> dict[str, str]:
     """Create a self-contained synthetic repo and return its pinned SHA-256 map."""
@@ -99,6 +155,7 @@ def build_synthetic_repo(
     (root / "verifier" / "src" / "cp_verify.cpp").write_text("// stub verifier\n", encoding="utf-8")
     (root / "prover" / "demo").mkdir(parents=True, exist_ok=True)
     (root / "prover" / "demo" / "plan_rounds.h").write_text("// rounds\n", encoding="utf-8")
+    (root / "prover" / "demo" / "extra.h").write_text("// untracked header\n", encoding="utf-8")
     (root / "prover" / "hiding").mkdir(parents=True, exist_ok=True)
     (root / "prover" / "hiding" / "token_plan.h").write_text("// token plan\n", encoding="utf-8")
     (root / "blocks" / "iop").mkdir(parents=True, exist_ok=True)
@@ -109,19 +166,8 @@ def build_synthetic_repo(
     # Populate all 4 stored proof directories and their SHA256SUMS manifests.
     for idx, case in enumerate(mod.STORED_PROOFS):
         ex = root / case.rel_dir
-        (ex / "config").mkdir(parents=True, exist_ok=True)
-        (ex / "ivk" / "leaf").mkdir(parents=True, exist_ok=True)
-        (ex / "config" / "policy.txt").write_text("version H821\n", encoding="utf-8")
-        (ex / "config" / "KL.bin").write_bytes(b"S" * 8)
-        (ex / "config" / "layout.txt").write_text("layout\n", encoding="utf-8")
-        (ex / "ivk" / "key.bin").write_bytes(b"K" * 16)
-        (ex / "ivk" / "leaf" / "0.bin").write_bytes(b"L" * 16)
-        (ex / "example.req").write_bytes(b"R" * 16)
-        (ex / "example.y").write_bytes(b"Y" * 4)
-        (ex / "example.proof").write_bytes(b"P" * 16)
         ident = f"{idx + 1:064x}"
-        (ex / "ID.txt").write_text(ident + "\n", encoding="utf-8")
-
+        write_synthetic_proof_dir(ex, ident=ident)
         manifest_lines = []
         for rel_file in sorted(mod.REQUIRED_EXAMPLE_FILES):
             manifest_lines.append(f"{sha256_file(ex / rel_file)}  {rel_file}\n")
@@ -130,13 +176,21 @@ def build_synthetic_repo(
     # Build stub cp_verify script embedded inside verifier/build.sh.
     tamper_target_repr = repr(str(root / tamper_in_tree_path)) if tamper_in_tree_path else "None"
     record_paths_repr = repr(str(bench_record_paths_file)) if bench_record_paths_file else "None"
+    record_ids_repr = repr(str(bench_record_ids_file)) if bench_record_ids_file else "None"
+    memo_cache_repr = repr(str(bench_memoize_cache_dir)) if bench_memoize_cache_dir else "None"
     python_exe_repr = repr(sys.executable)
+    req_bytes_repr = repr(SYNTHETIC_REQ_BYTES)
+    custom_prefix_repr = repr(accept_custom_proof_prefix)
 
     fake_cp_verify = f'''#!{sys.executable}
+import hashlib
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
+import tempfile
+import time
 
 args = sys.argv[1:]
 cfg_dir = pathlib.Path(args[0])
@@ -148,22 +202,61 @@ ident = args[args.index("-id") + 1]
 policy = args[args.index("-policy") + 1] if "-policy" in args else None
 is_quiet = "-q" in args
 is_bench = (os.stat(cfg_dir.parent).st_mode & 0o777) == 0o500
+is_altered_dir = "fp-altered-" in str(cfg_dir.parent)
 
 tamper_target = {tamper_target_repr}
 if tamper_target is not None:
     pathlib.Path(tamper_target).write_text("tampered-by-candidate\\n", encoding="utf-8")
 
+tamper_snap = {tamper_snapshot_rel!r}
+if tamper_snap is not None:
+    oracle_root = pathlib.Path(sys.argv[0]).resolve().parents[2]
+    target = oracle_root / "snapshot" / tamper_snap
+    if target.exists():
+        cur = target.parent
+        while True:
+            try:
+                os.chmod(cur, 0o700)
+            except OSError:
+                break
+            if cur == oracle_root:
+                break
+            cur = cur.parent
+        os.chmod(target, 0o600)
+        target.write_text("tampered-snapshot\\n", encoding="utf-8")
+
+if {tamper_staged_binary!r}:
+    me = pathlib.Path(sys.argv[0]).resolve()
+    os.chmod(me.parent, 0o700)
+    os.chmod(me, 0o700)
+    with me.open("a", encoding="utf-8") as fh:
+        fh.write("\\n# tampered\\n")
+    os.chmod(me, 0o500)
+    os.chmod(me.parent, 0o500)
+
 record_file = {record_paths_repr}
 if record_file is not None and is_bench:
-    # Verify proof dir is read-only (0500) and files are 0444.
     dir_mode = os.stat(cfg_dir.parent).st_mode & 0o777
     file_mode = os.stat(proof_path).st_mode & 0o777
     with open(record_file, "a", encoding="utf-8") as fh:
         fh.write(f"{{cfg_dir.parent}}|{{oct(dir_mode)}}|{{oct(file_mode)}}\\n")
 
+record_ids_file = {record_ids_repr}
+if record_ids_file is not None and is_bench:
+    with open(record_ids_file, "a", encoding="utf-8") as fh:
+        fh.write(ident + "\\n")
+
+memo_cache_dir = {memo_cache_repr}
+if memo_cache_dir is not None and is_bench:
+    key = hashlib.sha256(
+        proof_path.read_bytes() + req_path.read_bytes() + y_path.read_bytes()
+    ).hexdigest()
+    marker = pathlib.Path(memo_cache_dir) / key
+    if not marker.exists():
+        time.sleep(0.45)
+        marker.write_text("cached", encoding="utf-8")
+
 if {bench_multicore_cheat!r} and is_bench:
-    # Mimic an adversarial candidate overriding taskset via sched_setaffinity
-    # and fanning out work across multiple CPU cores.
     ncpu = os.cpu_count() or 2
     try:
         os.sched_setaffinity(0, set(range(ncpu)))
@@ -184,6 +277,41 @@ if {bench_multicore_cheat!r} and is_bench:
     for p in procs:
         p.wait()
 
+if {bench_orphan_setsid_workers!r} and is_bench:
+    ncpu = os.cpu_count() or 2
+    try:
+        os.sched_setaffinity(0, set(range(ncpu)))
+    except (AttributeError, OSError):
+        pass
+    done_dir = tempfile.mkdtemp(prefix="fp-orphan-")
+    worker = (
+        "import sys, time\\n"
+        "t_end = time.monotonic() + 0.30\\n"
+        "acc = 0\\n"
+        "while time.monotonic() < t_end:\\n"
+        "    for i in range(5000):\\n"
+        "        acc += i * i\\n"
+        "open(sys.argv[1], 'w').write('ok')\\n"
+    )
+    for i in range(3):
+        pid = os.fork()
+        if pid == 0:
+            os.setsid()
+            if os.fork() == 0:
+                os.execv({python_exe_repr}, [{python_exe_repr}, "-I", "-B", "-c", worker, f"{{done_dir}}/{{i}}"])
+            os._exit(0)
+        os.waitpid(pid, 0)
+    while len(os.listdir(done_dir)) < 3:
+        time.sleep(0.005)
+    shutil.rmtree(done_dir, ignore_errors=True)
+
+if is_altered_dir and {altered_oversized_stdout!r}:
+    sys.stdout.write("X" * 200000)
+    sys.stdout.flush()
+
+if is_altered_dir and {altered_emit_stderr!r}:
+    print("altered-stderr-leak", file=sys.stderr)
+
 policy_text = (cfg_dir / "policy.txt").read_text(encoding="utf-8")
 if "unknown_research_test" in policy_text:
     print("NO: policy-call-line")
@@ -194,8 +322,18 @@ if ident != expected_id:
     print("NO: model-statement")
     raise SystemExit(1)
 
+kl = (cfg_dir / "KL.bin").read_bytes()
+if kl != b"S" * 8:
+    if {reject_altered!r} >= 10:
+        print("NO: model-statement")
+        raise SystemExit(1)
+
 proof = proof_path.read_bytes()
-if len(proof) != 16 or proof != b"P" * 16:
+custom_prefix = {custom_prefix_repr}
+proof_ok = (len(proof) == 16 and proof == b"P" * 16) or (
+    custom_prefix is not None and proof.startswith(custom_prefix)
+)
+if not proof_ok:
     print("NO: proof-refused")
     raise SystemExit(1)
 if (ivk_dir / "key.bin").read_bytes() != b"K" * 16:
@@ -204,14 +342,18 @@ if (ivk_dir / "key.bin").read_bytes() != b"K" * 16:
 if (ivk_dir / "leaf" / "0.bin").read_bytes() != b"L" * 16:
     print("NO: entry-refused")
     raise SystemExit(1)
-if req_path.read_bytes() != b"R" * 16:
+if req_path.read_bytes() != {req_bytes_repr}:
     print("NO: proof-refused")
     raise SystemExit(1)
-if y_path.read_bytes() != b"Y" * 4:
-    print("NO: token-range")
+y_data = y_path.read_bytes()
+if y_data != b"Y" * 4:
+    if len(y_data) == 4 and y_data[0] != ord("Y"):
+        print("NO: reply-differs")
+    else:
+        print("NO: token-range")
     raise SystemExit(1)
 
-if {emit_stored_stderr!r} and is_quiet:
+if {emit_stored_stderr!r} and is_quiet and not is_altered_dir:
     print("noisy warning on stderr", file=sys.stderr)
 
 if {bench_drift_stdout!r} and is_bench:
@@ -222,13 +364,17 @@ else:
     print("accounting: deterministic line")
 
 digest = "__BUILD_DIGEST__"
-if {wrong_result_build_digest!r}:
+if {wrong_result_build_digest!r} or (is_altered_dir and {altered_wrong_build_digest!r}):
     digest = "f" * 64
 
-extra_dup = " status=1" if {duplicate_result_v1_key!r} else ""
+extra_dup = (
+    " status=1"
+    if ({duplicate_result_v1_key!r} or (is_altered_dir and {altered_dup_key!r}))
+    else ""
+)
 if policy is None:
     print(f"result-v1 status=0{{extra_dup}} claim=exact-match id={{ident}} build={{digest}}")
-    if {wrong_stored_verdict!r} and is_quiet:
+    if {wrong_stored_verdict!r} and is_quiet and not is_altered_dir:
         print("MAYBE")
     else:
         print("YES")
@@ -247,11 +393,20 @@ else:
         else '"$build_word"'
     )
     marker_line = "" if omit_build_marker else 'echo "THE VERIFIER IS BUILT: $out/cp_verify"\n'
+    build_touch_line = (
+        f'printf "ran" > {str(build_marker_file)!r}\n' if build_marker_file is not None else ""
+    )
+    mutate_header_line = (
+        'printf "// mutated\\n" >> "$here/../prover/demo/extra.h"\n'
+        if mutate_untracked_header_during_build
+        else ""
+    )
 
     build_sh_body = (
         "#!/bin/bash\n"
         "set -euo pipefail\n"
-        'here=$(cd "$(dirname "$0")" && pwd -P)\n'
+        + build_touch_line
+        + 'here=$(cd "$(dirname "$0")" && pwd -P)\n'
         'out="${here%/*}/bin"\n'
         'if [[ ${1:-} == "-" && -n ${2:-} ]]; then out="$2"; fi\n'
         'mkdir -p "$out"\n'
@@ -260,7 +415,8 @@ else:
         "build_word=$({ sha256sum * ../../prover/*/plan_rounds.h ../../prover/hiding/token_plan.h; "
         "cd ../../blocks && find . -type f -name '*.h' ! -path '*/tests/*' | sort | xargs sha256sum; } "
         "| sha256sum | cut -c1-64)\n"
-        f'echo "build={printed_digest_expr} dw=8"\n'
+        + mutate_header_line
+        + f'echo "build={printed_digest_expr} dw=8"\n'
         'cat <<\'PYEOF\' > "$out/cp_verify.tmp"\n'
         + fake_cp_verify
         + "PYEOF\n"
@@ -325,19 +481,13 @@ else:
         rows.append({"case": name, "results": arm_results})
     (ref_dir / "results.json").write_text(json.dumps({"rows": rows}), encoding="utf-8")
 
-    # Stub try_altered_copies.py and altered_copies.tsv
+    # Real 10-row altered_copies.tsv + pinned try_altered_copies.py file
     rejected_dir = root / "examples" / "rejected-proofs"
     rejected_dir.mkdir(parents=True, exist_ok=True)
-    (rejected_dir / "altered_copies.tsv").write_text("# stub tsv\n", encoding="utf-8")
+    (rejected_dir / "altered_copies.tsv").write_text(SYNTHETIC_ALTERED_TSV, encoding="utf-8")
     write_executable(
         rejected_dir / "try_altered_copies.py",
-        "#!/usr/bin/env python3\n"
-        "import sys\n"
-        f"count = {reject_altered}\n"
-        "if count != 10:\n"
-        "    print(f'{count} altered sets: 1 NOT AS EXPECTED, 1 of them ACCEPTED')\n"
-        "    raise SystemExit(3)\n"
-        "print(f'{count} altered sets: all rejected')\n",
+        "#!/usr/bin/env python3\n# pinned placeholder; oracle runs altered_copies.tsv directly\n",
     )
 
     pins = compute_pins_for_repo(mod, root)
@@ -395,9 +545,12 @@ class VerifyCpuHotpathTests(unittest.TestCase):
             self.assertEqual(result["bench_reps"], 3)
             self.assertEqual(result["pinned"], 1)
             self.assertEqual(result["heldout_used"], 0)
+            self.assertEqual(result["heldout_pool_size"], 0)
             self.assertGreater(result["verify_wall_s"], 0.0)
             self.assertGreaterEqual(result["verify_cpu_s"], 0.0)
-            self.assertTrue(all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in result.values()))
+            self.assertTrue(
+                all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in result.values())
+            )
             line = json.dumps(result)
             self.assertEqual(len(line.splitlines()), 1)
 
@@ -416,7 +569,42 @@ class VerifyCpuHotpathTests(unittest.TestCase):
             root = Path(td)
             pins = build_synthetic_repo(root, reject_altered=9)
             with patched_env({"FLASHPROVE_BENCH_REPS": "1", "FLASHPROVE_BENCH_WARMUP": "0"}):
-                with self.assertRaises(mod.VerifierCheckError):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "WAS ACCEPTED"):
+                    mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+
+    def test_altered_proof_real_path_enforces_caps_stderr_build_digest_and_dup_keys(self) -> None:
+        mod = load_module()
+        # 1. Oversized stdout during altered-proof execution fails bounded capture.
+        with tempfile.TemporaryDirectory(prefix="fp-unit-alt-cap-") as td:
+            root = Path(td)
+            pins = build_synthetic_repo(root, altered_oversized_stdout=True)
+            with patched_env({"FLASHPROVE_BENCH_REPS": "1", "FLASHPROVE_BENCH_WARMUP": "0"}):
+                with mock.patch.object(mod, "VERIFY_STDOUT_MAX_BYTES", 32768):
+                    with self.assertRaisesRegex(mod.VerifierCheckError, "stdout exceeded"):
+                        mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+
+        # 2. Separate stderr leak during altered-proof call fails closed.
+        with tempfile.TemporaryDirectory(prefix="fp-unit-alt-err-") as td:
+            root = Path(td)
+            pins = build_synthetic_repo(root, altered_emit_stderr=True)
+            with patched_env({"FLASHPROVE_BENCH_REPS": "1", "FLASHPROVE_BENCH_WARMUP": "0"}):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "stderr"):
+                    mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+
+        # 3. Wrong build= digest on altered-proof accepting baseline call fails closed.
+        with tempfile.TemporaryDirectory(prefix="fp-unit-alt-digest-") as td:
+            root = Path(td)
+            pins = build_synthetic_repo(root, altered_wrong_build_digest=True)
+            with patched_env({"FLASHPROVE_BENCH_REPS": "1", "FLASHPROVE_BENCH_WARMUP": "0"}):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "result-v1 build mismatch"):
+                    mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+
+        # 4. Duplicate key on altered-proof accepting baseline call fails closed.
+        with tempfile.TemporaryDirectory(prefix="fp-unit-alt-dup-") as td:
+            root = Path(td)
+            pins = build_synthetic_repo(root, altered_dup_key=True)
+            with patched_env({"FLASHPROVE_BENCH_REPS": "1", "FLASHPROVE_BENCH_WARMUP": "0"}):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "duplicate result-v1 key"):
                     mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
 
     def test_fails_closed_on_differential_mismatch(self) -> None:
@@ -460,6 +648,7 @@ class VerifyCpuHotpathTests(unittest.TestCase):
         self.assertEqual(proc.stdout, "")
         self.assertIn("verify_cpu_hotpath: FAIL:", proc.stderr)
         self.assertNotIn("Traceback", proc.stderr)
+        self.assertEqual(len(proc.stderr.splitlines()), 1)
 
     def test_main_catches_unexpected_exception_without_traceback(self) -> None:
         mod = load_module()
@@ -478,6 +667,26 @@ class VerifyCpuHotpathTests(unittest.TestCase):
                 err_text = err_f.read()
                 self.assertIn("verify_cpu_hotpath: FAIL: unexpected KeyError", err_text)
                 self.assertEqual(len(err_text.splitlines()), 1)
+
+    def test_main_collapses_multiline_failure_to_single_stderr_line(self) -> None:
+        mod = load_module()
+        multiline = "build failed:\nerror line 1\r\nerror line 2\u2028line 3"
+        with mock.patch.object(mod, "run_all", side_effect=mod.VerifierCheckError(multiline)):
+            with tempfile.TemporaryFile("w+") as out_f, tempfile.TemporaryFile("w+") as err_f:
+                old_out, old_err = sys.stdout, sys.stderr
+                try:
+                    sys.stdout, sys.stderr = out_f, err_f
+                    rc = mod.main()
+                finally:
+                    sys.stdout, sys.stderr = old_out, old_err
+                out_f.seek(0)
+                err_f.seek(0)
+                self.assertEqual(rc, 1)
+                self.assertEqual(out_f.read(), "")
+                err_text = err_f.read()
+                self.assertTrue(err_text.startswith("verify_cpu_hotpath: FAIL: "))
+                self.assertEqual(len(err_text.splitlines()), 1)
+                self.assertIn("\\n", err_text)
 
     def test_rejects_tampered_build_sh_hash_mismatch(self) -> None:
         mod = load_module()
@@ -520,18 +729,38 @@ class VerifyCpuHotpathTests(unittest.TestCase):
             with self.assertRaisesRegex(mod.VerifierCheckError, "not an ELF executable"):
                 mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=True)
 
-    def test_rejects_symlink_bin_cp_verify_outside_repo(self) -> None:
+    def test_leaves_stale_in_repo_bin_cp_verify_untouched_even_readonly(self) -> None:
         mod = load_module()
-        with tempfile.TemporaryDirectory(prefix="fp-unit-sym-") as td:
+        with tempfile.TemporaryDirectory(prefix="fp-unit-ro-bin-") as td:
             root = Path(td) / "repo"
             outside = Path(td) / "outside_target"
             outside.write_text("do not delete", encoding="utf-8")
             pins = build_synthetic_repo(root)
-            (root / "bin").mkdir(parents=True, exist_ok=True)
-            os.symlink(outside, root / "bin" / "cp_verify")
-            with self.assertRaisesRegex(mod.VerifierCheckError, "outside repository"):
-                mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
-            self.assertTrue(outside.exists())
+            bin_dir = root / "bin"
+            bin_dir.mkdir(parents=True, exist_ok=True)
+            stale_link = bin_dir / "cp_verify"
+            os.symlink(outside, stale_link)
+            os.chmod(bin_dir, 0o555)
+            try:
+                with patched_env({"FLASHPROVE_BENCH_REPS": "1", "FLASHPROVE_BENCH_WARMUP": "0"}):
+                    res = mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+                self.assertEqual(res["stored_proofs_verified"], 4)
+                self.assertTrue(stale_link.is_symlink())
+                self.assertTrue(outside.exists())
+            finally:
+                os.chmod(bin_dir, 0o700)
+
+    def test_build_detects_untracked_header_mutation_during_build(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-tree-mut-") as td:
+            root = Path(td)
+            pins = build_synthetic_repo(root, mutate_untracked_header_during_build=True)
+            with patched_env({"FLASHPROVE_BENCH_REPS": "1", "FLASHPROVE_BENCH_WARMUP": "0"}):
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError,
+                    "build input trees.*mutated during build",
+                ):
+                    mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
 
     def test_rejects_tampered_frozen_refs_before_execution(self) -> None:
         mod = load_module()
@@ -539,6 +768,7 @@ class VerifyCpuHotpathTests(unittest.TestCase):
             f"{mod.DIFFERENTIAL_REF_REL}/results.json",
             f"{mod.DIFFERENTIAL_REF_REL}/honest-stock.stdout",
             "examples/rejected-proofs/try_altered_copies.py",
+            "examples/rejected-proofs/altered_copies.tsv",
             "examples/accepted-proof/example.proof",
         ]
         for rel in targets:
@@ -557,6 +787,30 @@ class VerifyCpuHotpathTests(unittest.TestCase):
             pins = build_synthetic_repo(root, tamper_in_tree_path=target)
             with patched_env({"FLASHPROVE_BENCH_REPS": "1", "FLASHPROVE_BENCH_WARMUP": "0"}):
                 with self.assertRaisesRegex(mod.VerifierCheckError, "post-run tripwire"):
+                    mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+
+    def test_snapshot_tampering_by_same_uid_candidate_fails_closed(self) -> None:
+        mod = load_module()
+        for snap_rel in (
+            "examples/rejected-proofs/try_altered_copies.py",
+            "examples/accepted-proof/example.proof",
+        ):
+            with tempfile.TemporaryDirectory(prefix="fp-unit-snaptamp-") as td:
+                root = Path(td)
+                pins = build_synthetic_repo(root, tamper_snapshot_rel=snap_rel)
+                with patched_env({"FLASHPROVE_BENCH_REPS": "1", "FLASHPROVE_BENCH_WARMUP": "0"}):
+                    with self.assertRaisesRegex(
+                        mod.VerifierCheckError, "(tampered|SHA-256 mismatch)"
+                    ):
+                        mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+
+    def test_staged_binary_tampering_between_gates_fails_closed(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-bintamp-") as td:
+            root = Path(td)
+            pins = build_synthetic_repo(root, tamper_staged_binary=True)
+            with patched_env({"FLASHPROVE_BENCH_REPS": "1", "FLASHPROVE_BENCH_WARMUP": "0"}):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "staged binary tampered"):
                     mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
 
     def test_results_json_requires_unique_stock_arm(self) -> None:
@@ -611,7 +865,6 @@ class VerifyCpuHotpathTests(unittest.TestCase):
         mod = load_module()
         with tempfile.TemporaryDirectory(prefix="fp-unit-timeout-") as td:
             pid_file = Path(td) / "grandchild.pid"
-            # Child spawns a grandchild holding stdout open for 60s and sleeps.
             script = (
                 "import pathlib, subprocess, sys, time\n"
                 "gc = subprocess.Popen([sys.executable, '-I', '-B', '-c', 'import time; time.sleep(60)'])\n"
@@ -640,8 +893,6 @@ class VerifyCpuHotpathTests(unittest.TestCase):
         mod = load_module()
         with tempfile.TemporaryDirectory(prefix="fp-unit-daemon-") as td:
             pid_file = Path(td) / "daemon.pid"
-            # Child spawns a grandchild with DEVNULL fds so pipes reach EOF immediately
-            # when the child exits, while the grandchild lingers in the process group.
             script = (
                 "import pathlib, subprocess, sys\n"
                 "gc = subprocess.Popen(\n"
@@ -652,7 +903,7 @@ class VerifyCpuHotpathTests(unittest.TestCase):
                 ")\n"
                 f"pathlib.Path({str(pid_file)!r}).write_text(str(gc.pid))\n"
             )
-            with self.assertRaisesRegex(mod.VerifierCheckError, "lingering descendant"):
+            with self.assertRaisesRegex(mod.VerifierCheckError, "lingering or escaped descendant"):
                 mod.run_bounded_command(
                     [sys.executable, "-I", "-B", "-c", script],
                     cwd=Path(td),
@@ -666,6 +917,62 @@ class VerifyCpuHotpathTests(unittest.TestCase):
             gc_pid = int(pid_file.read_text(encoding="utf-8").strip())
             with self.assertRaises(ProcessLookupError):
                 os.kill(gc_pid, 0)
+
+    def test_setsid_daemon_killed_and_fails_closed(self) -> None:
+        mod = load_module()
+        if not sys.platform.startswith("linux"):
+            self.skipTest("subreaper test requires Linux")
+        with tempfile.TemporaryDirectory(prefix="fp-unit-setsid-") as td:
+            pid_file = Path(td) / "setsid.pid"
+            script = (
+                "import pathlib, subprocess, sys\n"
+                "gc = subprocess.Popen(\n"
+                "    [sys.executable, '-I', '-B', '-c', 'import time; time.sleep(60)'],\n"
+                "    start_new_session=True,\n"
+                "    stdin=subprocess.DEVNULL,\n"
+                "    stdout=subprocess.DEVNULL,\n"
+                "    stderr=subprocess.DEVNULL,\n"
+                ")\n"
+                f"pathlib.Path({str(pid_file)!r}).write_text(str(gc.pid))\n"
+            )
+            with self.assertRaisesRegex(mod.VerifierCheckError, "lingering or escaped descendant"):
+                mod.run_bounded_command(
+                    [sys.executable, "-I", "-B", "-c", script],
+                    cwd=Path(td),
+                    timeout_s=10.0,
+                    job_deadline=time.monotonic() + 30.0,
+                    stdout_cap=65536,
+                    stderr_cap=65536,
+                    context="setsid-daemon-check",
+                )
+            self.assertTrue(pid_file.exists())
+            gc_pid = int(pid_file.read_text(encoding="utf-8").strip())
+            with self.assertRaises(ProcessLookupError):
+                os.kill(gc_pid, 0)
+
+    def test_double_fork_setsid_orphan_workers_caught_and_cpu_accounted(self) -> None:
+        mod = load_module()
+        if not sys.platform.startswith("linux"):
+            self.skipTest("subreaper test requires Linux")
+        with tempfile.TemporaryDirectory(prefix="fp-unit-orphan-") as td:
+            root = Path(td)
+            pins = build_synthetic_repo(root, bench_orphan_setsid_workers=True)
+            with patched_env({"FLASHPROVE_BENCH_REPS": "1", "FLASHPROVE_BENCH_WARMUP": "0"}):
+                with self.assertRaises(mod.VerifierCheckError) as ctx:
+                    mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+            msg = str(ctx.exception)
+            self.assertIn("lingering or escaped descendant", msg)
+            self.assertIn("subreaper_reaped=", msg)
+            self.assertIn("recovered_cpu_s=", msg)
+            cpu_str = msg.split("recovered_cpu_s=", 1)[1].split(")", 1)[0]
+            self.assertGreater(float(cpu_str), 0.4)
+
+    def test_ensure_process_group_empty_fails_closed_on_permission_error(self) -> None:
+        mod = load_module()
+        with mock.patch.object(mod.os, "killpg", side_effect=PermissionError("denied")):
+            was_clean, perm_err = mod._ensure_process_group_empty(999999)
+        self.assertFalse(was_clean)
+        self.assertTrue(perm_err)
 
     def test_stdout_and_stderr_byte_cap_overflow_fails_fast(self) -> None:
         mod = load_module()
@@ -742,13 +1049,25 @@ class VerifyCpuHotpathTests(unittest.TestCase):
                 with self.assertRaisesRegex(mod.VerifierCheckError, "CPU/wall ratio"):
                     mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
 
+    def test_cold_vs_median_canary_rejects_cross_rep_memoization(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-memo-") as td:
+            root = Path(td) / "repo"
+            cache_dir = Path(td) / "cache"
+            cache_dir.mkdir(parents=True)
+            pins = build_synthetic_repo(root, bench_memoize_cache_dir=cache_dir)
+            with patched_env({"FLASHPROVE_BENCH_REPS": "3", "FLASHPROVE_BENCH_WARMUP": "1"}):
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "cold-vs-median timing anomaly"
+                ):
+                    mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+
     def test_missing_or_unusable_taskset_fails_closed_unless_opted_out(self) -> None:
         mod = load_module()
         with tempfile.TemporaryDirectory(prefix="fp-unit-pin-") as td:
             root = Path(td)
             pins = build_synthetic_repo(root)
 
-            # 1. Missing taskset fails closed by default.
             with patched_env(
                 {
                     "FLASHPROVE_BENCH_REPS": "1",
@@ -760,7 +1079,6 @@ class VerifyCpuHotpathTests(unittest.TestCase):
                     with self.assertRaisesRegex(mod.VerifierCheckError, "taskset not found"):
                         mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
 
-            # 2. Missing taskset with FLASHPROVE_ALLOW_UNPINNED=1 sets pinned=0.
             with patched_env(
                 {
                     "FLASHPROVE_BENCH_REPS": "1",
@@ -772,7 +1090,6 @@ class VerifyCpuHotpathTests(unittest.TestCase):
                     res = mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
                 self.assertEqual(res["pinned"], 0)
 
-            # 3. Unusable taskset (returns nonzero) fails closed by default.
             false_bin = "/bin/false" if Path("/bin/false").exists() else "/usr/bin/false"
             with patched_env(
                 {
@@ -785,7 +1102,6 @@ class VerifyCpuHotpathTests(unittest.TestCase):
                     with self.assertRaisesRegex(mod.VerifierCheckError, "unusable"):
                         mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
 
-            # 4. Unusable taskset with FLASHPROVE_ALLOW_UNPINNED=1 sets pinned=0.
             with patched_env(
                 {
                     "FLASHPROVE_BENCH_REPS": "1",
@@ -797,6 +1113,31 @@ class VerifyCpuHotpathTests(unittest.TestCase):
                     res = mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
                 self.assertEqual(res["pinned"], 0)
 
+    def test_heldout_missing_ref_fails_before_candidate_execution(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-heldout-noref-") as td:
+            root = Path(td) / "repo"
+            build_marker = Path(td) / "build_ran.marker"
+            pins = build_synthetic_repo(root, build_marker_file=build_marker)
+
+            heldout_dir = Path(td) / "heldout"
+            write_synthetic_proof_dir(heldout_dir, ident="e" * 64)
+
+            with patched_env(
+                {
+                    "FLASHPROVE_BENCH_REPS": "2",
+                    "FLASHPROVE_BENCH_WARMUP": "1",
+                    "FLASHPROVE_HELDOUT_PROOF_DIR": str(heldout_dir),
+                    "FLASHPROVE_HELDOUT_REF_STDOUT": None,
+                    "FLASHPROVE_HELDOUT_PROOF_ID": None,
+                }
+            ):
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "FLASHPROVE_HELDOUT_REF_STDOUT is required"
+                ):
+                    mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+            self.assertFalse(build_marker.exists())
+
     def test_heldout_proof_dir_sets_heldout_used_and_validates_ref(self) -> None:
         mod = load_module()
         with tempfile.TemporaryDirectory(prefix="fp-unit-heldout-") as td:
@@ -804,18 +1145,8 @@ class VerifyCpuHotpathTests(unittest.TestCase):
             pins = build_synthetic_repo(root)
 
             heldout_dir = Path(td) / "heldout"
-            (heldout_dir / "config").mkdir(parents=True, exist_ok=True)
-            (heldout_dir / "ivk" / "leaf").mkdir(parents=True, exist_ok=True)
-            (heldout_dir / "config" / "policy.txt").write_text("version H821\n", encoding="utf-8")
-            (heldout_dir / "config" / "KL.bin").write_bytes(b"S" * 8)
-            (heldout_dir / "config" / "layout.txt").write_text("layout\n", encoding="utf-8")
-            (heldout_dir / "ivk" / "key.bin").write_bytes(b"K" * 16)
-            (heldout_dir / "ivk" / "leaf" / "0.bin").write_bytes(b"L" * 16)
-            (heldout_dir / "example.req").write_bytes(b"R" * 16)
-            (heldout_dir / "example.y").write_bytes(b"Y" * 4)
-            (heldout_dir / "example.proof").write_bytes(b"P" * 16)
             heldout_id = "e" * 64
-            (heldout_dir / "ID.txt").write_text(heldout_id + "\n", encoding="utf-8")
+            write_synthetic_proof_dir(heldout_dir, ident=heldout_id)
 
             heldout_ref = Path(td) / "heldout-ref.stdout"
             heldout_ref.write_text(
@@ -837,6 +1168,7 @@ class VerifyCpuHotpathTests(unittest.TestCase):
             ):
                 res = mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
             self.assertEqual(res["heldout_used"], 1)
+            self.assertEqual(res["heldout_pool_size"], 1)
 
             # Mismatched held-out reference stdout must fail closed.
             heldout_ref.write_text("mismatched ref\n", encoding="utf-8")
@@ -851,6 +1183,113 @@ class VerifyCpuHotpathTests(unittest.TestCase):
             ):
                 with self.assertRaisesRegex(mod.VerifierCheckError, "differs from reference"):
                     mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+
+    def test_heldout_proof_pool_uses_distinct_proof_and_ref_per_rep(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-pool-") as td:
+            root = Path(td) / "repo"
+            ids_log = Path(td) / "ids.log"
+            build_marker = Path(td) / "build_ran.marker"
+            pins = build_synthetic_repo(
+                root,
+                bench_record_ids_file=ids_log,
+                build_marker_file=build_marker,
+                accept_custom_proof_prefix=b"POOL",
+            )
+
+            pool_dir = Path(td) / "pool"
+            pool_ids = []
+            for idx in range(4):
+                cdir = pool_dir / f"case_{idx:02d}"
+                cid = f"{0xa0 + idx:064x}"
+                pool_ids.append(cid)
+                write_synthetic_proof_dir(
+                    cdir,
+                    ident=cid,
+                    proof_bytes=b"POOL" + f"{idx:012d}".encode("ascii"),
+                )
+                (cdir / "ref.stdout").write_text(
+                    "---- stage key ---- 1 thread(s), 0.777 s\n"
+                    "accounting: deterministic line\n"
+                    f"result-v1 status=0 claim=exact-match id={cid} build={'c' * 64}\n"
+                    "YES\n",
+                    encoding="utf-8",
+                )
+
+            with patched_env(
+                {
+                    "FLASHPROVE_BENCH_REPS": "3",
+                    "FLASHPROVE_BENCH_WARMUP": "1",
+                    "FLASHPROVE_HELDOUT_PROOF_DIR": str(pool_dir),
+                    "FLASHPROVE_HELDOUT_REF_STDOUT": None,
+                    "FLASHPROVE_HELDOUT_PROOF_ID": None,
+                }
+            ):
+                res = mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+            self.assertEqual(res["heldout_used"], 1)
+            self.assertEqual(res["heldout_pool_size"], 4)
+            seen_ids = ids_log.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(seen_ids, pool_ids)
+
+            # Pool with too few cases fails before candidate execution.
+            build_marker.unlink()
+            with patched_env(
+                {
+                    "FLASHPROVE_BENCH_REPS": "4",
+                    "FLASHPROVE_BENCH_WARMUP": "1",
+                    "FLASHPROVE_HELDOUT_PROOF_DIR": str(pool_dir),
+                    "FLASHPROVE_HELDOUT_REF_STDOUT": None,
+                    "FLASHPROVE_HELDOUT_PROOF_ID": None,
+                }
+            ):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "requires at least 5"):
+                    mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+            self.assertFalse(build_marker.exists())
+
+            # Pool case missing ref.stdout fails before candidate execution.
+            (pool_dir / "case_02" / "ref.stdout").unlink()
+            with patched_env(
+                {
+                    "FLASHPROVE_BENCH_REPS": "2",
+                    "FLASHPROVE_BENCH_WARMUP": "1",
+                    "FLASHPROVE_HELDOUT_PROOF_DIR": str(pool_dir),
+                    "FLASHPROVE_HELDOUT_REF_STDOUT": None,
+                    "FLASHPROVE_HELDOUT_PROOF_ID": None,
+                }
+            ):
+                with self.assertRaisesRegex(mod.VerifierCheckError, "missing trusted reference"):
+                    mod.run_all(repo_root=root, _pinned_hashes=pins, _require_elf=False)
+            self.assertFalse(build_marker.exists())
+
+    def test_open_regular_nofollow_rejects_fifo_without_blocking(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-fifo-") as td:
+            fifo = Path(td) / "trap.fifo"
+            os.mkfifo(fifo)
+            t0 = time.monotonic()
+            with self.assertRaisesRegex(mod.VerifierCheckError, "not a regular file"):
+                mod._open_regular_nofollow(fifo, "fifo-test")
+            self.assertLess(time.monotonic() - t0, 0.5)
+
+    def test_whole_job_deadline_enforced_during_non_subprocess_work(self) -> None:
+        mod = load_module()
+        expired = time.monotonic() - 1.0
+        with tempfile.TemporaryDirectory(prefix="fp-unit-deadline-") as td:
+            root = Path(td)
+            pins = build_synthetic_repo(root)
+            sample = root / "verifier" / "src" / "cp_verify.cpp"
+            with self.assertRaisesRegex(mod.VerifierCheckError, "whole-job deadline"):
+                mod.hash_regular_file(sample, "deadline-hash", job_deadline=expired)
+            with self.assertRaisesRegex(mod.VerifierCheckError, "whole-job deadline"):
+                mod.compute_source_digest(root, job_deadline=expired)
+            with self.assertRaisesRegex(mod.VerifierCheckError, "whole-job deadline"):
+                mod.snapshot_frozen_inputs(
+                    root,
+                    root / mod.DIFFERENTIAL_REF_REL,
+                    root / "snap",
+                    pinned_hashes=pins,
+                    job_deadline=expired,
+                )
 
 
 if __name__ == "__main__":

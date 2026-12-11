@@ -4,16 +4,18 @@
 """Frozen CPU verifier hot-path benchmark and correctness gate.
 
 Builds cp_verify via the pinned verifier/build.sh into a private output
-directory, verifies every stored proof in examples/, checks timing-free
-normalized output identical on the 9 differential cases against the frozen
-reference outputs in research/performance/real/results/differential-final/,
-runs a private snapshot of examples/rejected-proofs/try_altered_copies.py
-(requiring all 10 altered proofs to be rejected), and measures median
+directory (without modifying the repository checkout), verifies every stored
+proof in examples/, checks timing-free normalized output identical on the 9
+differential cases against the frozen reference outputs in
+research/performance/real/results/differential-final/, executes the pinned
+altered-proof suite (examples/rejected-proofs/altered_copies.tsv) directly
+through the oracle's own bounded streaming runner and strict result-v1
+validator (requiring all 10 altered proofs to be rejected), and measures median
 single-thread verification wall and CPU time (-j 1).
 
 Prints exactly one flat numeric JSON line to stdout on success. Any failed
-check writes a single-line diagnostic to stderr and exits nonzero immediately
-with empty stdout.
+check writes a strictly single-line FAIL diagnostic to stderr and exits nonzero
+immediately with empty stdout.
 
 Optional environment variables:
   FLASHPROVE_BENCH_REPS          Number of timed single-thread runs
@@ -26,55 +28,92 @@ Optional environment variables:
                                  when taskset or affinity is unavailable
                                  (emits "pinned": 0; default fails closed).
   FLASHPROVE_HELDOUT_PROOF_DIR   Optional path to an outer held-out proof
-                                 directory to time instead of
-                                 examples/accepted-proof (emits
-                                 "heldout_used": 1).
-  FLASHPROVE_HELDOUT_REF_STDOUT  Optional path to reference stdout for the
-                                 held-out proof (normalized timing-free
-                                 comparison on every timed rep).
+                                 directory (single proof) or multi-proof pool
+                                 directory (case subdirectories, at least
+                                 warmup + reps distinct cases) to time instead
+                                 of examples/accepted-proof (emits
+                                 "heldout_used": 1 and "heldout_pool_size").
+                                 Held-out mode always requires trusted
+                                 reference stdout and fails closed before
+                                 candidate execution if missing or invalid.
+  FLASHPROVE_HELDOUT_REF_STDOUT  Trusted reference stdout file (required in
+                                 single held-out proof mode) or directory of
+                                 <case>.stdout / <case>/ref.stdout files
+                                 (optional in pool mode when each case dir
+                                 contains ref.stdout).
   FLASHPROVE_HELDOUT_PROOF_ID    Optional 64-hex expected commitment ID for
-                                 the held-out proof.
+                                 single held-out proof mode.
 
 Threat model and isolation boundaries:
   Enforced in-script:
-    - Pre-execution regular-file (no-symlink) and SHA-256 verification against
-      embedded pinned digests for verifier/build.sh, results.json, all 9
-      *-stock.stdout references, try_altered_copies.py, altered_copies.tsv,
-      all 4 examples/*/SHA256SUMS manifests, and every file listed in them.
-    - Verify-while-copying snapshot into a private 0700 directory before any
-      candidate code executes, plus a post-run re-hash tripwire on the in-tree
-      frozen files.
-    - Build provenance: stale bin/cp_verify removed, pinned build.sh executed
-      into a private 0700 output dir, output verified as a regular executable
-      ELF binary and staged read-only (0500 dir/file), Python-recomputed
-      source digest matched against both build.sh build=<hex> and every
-      cp_verify result-v1 build=<hex>.
-    - Bounded streaming stdout/stderr capture with per-stream byte caps,
-      process-group isolation (start_new_session + SIGKILL process group
-      cleanup), per-call timeouts, whole-job deadline, sanitized minimal child
-      environment, and explicit UTF-8 decoding.
+    - Pre-execution regular-file (O_NOFOLLOW | O_NONBLOCK) and SHA-256
+      verification against embedded pinned digests for verifier/build.sh,
+      results.json, all 9 *-stock.stdout references, try_altered_copies.py,
+      altered_copies.tsv, all 4 examples/*/SHA256SUMS manifests, and every
+      file listed in them.
+    - All trusted reference data (results.json stock rows, all 9 reference
+      stdouts, altered_copies.tsv, held-out reference stdouts, and expected
+      digests) are loaded into memory before any candidate code runs and never
+      re-read from disk. Snapshot files and the staged binary are re-hashed
+      immediately before use and in the final post-run tripwire (covering both
+      in-tree frozen files, snapshot files, and the staged binary).
+    - Build provenance: the checkout tree is left untouched (stale in-repo
+      bin/cp_verify is never removed or executed so read-only checkouts work);
+      pinned build.sh runs into a private output dir; the output is verified
+      as a regular executable ELF binary and staged read-only; the
+      Python-recomputed build.sh recipe source digest is matched against both
+      build.sh build=<hex> and every accepting cp_verify result-v1 build=<hex>;
+      all regular files under verifier/, prover/, and blocks/ are hashed before
+      and after the build to catch untracked header/include mutations.
+    - Process containment and accounting: on Linux, PR_SET_CHILD_SUBREAPER is
+      enabled (fail closed if prctl fails) so orphaned or setsid descendants
+      reparent to the oracle instead of init. Every candidate/helper subprocess
+      uses bounded per-stream stdout/stderr capture, start_new_session, process
+      group cleanup (treating PermissionError as failure), /proc descendant
+      tree termination, and waitpid reaping; RUSAGE_CHILDREN is sampled only
+      after reaping all descendants, and any lingering/escaped descendant fails
+      closed.
+    - Altered-proof suite runs directly inside this script via the same bounded
+      per-stream runner, strict result-v1 validator (enforcing expected build=
+      digest and rejecting duplicate keys on accepting calls), and subreaper
+      cleanup.
+    - Whole-job deadline is checked across snapshotting, source hashing,
+      pre/post checks, cleanup, and subprocess execution, with non-blocking
+      regular-file opens (O_NONBLOCK) so hostile FIFOs cannot stall open().
     - Single-thread checks: taskset pinning to the last allowed CPU (fail
       closed unless FLASHPROVE_ALLOW_UNPINNED=1), child CPU time via
-      resource.getrusage(RUSAGE_CHILDREN), and cpu/wall <= 1.15 check.
-    - Anti-memoization: each warmup/timed rep runs on a fresh randomized
-      read-only copy (0500 dir, 0444 files) with fresh empty cwd/HOME/TMPDIR,
-      strict result-v1 parsing, and timing-free normalized stdout comparison.
+      resource.getrusage(RUSAGE_CHILDREN), and cpu/wall <= 1.15 check
+      (exempting sub-50ms synthetic runs via CPU_RATIO_MIN_WALL_S = 0.05; the
+      real FlashProve workload takes ~2.3-2.6s). Affinity and CPU/wall ratio
+      are not proof of thread count.
+    - Timing hygiene: each warmup/timed rep runs on a fresh randomized
+      read-only copy with fresh empty cwd/HOME/TMPDIR, strict result-v1
+      parsing, and timing-free normalized stdout comparison. Multi-proof
+      held-out pools use a distinct proof and distinct reference per warmup
+      and timed rep; single-proof runs also apply a conservative cold-vs-median
+      wall-time canary (> 3.0x when cold >= 0.25s).
 
-  Requires outer Firecracker / harness isolation:
-    - Separate unprivileged UID and PID namespace for candidate processes so
-      same-UID descendants cannot open /proc/<ppid>/fd/1 or inspect parent
-      memory.
-    - Read-only mount of the repository and oracle outside candidate write
-      permissions.
-    - Kernel cgroup cpuset or 1-vCPU VM quota (taskset alone can be overridden
-      by an unprivileged sched_setaffinity call within the host cpuset).
-    - Private held-out proof pool mounted only at grading time and injected
-      via FLASHPROVE_HELDOUT_PROOF_DIR.
+  Requires outer Firecracker / Witness harness isolation:
+    - Separate unprivileged UID (plus read-only mounts for the repository,
+      snapshot, and staged binary) for candidate processes: 0700/0500 modes do
+      not prevent a same-UID candidate from chmod-ing or reading private
+      snapshot files, opening /proc/<ppid>/fd/1, or inspecting parent memory.
+    - No writable state persisting across candidate invocations (fresh mount
+      namespace with ephemeral /tmp, /var/tmp, and /dev/shm torn down between
+      calls, and a read-only repo) when timing a single proof, OR a private
+      multi-proof held-out pool with distinct proofs per rep injected via
+      FLASHPROVE_HELDOUT_PROOF_DIR. Without this, cross-rep content-keyed
+      memoization cannot be ruled out solely in-script.
+    - Kernel cgroup cpuset or 1-vCPU VM quota for hard thread/CPU enforcement
+      (taskset affinity and CPU/wall ratio are not proof of thread count).
+    - Outer supervisor (Witness / Firecracker) hard wall-clock kill deadline
+      and full PID-namespace / VM detached process-tree teardown.
 """
 
 from __future__ import annotations
 
 from contextlib import contextmanager
+import ctypes
 import hashlib
 import json
 import math
@@ -88,6 +127,7 @@ import shutil
 import signal
 import stat
 import statistics
+import struct
 import subprocess
 import sys
 import tempfile
@@ -113,30 +153,48 @@ DEFAULT_TOTAL_TIMEOUT_S = 900
 MIN_TOTAL_TIMEOUT_S = 10
 MAX_TOTAL_TIMEOUT_S = 7200
 
-BUILD_TIMEOUT_S = 300
-VERIFY_SMALL_TIMEOUT_S = 120
-VERIFY_FULL_TIMEOUT_S = 240
-ALTERED_TIMEOUT_S = 180
+BUILD_TIMEOUT_S = 600
+VERIFY_SMALL_TIMEOUT_S = 180
+VERIFY_FULL_TIMEOUT_S = 300
+ALTERED_CASE_TIMEOUT_S = 180
 TASKSET_PROBE_TIMEOUT_S = 10
 KILL_REAP_TIMEOUT_S = 5.0
 
 BUILD_STDOUT_MAX_BYTES = 16 * 1024 * 1024
 VERIFY_STDOUT_MAX_BYTES = 8 * 1024 * 1024
-ALTERED_STDOUT_MAX_BYTES = 8 * 1024 * 1024
 STDERR_MAX_BYTES = 2 * 1024 * 1024
 MAX_ENV_INT_LEN = 10
+MAX_REGULAR_FILE_BYTES = 256 * 1024 * 1024
+MAX_SOURCE_TREE_FILES = 20000
+MAX_CLEANUP_ENTRIES = 200000
 
+# Single-thread CPU/wall check. Sub-50ms runs are exempt because synthetic
+# unit-test stubs finish in ~20-40ms where startup jitter dominates, whereas
+# the real FlashProve accepted-proof workload takes ~2.3-2.6s. Note: affinity
+# and CPU/wall ratio are not proof of thread count; a hard cpuset / 1-vCPU VM
+# belongs in the outer Witness harness.
 MAX_CPU_WALL_RATIO = 1.15
 CPU_RATIO_MIN_WALL_S = 0.05
+
+# Cold-vs-median memoization canary for single-proof repeated timing runs.
+# Conservative 3.0x bound above a 0.25s floor catches cross-rep cache cheats
+# (e.g. 1.0s cold miss vs 0.04s cached hit = 25x) without false-positiving on
+# honest runs (~1.0x) or fast synthetic stubs (< 0.25s).
+COLD_MEDIAN_MIN_WALL_S = 0.25
+MAX_COLD_MEDIAN_RATIO = 3.0
+
+PR_SET_CHILD_SUBREAPER = 36
+_SUBREAPER_ENABLED = False
 
 SANDBOX_PATH = "/usr/bin:/bin"
 ELF_MAGIC = b"\x7fELF"
 
 HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
-ALTERED_SUMMARY_RE = re.compile(r"^(\d+) altered sets: all rejected$")
 BUILD_DIGEST_LINE_RE = re.compile(r"^build=([0-9a-f]{64})(?:\s+dw=[0-9]+)?$")
 RESULT_KEY_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 SHA256SUMS_LINE_RE = re.compile(r"^([0-9a-f]{64})  (.+)$")
+FIELD_PLAN_LINE_RE = re.compile(r"^field: proof at ([0-9]+) [0-9]+ [a-z]+: (.*)$")
+FIELD_SPEC_RE = re.compile(r"^(.*?)(?: #([0-9]+))?$")
 
 PUBLIC_PREFIXES = (
     "accounting:",
@@ -219,17 +277,32 @@ class CommandResult(NamedTuple):
     cpu_s: float
 
 
+class HeldoutCase(NamedTuple):
+    name: str
+    snap_dir: Path
+    commitment_id: str
+    ref_stdout: str
+    rel_hashes: dict[str, str]
+    content_key: str
+
+
 class FrozenSnapshot(NamedTuple):
     root: Path
     build_sh: Path
+    build_sh_sha256: str
     ref_dir: Path
     try_altered_py: Path
     altered_tsv: Path
+    altered_tsv_text: str
     examples_dir: Path
-    heldout_dir: Path | None
-    heldout_ref_stdout: str | None
-    heldout_id: str | None
-    tripwire_files: dict[Path, str]
+    differential_stock_rows: dict[str, dict[str, object]]
+    differential_ref_stdouts: dict[str, str]
+    stored_proof_ids: dict[str, str]
+    stored_proof_file_hashes: dict[str, dict[str, str]]
+    heldout_cases: tuple[HeldoutCase, ...]
+    heldout_is_pool: bool
+    in_tree_tripwire_files: dict[Path, str]
+    snapshot_tripwire_files: dict[Path, str]
 
 
 STORED_PROOFS: tuple[StoredProofCase, ...] = (
@@ -287,6 +360,17 @@ REQUIRED_EXAMPLE_FILES: tuple[str, ...] = (
     "ID.txt",
 )
 
+ALTERED_EXAMPLE_FILES: tuple[str, ...] = (
+    "example.proof",
+    "example.req",
+    "example.y",
+    "ivk/key.bin",
+    "ivk/leaf/0.bin",
+    "config/policy.txt",
+    "config/KL.bin",
+    "config/layout.txt",
+)
+
 
 class VerifierCheckError(RuntimeError):
     """Raised when any build, correctness, differential, or timing check fails."""
@@ -294,6 +378,54 @@ class VerifierCheckError(RuntimeError):
 
 def fail(message: str) -> NoReturn:
     raise VerifierCheckError(message)
+
+
+def _format_single_line(text: str) -> str:
+    """Collapse or escape line breaks so FAIL output is always strictly one line."""
+    return (
+        text.replace("\r\n", "\\n")
+        .replace("\r", "\\r")
+        .replace("\n", "\\n")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+
+
+def _check_job_deadline(job_deadline: float | None, context: str) -> float:
+    if job_deadline is None:
+        return float("inf")
+    remaining = job_deadline - time.monotonic()
+    if remaining <= 0.0:
+        fail(f"{context}: whole-job deadline exceeded")
+    return remaining
+
+
+def ensure_child_subreaper() -> bool:
+    """Enable Linux PR_SET_CHILD_SUBREAPER so orphaned/setsid descendants reparent here."""
+    global _SUBREAPER_ENABLED
+    if _SUBREAPER_ENABLED:
+        return True
+    if not sys.platform.startswith("linux"):
+        return False
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        prctl = libc.prctl
+        prctl.argtypes = [
+            ctypes.c_int,
+            ctypes.c_ulong,
+            ctypes.c_ulong,
+            ctypes.c_ulong,
+            ctypes.c_ulong,
+        ]
+        prctl.restype = ctypes.c_int
+        rc = prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0)
+    except OSError as exc:
+        fail(f"failed to load libc prctl for PR_SET_CHILD_SUBREAPER: {exc}")
+    if rc != 0:
+        err = ctypes.get_errno()
+        fail(f"prctl(PR_SET_CHILD_SUBREAPER, 1) failed: errno={err}")
+    _SUBREAPER_ENABLED = True
+    return True
 
 
 def parse_env_int(name: str, default: int, minimum: int, maximum: int) -> int:
@@ -326,20 +458,26 @@ def parse_env_flag(name: str) -> bool:
     fail(f"{name} must be '0', '1', or unset, got {raw!r}")
 
 
-def _chmod_tree_writable(root: Path) -> None:
+def _chmod_tree_writable(root: Path, *, deadline: float | None = None) -> None:
     if not root.exists() and not root.is_symlink():
         return
     try:
         os.chmod(root, 0o700)
     except OSError:
         pass
+    seen = 0
     for dirpath, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
+        if deadline is not None and time.monotonic() >= deadline:
+            break
         dp = Path(dirpath)
         try:
             os.chmod(dp, 0o700)
         except OSError:
             pass
         for name in dirnames:
+            seen += 1
+            if seen > MAX_CLEANUP_ENTRIES:
+                return
             sub = dp / name
             if not sub.is_symlink():
                 try:
@@ -347,6 +485,9 @@ def _chmod_tree_writable(root: Path) -> None:
                 except OSError:
                     pass
         for name in filenames:
+            seen += 1
+            if seen > MAX_CLEANUP_ENTRIES:
+                return
             fp = dp / name
             if not fp.is_symlink():
                 try:
@@ -356,14 +497,18 @@ def _chmod_tree_writable(root: Path) -> None:
 
 
 @contextmanager
-def private_tempdir(prefix: str) -> Iterator[Path]:
+def private_tempdir(prefix: str, *, job_deadline: float | None = None) -> Iterator[Path]:
+    _check_job_deadline(job_deadline, f"create tempdir {prefix}")
     raw_dir = tempfile.mkdtemp(prefix=prefix)
     path = Path(raw_dir)
     try:
         os.chmod(path, 0o700)
         yield path
     finally:
-        _chmod_tree_writable(path)
+        cleanup_deadline = time.monotonic() + 5.0
+        if job_deadline is not None:
+            cleanup_deadline = min(cleanup_deadline, max(time.monotonic() + 1.0, job_deadline))
+        _chmod_tree_writable(path, deadline=cleanup_deadline)
         shutil.rmtree(path, ignore_errors=True)
 
 
@@ -383,7 +528,11 @@ def _check_no_symlinks_under(base: Path, rel: Path, context: str) -> Path:
 
 
 def _open_regular_nofollow(path: Path, context: str) -> int:
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_NONBLOCK", 0)
+    )
     try:
         fd = os.open(path, flags)
     except OSError as exc:
@@ -399,16 +548,65 @@ def _open_regular_nofollow(path: Path, context: str) -> int:
     return fd
 
 
-def hash_regular_file(path: Path, context: str) -> str:
+def _read_regular_file_bytes(
+    path: Path,
+    context: str,
+    *,
+    max_bytes: int = MAX_REGULAR_FILE_BYTES,
+    expected_sha256: str | None = None,
+    job_deadline: float | None = None,
+) -> tuple[bytes, str]:
+    _check_job_deadline(job_deadline, context)
     fd = _open_regular_nofollow(path, context)
     h = hashlib.sha256()
+    buf = bytearray()
     try:
         with os.fdopen(fd, "rb", closefd=True) as fh:
             while True:
+                _check_job_deadline(job_deadline, context)
                 chunk = fh.read(1 << 20)
                 if not chunk:
                     break
+                if len(buf) + len(chunk) > max_bytes:
+                    fail(f"{context}: file exceeds {max_bytes} byte cap: {path}")
                 h.update(chunk)
+                buf.extend(chunk)
+    except VerifierCheckError:
+        raise
+    except OSError as exc:
+        fail(f"{context}: error reading {path}: {exc}")
+    digest = h.hexdigest()
+    if expected_sha256 is not None and digest != expected_sha256:
+        fail(
+            f"{context}: SHA-256 mismatch for {path}: "
+            f"expected {expected_sha256}, got {digest}"
+        )
+    return bytes(buf), digest
+
+
+def hash_regular_file(
+    path: Path,
+    context: str,
+    *,
+    job_deadline: float | None = None,
+) -> str:
+    _check_job_deadline(job_deadline, context)
+    fd = _open_regular_nofollow(path, context)
+    h = hashlib.sha256()
+    total = 0
+    try:
+        with os.fdopen(fd, "rb", closefd=True) as fh:
+            while True:
+                _check_job_deadline(job_deadline, context)
+                chunk = fh.read(1 << 20)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > MAX_REGULAR_FILE_BYTES:
+                    fail(f"{context}: file exceeds {MAX_REGULAR_FILE_BYTES} byte cap: {path}")
+                h.update(chunk)
+    except VerifierCheckError:
+        raise
     except OSError as exc:
         fail(f"{context}: error reading {path}: {exc}")
     return h.hexdigest()
@@ -422,19 +620,33 @@ def verify_and_copy_file(
     *,
     mode: int,
     context: str,
-) -> tuple[Path, str]:
+    job_deadline: float | None = None,
+    return_bytes: bool = False,
+    max_bytes: int = MAX_REGULAR_FILE_BYTES,
+) -> tuple[Path, str, bytes | None]:
+    _check_job_deadline(job_deadline, context)
     src = _check_no_symlinks_under(src_base, Path(rel_path), context)
     fd = _open_regular_nofollow(src, context)
     dest_path.parent.mkdir(parents=True, exist_ok=True)
     h = hashlib.sha256()
+    captured = bytearray() if return_bytes else None
+    total = 0
     try:
         with os.fdopen(fd, "rb", closefd=True) as rfh, dest_path.open("wb") as wfh:
             while True:
+                _check_job_deadline(job_deadline, context)
                 chunk = rfh.read(1 << 20)
                 if not chunk:
                     break
+                total += len(chunk)
+                if total > max_bytes:
+                    fail(f"{context}: file exceeds {max_bytes} byte cap: {src}")
                 h.update(chunk)
+                if captured is not None:
+                    captured.extend(chunk)
                 wfh.write(chunk)
+    except VerifierCheckError:
+        raise
     except OSError as exc:
         fail(f"{context}: error snapshotting {src} -> {dest_path}: {exc}")
     digest = h.hexdigest()
@@ -444,14 +656,10 @@ def verify_and_copy_file(
             f"expected {expected_sha256}, got {digest}"
         )
     os.chmod(dest_path, mode)
-    return src, digest
+    return src, digest, (bytes(captured) if captured is not None else None)
 
 
-def parse_sha256sums_manifest(manifest_path: Path, context: str) -> dict[str, str]:
-    try:
-        text = manifest_path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
-        fail(f"{context}: cannot read SHA256SUMS manifest {manifest_path}: {exc}")
+def parse_sha256sums_manifest_text(text: str, manifest_label: str, context: str) -> dict[str, str]:
     entries: dict[str, str] = {}
     for line_no, raw_line in enumerate(text.splitlines(), 1):
         line = raw_line.strip()
@@ -459,18 +667,159 @@ def parse_sha256sums_manifest(manifest_path: Path, context: str) -> dict[str, st
             continue
         match = SHA256SUMS_LINE_RE.fullmatch(line)
         if match is None:
-            fail(f"{context}: malformed SHA256SUMS line {line_no} in {manifest_path}: {raw_line!r}")
+            fail(f"{context}: malformed SHA256SUMS line {line_no} in {manifest_label}: {raw_line!r}")
         digest, rel = match.group(1), match.group(2)
         rel_p = Path(rel)
         if rel_p.is_absolute() or ".." in rel_p.parts or "\\" in rel:
-            fail(f"{context}: unsafe entry path {rel!r} in {manifest_path}")
+            fail(f"{context}: unsafe entry path {rel!r} in {manifest_label}")
         if rel in entries:
-            fail(f"{context}: duplicate entry {rel!r} in {manifest_path}")
+            fail(f"{context}: duplicate entry {rel!r} in {manifest_label}")
         entries[rel] = digest
     missing_req = [req for req in REQUIRED_EXAMPLE_FILES if req not in entries]
     if missing_req:
-        fail(f"{context}: SHA256SUMS missing required files {missing_req} in {manifest_path}")
+        fail(f"{context}: SHA256SUMS missing required files {missing_req} in {manifest_label}")
     return entries
+
+
+def parse_differential_stock_rows_bytes(
+    raw_bytes: bytes,
+    source_label: str,
+) -> dict[str, dict[str, object]]:
+    try:
+        raw_data = json.loads(raw_bytes.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        fail(f"invalid differential results.json at {source_label}: {exc}")
+    if not isinstance(raw_data, dict) or not isinstance(raw_data.get("rows"), list):
+        fail(f"malformed differential results.json schema at {source_label}")
+
+    ref_rows: dict[str, dict[str, object]] = {}
+    for row in raw_data["rows"]:
+        if not isinstance(row, dict):
+            fail("malformed row entry in differential results.json")
+        case_name = row.get("case")
+        results = row.get("results")
+        if not isinstance(case_name, str) or not isinstance(results, list):
+            fail(f"malformed case row in differential results.json: {case_name!r}")
+        if case_name in ref_rows:
+            fail(f"duplicate case {case_name!r} in differential results.json")
+        stock_entries = [
+            entry
+            for entry in results
+            if isinstance(entry, dict) and entry.get("arm") == "stock"
+        ]
+        if len(stock_entries) != 1:
+            fail(
+                f"differential results.json case {case_name!r}: expected exactly one "
+                f"arm=='stock' entry, got {len(stock_entries)}"
+            )
+        stock = stock_entries[0]
+        if (
+            not isinstance(stock.get("exit"), int)
+            or isinstance(stock.get("exit"), bool)
+            or not isinstance(stock.get("last"), str)
+            or not isinstance(stock.get("public"), list)
+            or not all(isinstance(line, str) for line in stock["public"])
+        ):
+            fail(f"malformed stock entry in differential results.json for {case_name!r}")
+        ref_rows[case_name] = stock
+    return ref_rows
+
+
+def _parse_commitment_id_bytes(raw: bytes, label: str) -> str:
+    try:
+        ident = raw.decode("utf-8").strip()
+    except UnicodeDecodeError as exc:
+        fail(f"non-UTF-8 commitment ID in {label}: {exc}")
+    if not HEX64_RE.fullmatch(ident):
+        fail(f"malformed commitment ID in {label}: {ident!r}")
+    return ident
+
+
+def _read_heldout_ref_file(
+    ref_path: Path,
+    context: str,
+    *,
+    job_deadline: float | None = None,
+) -> str:
+    if ref_path.is_symlink() or not ref_path.is_file():
+        fail(f"{context}: held-out reference stdout is not a regular file: {ref_path}")
+    raw_bytes, _ = _read_regular_file_bytes(
+        ref_path,
+        context,
+        max_bytes=VERIFY_STDOUT_MAX_BYTES,
+        job_deadline=job_deadline,
+    )
+    try:
+        text = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        fail(f"{context}: held-out reference stdout is not valid UTF-8: {exc}")
+    if not text.strip():
+        fail(f"{context}: held-out reference stdout is empty: {ref_path}")
+    return text
+
+
+def _snapshot_heldout_case(
+    src_dir: Path,
+    snap_dir: Path,
+    *,
+    case_name: str,
+    ref_path: Path,
+    expected_id: str | None,
+    snapshot_tripwire_files: dict[Path, str],
+    job_deadline: float | None = None,
+) -> HeldoutCase:
+    snap_dir.mkdir(parents=True, exist_ok=True)
+    rel_hashes: dict[str, str] = {}
+    id_bytes: bytes | None = None
+    for rel_file in REQUIRED_EXAMPLE_FILES:
+        dest = snap_dir / rel_file
+        _, digest, raw = verify_and_copy_file(
+            src_dir,
+            rel_file,
+            dest,
+            None,
+            mode=0o400,
+            context=f"snapshot heldout {case_name}/{rel_file}",
+            job_deadline=job_deadline,
+            return_bytes=(rel_file == "ID.txt"),
+        )
+        rel_hashes[rel_file] = digest
+        snapshot_tripwire_files[dest] = digest
+        if rel_file == "ID.txt":
+            id_bytes = raw
+    assert id_bytes is not None
+    file_id = _parse_commitment_id_bytes(id_bytes, f"heldout {case_name}/ID.txt")
+    if expected_id is not None:
+        if not HEX64_RE.fullmatch(expected_id):
+            fail(f"FLASHPROVE_HELDOUT_PROOF_ID is not a 64-hex digest: {expected_id!r}")
+        if expected_id != file_id:
+            fail(
+                f"FLASHPROVE_HELDOUT_PROOF_ID ({expected_id}) does not match "
+                f"held-out ID.txt ({file_id})"
+            )
+        commitment_id = expected_id
+    else:
+        commitment_id = file_id
+
+    ref_stdout = _read_heldout_ref_file(
+        ref_path,
+        f"snapshot heldout ref {case_name}",
+        job_deadline=job_deadline,
+    )
+    content_key = hashlib.sha256(
+        (
+            f"{rel_hashes['example.proof']}:{rel_hashes['example.req']}:"
+            f"{rel_hashes['example.y']}:{commitment_id}"
+        ).encode("utf-8")
+    ).hexdigest()
+    return HeldoutCase(
+        name=case_name,
+        snap_dir=snap_dir,
+        commitment_id=commitment_id,
+        ref_stdout=ref_stdout,
+        rel_hashes=rel_hashes,
+        content_key=content_key,
+    )
 
 
 def snapshot_frozen_inputs(
@@ -479,8 +828,12 @@ def snapshot_frozen_inputs(
     snapshot_root: Path,
     *,
     pinned_hashes: dict[str, str],
+    reps: int = DEFAULT_BENCH_REPS,
+    warmup: int = DEFAULT_BENCH_WARMUP,
+    job_deadline: float | None = None,
 ) -> FrozenSnapshot:
-    tripwire_files: dict[Path, str] = {}
+    in_tree_tripwire_files: dict[Path, str] = {}
+    snapshot_tripwire_files: dict[Path, str] = {}
 
     def pin(rel_key: str) -> str:
         if rel_key not in pinned_hashes:
@@ -492,98 +845,158 @@ def snapshot_frozen_inputs(
 
     # 1. verifier/build.sh
     build_sh_dest = snapshot_root / "verifier" / "build.sh"
-    src_build, d_build = verify_and_copy_file(
+    src_build, d_build, _ = verify_and_copy_file(
         repo_root,
         "verifier/build.sh",
         build_sh_dest,
         pin("verifier/build.sh"),
         mode=0o500,
         context="pin verifier/build.sh",
+        job_deadline=job_deadline,
     )
-    tripwire_files[src_build] = d_build
+    in_tree_tripwire_files[src_build] = d_build
+    snapshot_tripwire_files[build_sh_dest] = d_build
 
-    # 2. Differential references: results.json + all 9 *-stock.stdout
+    # 2. Differential references: results.json + all 9 *-stock.stdout (kept in memory)
     snap_ref_dir = snapshot_root / "refs"
     snap_ref_dir.mkdir(parents=True, exist_ok=True)
     os.chmod(snap_ref_dir, 0o700)
 
-    src_results, d_results = verify_and_copy_file(
+    results_dest = snap_ref_dir / "results.json"
+    src_results, d_results, results_raw = verify_and_copy_file(
         ref_dir,
         "results.json",
-        snap_ref_dir / "results.json",
+        results_dest,
         pin(f"{DIFFERENTIAL_REF_REL}/results.json"),
         mode=0o400,
         context="pin results.json",
+        job_deadline=job_deadline,
+        return_bytes=True,
+        max_bytes=VERIFY_STDOUT_MAX_BYTES,
     )
-    tripwire_files[src_results] = d_results
+    assert results_raw is not None
+    in_tree_tripwire_files[src_results] = d_results
+    snapshot_tripwire_files[results_dest] = d_results
+    differential_stock_rows = parse_differential_stock_rows_bytes(
+        results_raw, str(src_results)
+    )
 
+    differential_ref_stdouts: dict[str, str] = {}
     for name, _, _ in DIFFERENTIAL_CASES:
         fname = f"{name}-stock.stdout"
-        src_ref, d_ref = verify_and_copy_file(
+        dest_ref = snap_ref_dir / fname
+        src_ref, d_ref, ref_raw = verify_and_copy_file(
             ref_dir,
             fname,
-            snap_ref_dir / fname,
+            dest_ref,
             pin(f"{DIFFERENTIAL_REF_REL}/{fname}"),
             mode=0o400,
             context=f"pin {fname}",
+            job_deadline=job_deadline,
+            return_bytes=True,
+            max_bytes=VERIFY_STDOUT_MAX_BYTES,
         )
-        tripwire_files[src_ref] = d_ref
+        assert ref_raw is not None
+        in_tree_tripwire_files[src_ref] = d_ref
+        snapshot_tripwire_files[dest_ref] = d_ref
+        try:
+            differential_ref_stdouts[name] = ref_raw.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            fail(f"differential reference {fname} is not valid UTF-8: {exc}")
 
-    # 3. Altered-proof checker script and table
+    # 3. Altered-proof checker script and table (table kept in memory)
     snap_examples_dir = snapshot_root / "examples"
     snap_rejected_dir = snap_examples_dir / "rejected-proofs"
     snap_rejected_dir.mkdir(parents=True, exist_ok=True)
 
     try_altered_dest = snap_rejected_dir / "try_altered_copies.py"
-    src_try, d_try = verify_and_copy_file(
+    src_try, d_try, _ = verify_and_copy_file(
         repo_root,
         "examples/rejected-proofs/try_altered_copies.py",
         try_altered_dest,
         pin("examples/rejected-proofs/try_altered_copies.py"),
         mode=0o500,
         context="pin try_altered_copies.py",
+        job_deadline=job_deadline,
     )
-    tripwire_files[src_try] = d_try
+    in_tree_tripwire_files[src_try] = d_try
+    snapshot_tripwire_files[try_altered_dest] = d_try
 
     altered_tsv_dest = snap_rejected_dir / "altered_copies.tsv"
-    src_tsv, d_tsv = verify_and_copy_file(
+    src_tsv, d_tsv, tsv_raw = verify_and_copy_file(
         repo_root,
         "examples/rejected-proofs/altered_copies.tsv",
         altered_tsv_dest,
         pin("examples/rejected-proofs/altered_copies.tsv"),
         mode=0o400,
         context="pin altered_copies.tsv",
+        job_deadline=job_deadline,
+        return_bytes=True,
+        max_bytes=VERIFY_STDOUT_MAX_BYTES,
     )
-    tripwire_files[src_tsv] = d_tsv
+    assert tsv_raw is not None
+    in_tree_tripwire_files[src_tsv] = d_tsv
+    snapshot_tripwire_files[altered_tsv_dest] = d_tsv
+    try:
+        altered_tsv_text = tsv_raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        fail(f"altered_copies.tsv is not valid UTF-8: {exc}")
 
     # 4. All 4 stored proof directories via pinned SHA256SUMS manifests
+    stored_proof_ids: dict[str, str] = {}
+    stored_proof_file_hashes: dict[str, dict[str, str]] = {}
     for case in STORED_PROOFS:
         manifest_rel = f"{case.rel_dir}/SHA256SUMS"
         manifest_dest = snapshot_root / manifest_rel
-        src_manifest, d_manifest = verify_and_copy_file(
+        src_manifest, d_manifest, manifest_raw = verify_and_copy_file(
             repo_root,
             manifest_rel,
             manifest_dest,
             pin(manifest_rel),
             mode=0o400,
             context=f"pin {manifest_rel}",
+            job_deadline=job_deadline,
+            return_bytes=True,
+            max_bytes=VERIFY_STDOUT_MAX_BYTES,
         )
-        tripwire_files[src_manifest] = d_manifest
+        assert manifest_raw is not None
+        in_tree_tripwire_files[src_manifest] = d_manifest
+        snapshot_tripwire_files[manifest_dest] = d_manifest
+        try:
+            manifest_text = manifest_raw.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            fail(f"manifest {manifest_rel} is not valid UTF-8: {exc}")
 
-        entries = parse_sha256sums_manifest(manifest_dest, context=f"manifest {manifest_rel}")
+        entries = parse_sha256sums_manifest_text(
+            manifest_text, str(src_manifest), context=f"manifest {manifest_rel}"
+        )
+        case_hashes: dict[str, str] = {}
+        id_raw: bytes | None = None
         for rel_file, expected_file_sha in sorted(entries.items()):
             full_rel = f"{case.rel_dir}/{rel_file}"
-            src_ex, d_ex = verify_and_copy_file(
+            dest_ex = snapshot_root / full_rel
+            src_ex, d_ex, raw_bytes = verify_and_copy_file(
                 repo_root,
                 full_rel,
-                snapshot_root / full_rel,
+                dest_ex,
                 expected_file_sha,
                 mode=0o400,
                 context=f"pin {full_rel}",
+                job_deadline=job_deadline,
+                return_bytes=(rel_file == "ID.txt"),
             )
-            tripwire_files[src_ex] = d_ex
+            in_tree_tripwire_files[src_ex] = d_ex
+            snapshot_tripwire_files[dest_ex] = d_ex
+            case_hashes[rel_file] = d_ex
+            if rel_file == "ID.txt":
+                id_raw = raw_bytes
+        assert id_raw is not None
+        stored_proof_ids[case.rel_dir] = _parse_commitment_id_bytes(
+            id_raw, f"{case.rel_dir}/ID.txt"
+        )
+        stored_proof_file_hashes[case.rel_dir] = case_hashes
 
-    # 5. Optional outer held-out proof snapshot (before candidate code executes)
+    # 5. Optional outer held-out proof or multi-proof pool (before candidate code executes)
     heldout_dir_raw = os.environ.get("FLASHPROVE_HELDOUT_PROOF_DIR", "").strip()
     heldout_ref_raw = os.environ.get("FLASHPROVE_HELDOUT_REF_STDOUT", "").strip()
     heldout_id_raw = os.environ.get("FLASHPROVE_HELDOUT_PROOF_ID", "").strip()
@@ -594,97 +1007,237 @@ def snapshot_frozen_inputs(
             "FLASHPROVE_HELDOUT_PROOF_DIR"
         )
 
-    heldout_snap_dir: Path | None = None
-    heldout_ref_stdout: str | None = None
-    heldout_id: str | None = None
+    heldout_cases: list[HeldoutCase] = []
+    heldout_is_pool = False
 
     if heldout_dir_raw:
         heldout_src = Path(heldout_dir_raw)
         if not heldout_src.exists() or heldout_src.is_symlink() or not heldout_src.is_dir():
             fail(f"FLASHPROVE_HELDOUT_PROOF_DIR is not a real directory: {heldout_src}")
-        heldout_snap_dir = snapshot_root / "heldout-proof"
-        heldout_snap_dir.mkdir(parents=True, exist_ok=True)
-        for rel_file in REQUIRED_EXAMPLE_FILES:
-            verify_and_copy_file(
-                heldout_src,
-                rel_file,
-                heldout_snap_dir / rel_file,
-                None,
-                mode=0o400,
-                context=f"snapshot heldout {rel_file}",
-            )
-        file_id = read_commitment_id(heldout_snap_dir)
-        if heldout_id_raw:
-            if not HEX64_RE.fullmatch(heldout_id_raw):
-                fail(f"FLASHPROVE_HELDOUT_PROOF_ID is not a 64-hex digest: {heldout_id_raw!r}")
-            if heldout_id_raw != file_id:
-                fail(
-                    f"FLASHPROVE_HELDOUT_PROOF_ID ({heldout_id_raw}) does not match "
-                    f"held-out ID.txt ({file_id})"
-                )
-            heldout_id = heldout_id_raw
-        else:
-            heldout_id = file_id
 
-        if heldout_ref_raw:
-            ref_src = Path(heldout_ref_raw)
-            if ref_src.is_symlink() or not ref_src.is_file():
-                fail(f"FLASHPROVE_HELDOUT_REF_STDOUT is not a regular file: {ref_src}")
-            fd = _open_regular_nofollow(ref_src, "snapshot heldout ref stdout")
-            try:
-                with os.fdopen(fd, "rb", closefd=True) as fh:
-                    raw_bytes = fh.read(VERIFY_STDOUT_MAX_BYTES + 1)
-            except OSError as exc:
-                fail(f"cannot read FLASHPROVE_HELDOUT_REF_STDOUT {ref_src}: {exc}")
-            if len(raw_bytes) > VERIFY_STDOUT_MAX_BYTES:
+        single_markers = ("config", "ivk", "example.proof", "ID.txt")
+        is_single_proof = any(
+            (heldout_src / marker).exists() or (heldout_src / marker).is_symlink()
+            for marker in single_markers
+        )
+
+        if is_single_proof:
+            if not heldout_ref_raw:
                 fail(
-                    f"FLASHPROVE_HELDOUT_REF_STDOUT exceeds {VERIFY_STDOUT_MAX_BYTES} byte limit"
+                    "FLASHPROVE_HELDOUT_REF_STDOUT is required whenever "
+                    "FLASHPROVE_HELDOUT_PROOF_DIR is enabled in single-proof mode"
                 )
+            ref_path = Path(heldout_ref_raw)
+            case = _snapshot_heldout_case(
+                heldout_src,
+                snapshot_root / "heldout-proof",
+                case_name="heldout",
+                ref_path=ref_path,
+                expected_id=(heldout_id_raw or None),
+                snapshot_tripwire_files=snapshot_tripwire_files,
+                job_deadline=job_deadline,
+            )
+            heldout_cases.append(case)
+            heldout_is_pool = False
+        else:
+            if heldout_id_raw:
+                fail(
+                    "FLASHPROVE_HELDOUT_PROOF_ID cannot be used with a multi-proof "
+                    "held-out pool directory"
+                )
+            ref_dir_override: Path | None = None
+            if heldout_ref_raw:
+                ref_cand = Path(heldout_ref_raw)
+                if ref_cand.is_symlink() or not ref_cand.is_dir():
+                    fail(
+                        "FLASHPROVE_HELDOUT_REF_STDOUT must be a directory (or unset to "
+                        f"use per-case ref.stdout) in held-out pool mode: {ref_cand}"
+                    )
+                ref_dir_override = ref_cand
+
             try:
-                heldout_ref_stdout = raw_bytes.decode("utf-8")
-            except UnicodeDecodeError as exc:
-                fail(f"FLASHPROVE_HELDOUT_REF_STDOUT is not valid UTF-8: {exc}")
+                pool_entries = sorted(
+                    heldout_src.iterdir(), key=lambda p: p.name.encode("utf-8")
+                )
+            except OSError as exc:
+                fail(f"cannot list held-out pool directory {heldout_src}: {exc}")
+
+            case_dirs: list[Path] = []
+            for entry in pool_entries:
+                if entry.name.startswith("."):
+                    continue
+                if entry.is_symlink():
+                    fail(f"symlink not permitted in held-out pool directory: {entry}")
+                if entry.is_dir():
+                    case_dirs.append(entry)
+
+            needed_cases = warmup + reps
+            if not case_dirs:
+                fail(
+                    f"FLASHPROVE_HELDOUT_PROOF_DIR contains neither proof files nor "
+                    f"pool subdirectories: {heldout_src}"
+                )
+            if len(case_dirs) < needed_cases:
+                fail(
+                    f"held-out proof pool has {len(case_dirs)} case(s), but "
+                    f"warmup ({warmup}) + reps ({reps}) requires at least {needed_cases} "
+                    f"distinct cases"
+                )
+            if len(case_dirs) > MAX_BENCH_REPS + MAX_BENCH_WARMUP + 200:
+                fail(
+                    f"held-out proof pool exceeds maximum supported case count: "
+                    f"{len(case_dirs)}"
+                )
+
+            seen_content_keys: set[str] = set()
+            for case_dir in case_dirs[:needed_cases]:
+                _check_job_deadline(job_deadline, f"snapshot heldout pool {case_dir.name}")
+                if ref_dir_override is not None:
+                    cand_a = ref_dir_override / f"{case_dir.name}.stdout"
+                    cand_b = ref_dir_override / case_dir.name / "ref.stdout"
+                    if cand_a.exists() or cand_a.is_symlink():
+                        ref_path = cand_a
+                    elif cand_b.exists() or cand_b.is_symlink():
+                        ref_path = cand_b
+                    else:
+                        fail(
+                            f"held-out pool case {case_dir.name!r} missing trusted "
+                            f"reference stdout in {ref_dir_override}"
+                        )
+                else:
+                    ref_path = case_dir / "ref.stdout"
+                    if not ref_path.exists() and not ref_path.is_symlink():
+                        fail(
+                            f"held-out pool case {case_dir.name!r} missing trusted "
+                            f"reference stdout {ref_path}"
+                        )
+
+                case = _snapshot_heldout_case(
+                    case_dir,
+                    snapshot_root / "heldout-pool" / case_dir.name,
+                    case_name=case_dir.name,
+                    ref_path=ref_path,
+                    expected_id=None,
+                    snapshot_tripwire_files=snapshot_tripwire_files,
+                    job_deadline=job_deadline,
+                )
+                if case.content_key in seen_content_keys:
+                    fail(
+                        f"held-out proof pool contains duplicate proof content at "
+                        f"case {case_dir.name!r}"
+                    )
+                seen_content_keys.add(case.content_key)
+                heldout_cases.append(case)
+            heldout_is_pool = True
 
     return FrozenSnapshot(
         root=snapshot_root,
         build_sh=build_sh_dest,
+        build_sh_sha256=d_build,
         ref_dir=snap_ref_dir,
         try_altered_py=try_altered_dest,
         altered_tsv=altered_tsv_dest,
+        altered_tsv_text=altered_tsv_text,
         examples_dir=snap_examples_dir,
-        heldout_dir=heldout_snap_dir,
-        heldout_ref_stdout=heldout_ref_stdout,
-        heldout_id=heldout_id,
-        tripwire_files=tripwire_files,
+        differential_stock_rows=differential_stock_rows,
+        differential_ref_stdouts=differential_ref_stdouts,
+        stored_proof_ids=stored_proof_ids,
+        stored_proof_file_hashes=stored_proof_file_hashes,
+        heldout_cases=tuple(heldout_cases),
+        heldout_is_pool=heldout_is_pool,
+        in_tree_tripwire_files=in_tree_tripwire_files,
+        snapshot_tripwire_files=snapshot_tripwire_files,
     )
 
 
-def verify_tripwire(snapshot: FrozenSnapshot) -> None:
-    """Re-hash all in-tree frozen files after execution to detect tampering."""
-    for src_path, expected_sha in sorted(snapshot.tripwire_files.items()):
+def verify_file_digests(
+    expected_files: dict[Path, str],
+    *,
+    context: str,
+    job_deadline: float | None = None,
+) -> None:
+    """Re-hash every tracked path (no symlinks, regular files only)."""
+    for file_path, expected_sha in sorted(expected_files.items()):
+        _check_job_deadline(job_deadline, context)
         try:
-            st = os.lstat(src_path)
+            st = os.lstat(file_path)
         except OSError as exc:
-            fail(f"post-run tripwire: frozen file missing or unreadable {src_path}: {exc}")
+            fail(f"{context}: tracked file missing or unreadable {file_path}: {exc}")
         if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
-            fail(f"post-run tripwire: frozen file replaced with non-regular file: {src_path}")
-        actual_sha = hash_regular_file(src_path, "post-run tripwire")
+            fail(f"{context}: tracked file replaced with non-regular file: {file_path}")
+        actual_sha = hash_regular_file(file_path, context, job_deadline=job_deadline)
         if actual_sha != expected_sha:
             fail(
-                f"post-run tripwire: frozen file tampered during run: {src_path} "
+                f"{context}: tracked file tampered: {file_path} "
                 f"(expected {expected_sha}, got {actual_sha})"
             )
 
 
-def compute_source_digest(repo_root: Path) -> str:
-    """Recompute VF_SOURCE_DIGEST matching verifier/build.sh line 311 exactly.
+def verify_staged_binary(
+    staged_binary: Path,
+    expected_sha256: str,
+    *,
+    context: str,
+    job_deadline: float | None = None,
+) -> None:
+    _check_job_deadline(job_deadline, context)
+    try:
+        st = os.lstat(staged_binary)
+    except OSError as exc:
+        fail(f"{context}: staged binary missing or unreadable {staged_binary}: {exc}")
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
+        fail(f"{context}: staged binary replaced with non-regular file: {staged_binary}")
+    if not os.access(staged_binary, os.X_OK):
+        fail(f"{context}: staged binary is not executable: {staged_binary}")
+    actual_sha = hash_regular_file(staged_binary, context, job_deadline=job_deadline)
+    if actual_sha != expected_sha256:
+        fail(
+            f"{context}: staged binary tampered: {staged_binary} "
+            f"(expected {expected_sha256}, got {actual_sha})"
+        )
 
-    Matches:
-      cd verifier/src && export LC_ALL=C &&
-      { sha256sum * ../../prover/*/plan_rounds.h ../../prover/hiding/token_plan.h;
-        cd ../../blocks && find . -type f -name '*.h' ! -path '*/tests/*' |
-          sort | xargs sha256sum; } | sha256sum | cut -c1-64
+
+def verify_tripwire(
+    snapshot: FrozenSnapshot,
+    staged_binary: Path | None = None,
+    staged_binary_sha256: str | None = None,
+    *,
+    job_deadline: float | None = None,
+) -> None:
+    """Re-hash all in-tree frozen files, all snapshot files, and the staged binary."""
+    verify_file_digests(
+        snapshot.in_tree_tripwire_files,
+        context="post-run tripwire (in-tree)",
+        job_deadline=job_deadline,
+    )
+    verify_file_digests(
+        snapshot.snapshot_tripwire_files,
+        context="post-run tripwire (snapshot)",
+        job_deadline=job_deadline,
+    )
+    if staged_binary is not None and staged_binary_sha256 is not None:
+        verify_staged_binary(
+            staged_binary,
+            staged_binary_sha256,
+            context="post-run tripwire (staged binary)",
+            job_deadline=job_deadline,
+        )
+
+
+def compute_source_digest(
+    repo_root: Path,
+    *,
+    job_deadline: float | None = None,
+) -> str:
+    """Recompute VF_SOURCE_DIGEST matching verifier/build.sh's recipe source set.
+
+    This covers the exact source set listed by verifier/build.sh line 311
+    (verifier/src/*, prover/*/plan_rounds.h, prover/hiding/token_plan.h, and
+    non-test blocks/**/*.h) rather than every arbitrary compiler include.
+    Full pre/post build tree mutation detection is enforced separately by
+    hash_build_input_trees().
     """
+    _check_job_deadline(job_deadline, "source digest")
     src_dir = _check_no_symlinks_under(repo_root, Path("verifier/src"), "source digest")
     if not src_dir.is_dir():
         fail(f"source digest: missing directory {src_dir}")
@@ -702,7 +1255,9 @@ def compute_source_digest(repo_root: Path) -> str:
     for entry in src_files:
         if entry.is_symlink() or not entry.is_file():
             fail(f"source digest: non-regular entry in verifier/src: {entry}")
-        digest = hash_regular_file(entry, f"source digest {entry.name}")
+        digest = hash_regular_file(
+            entry, f"source digest {entry.name}", job_deadline=job_deadline
+        )
         lines.append(f"{digest}  {entry.name}\n")
 
     # 2. ../../prover/*/plan_rounds.h in LC_ALL=C byte order
@@ -727,14 +1282,16 @@ def compute_source_digest(repo_root: Path) -> str:
     if not plan_matches:
         fail("source digest: no prover/*/plan_rounds.h files matched")
     for rel, path in plan_matches:
-        digest = hash_regular_file(path, f"source digest {rel}")
+        digest = hash_regular_file(path, f"source digest {rel}", job_deadline=job_deadline)
         lines.append(f"{digest}  {rel}\n")
 
     # 3. ../../prover/hiding/token_plan.h
     token_plan = _check_no_symlinks_under(
         repo_root, Path("prover/hiding/token_plan.h"), "source digest"
     )
-    digest = hash_regular_file(token_plan, "source digest prover/hiding/token_plan.h")
+    digest = hash_regular_file(
+        token_plan, "source digest prover/hiding/token_plan.h", job_deadline=job_deadline
+    )
     lines.append(f"{digest}  ../../prover/hiding/token_plan.h\n")
 
     # 4. blocks: find . -type f -name '*.h' ! -path '*/tests/*' | sort | xargs sha256sum
@@ -743,8 +1300,12 @@ def compute_source_digest(repo_root: Path) -> str:
         fail(f"source digest: missing directory {blocks_dir}")
     block_files: list[tuple[str, Path]] = []
     for dirpath, dirnames, filenames in os.walk(blocks_dir, followlinks=False):
+        _check_job_deadline(job_deadline, "source digest blocks walk")
         dirnames.sort()
         dp = Path(dirpath)
+        for dname in dirnames:
+            if (dp / dname).is_symlink():
+                fail(f"source digest: symlink directory in blocks: {dp / dname}")
         for fname in filenames:
             if not fname.endswith(".h"):
                 continue
@@ -757,14 +1318,63 @@ def compute_source_digest(repo_root: Path) -> str:
             if any(ch.isspace() for ch in rel_posix):
                 fail(f"source digest: whitespace not permitted in blocks path: {rel_posix!r}")
             block_files.append((rel_posix, full))
+            if len(block_files) > MAX_SOURCE_TREE_FILES:
+                fail(f"source digest: blocks header count exceeds {MAX_SOURCE_TREE_FILES}")
     if not block_files:
         fail("source digest: no blocks/**/*.h files matched")
     block_files.sort(key=lambda item: item[0].encode("utf-8"))
     for rel_posix, full in block_files:
-        digest = hash_regular_file(full, f"source digest {rel_posix}")
+        digest = hash_regular_file(
+            full, f"source digest {rel_posix}", job_deadline=job_deadline
+        )
         lines.append(f"{digest}  {rel_posix}\n")
 
     return hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()
+
+
+def hash_build_input_trees(
+    repo_root: Path,
+    *,
+    job_deadline: float | None = None,
+) -> dict[str, str]:
+    """Hash all regular files under verifier/, prover/, and blocks/ (pre/post build check)."""
+    digests: dict[str, str] = {}
+    file_count = 0
+    for tree_name in ("verifier", "prover", "blocks"):
+        _check_job_deadline(job_deadline, f"build tree hash {tree_name}")
+        tree_root = _check_no_symlinks_under(
+            repo_root, Path(tree_name), f"build tree hash {tree_name}"
+        )
+        if not tree_root.is_dir():
+            fail(f"build tree hash: missing directory {tree_root}")
+        for dirpath, dirnames, filenames in os.walk(tree_root, followlinks=False):
+            _check_job_deadline(job_deadline, f"build tree hash {tree_name}")
+            dirnames.sort()
+            filenames.sort()
+            dp = Path(dirpath)
+            for dname in dirnames:
+                sub = dp / dname
+                if sub.is_symlink():
+                    fail(f"build tree hash: symlink directory not permitted: {sub}")
+            for fname in filenames:
+                file_count += 1
+                if file_count > MAX_SOURCE_TREE_FILES:
+                    fail(
+                        f"build tree hash: file count under verifier/prover/blocks "
+                        f"exceeds {MAX_SOURCE_TREE_FILES}"
+                    )
+                full = dp / fname
+                try:
+                    st = os.lstat(full)
+                except OSError as exc:
+                    fail(f"build tree hash: cannot stat {full}: {exc}")
+                if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
+                    fail(f"build tree hash: non-regular entry not permitted: {full}")
+                rel_key = full.relative_to(repo_root).as_posix()
+                digests[rel_key] = hash_regular_file(
+                    full, f"build tree hash {rel_key}", job_deadline=job_deadline
+                )
+    return digests
 
 
 def make_minimal_env(home_dir: Path, tmp_dir: Path) -> dict[str, str]:
@@ -784,30 +1394,165 @@ def _kill_process_group(pgid: int) -> None:
         pass
 
 
-def _ensure_process_group_empty(pgid: int, *, wait_s: float = 0.5) -> bool:
-    """Return True if process group was already empty, False if stragglers were killed."""
-    # Brief check whether group is already empty right after wait().
+def _ensure_process_group_empty(
+    pgid: int,
+    *,
+    wait_s: float = 0.5,
+) -> tuple[bool, bool]:
+    """Return (was_clean, permission_error_seen).
+
+    On PermissionError from killpg(pgid, 0), fail closed rather than silently
+    treating an un-signallable live process group as empty.
+    """
     for _ in range(4):
         try:
             os.killpg(pgid, 0)
         except ProcessLookupError:
-            return True
+            return True, False
         except PermissionError:
-            return True
+            return False, True
         time.sleep(0.005)
 
-    # Stragglers survived child exit: kill the process group until gone.
+    perm_err = False
     deadline = time.monotonic() + wait_s
     while True:
         _kill_process_group(pgid)
         try:
             os.killpg(pgid, 0)
-        except (ProcessLookupError, PermissionError):
+        except ProcessLookupError:
+            break
+        except PermissionError:
+            perm_err = True
             break
         if time.monotonic() >= deadline:
             break
         time.sleep(0.01)
-    return False
+    return False, perm_err
+
+
+def _read_proc_children_map() -> dict[int, list[int]]:
+    """Return {ppid: [child_pids]} by scanning Linux /proc/<pid>/stat."""
+    proc_root = Path("/proc")
+    if not proc_root.is_dir():
+        return {}
+    children_by_ppid: dict[int, list[int]] = {}
+    try:
+        entries = os.listdir("/proc")
+    except OSError:
+        return {}
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+    for name in entries:
+        if not name.isdigit():
+            continue
+        pid = int(name)
+        stat_path = f"/proc/{pid}/stat"
+        try:
+            fd = os.open(stat_path, flags)
+        except OSError:
+            continue
+        try:
+            raw = os.read(fd, 4096)
+        except OSError:
+            continue
+        finally:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        rparen = raw.rfind(b")")
+        if rparen < 0:
+            continue
+        fields = raw[rparen + 2 :].split()
+        if len(fields) < 2:
+            continue
+        try:
+            ppid = int(fields[1])
+        except ValueError:
+            continue
+        children_by_ppid.setdefault(ppid, []).append(pid)
+    return children_by_ppid
+
+
+def _list_direct_child_pids() -> set[int]:
+    if not sys.platform.startswith("linux"):
+        return set()
+    my_pid = os.getpid()
+    return set(_read_proc_children_map().get(my_pid, ()))
+
+
+def _list_proc_descendants(root_pid: int, exclude_roots: set[int]) -> list[int]:
+    if not sys.platform.startswith("linux"):
+        return []
+    children_by_ppid = _read_proc_children_map()
+    found: list[int] = []
+    seen: set[int] = {root_pid, *exclude_roots}
+    queue = [pid for pid in children_by_ppid.get(root_pid, ()) if pid not in seen]
+    while queue:
+        cur = queue.pop(0)
+        if cur in seen:
+            continue
+        seen.add(cur)
+        found.append(cur)
+        for nxt in children_by_ppid.get(cur, ()):
+            if nxt not in seen:
+                queue.append(nxt)
+    found.reverse()
+    return found
+
+
+def _drain_waitpid_children(exclude_pids: set[int], reaped_pids: set[int]) -> None:
+    while True:
+        try:
+            pid, _ = os.waitpid(-1, os.WNOHANG)
+        except ChildProcessError:
+            break
+        if pid <= 0:
+            break
+        if pid not in exclude_pids:
+            reaped_pids.add(pid)
+
+
+def _reap_subreaper_descendants(
+    exclude_pids: set[int],
+    *,
+    wait_s: float = KILL_REAP_TIMEOUT_S,
+    job_deadline: float | None = None,
+) -> tuple[int, int, int]:
+    """Kill and reap any orphaned/setsid descendants reparented to this process.
+
+    Returns (reaped_count, killed_count, remaining_alive_count).
+    """
+    my_pid = os.getpid()
+    reaped_pids: set[int] = set()
+    killed_pids: set[int] = set()
+
+    deadline = time.monotonic() + wait_s
+    if job_deadline is not None:
+        deadline = min(deadline, max(time.monotonic() + 0.5, job_deadline))
+
+    while True:
+        _drain_waitpid_children(exclude_pids, reaped_pids)
+        descendants = _list_proc_descendants(my_pid, exclude_pids)
+        if not descendants:
+            _drain_waitpid_children(exclude_pids, reaped_pids)
+            break
+        for pid in descendants:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                continue
+            except PermissionError:
+                killed_pids.add(pid)
+                continue
+            killed_pids.add(pid)
+        _drain_waitpid_children(exclude_pids, reaped_pids)
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(0.01)
+
+    _drain_waitpid_children(exclude_pids, reaped_pids)
+    remaining = _list_proc_descendants(my_pid, exclude_pids)
+    return len(reaped_pids), len(killed_pids), len(remaining)
 
 
 def run_bounded_command(
@@ -821,51 +1566,55 @@ def run_bounded_command(
     context: str,
     measure_cpu: bool = False,
 ) -> CommandResult:
-    """Execute cmd in an isolated process group with strict caps and timeouts."""
-    remaining = job_deadline - time.monotonic()
-    if remaining <= 0.0:
-        fail(f"{context}: whole-job deadline exceeded before launch")
-    effective_timeout = min(timeout_s, remaining)
-    call_deadline = time.monotonic() + effective_timeout
+    """Execute cmd in an isolated session with strict caps, timeouts, and subreaper cleanup."""
+    ensure_child_subreaper()
+    remaining = _check_job_deadline(job_deadline, context)
+    effective_timeout = min(float(timeout_s), remaining)
 
-    with private_tempdir("fp-runenv-") as env_root:
+    with private_tempdir("fp-env-", job_deadline=job_deadline) as env_root:
         home_dir = env_root / "home"
         tmp_dir = env_root / "tmp"
         home_dir.mkdir(mode=0o700)
         tmp_dir.mkdir(mode=0o700)
         child_env = make_minimal_env(home_dir, tmp_dir)
 
-        ru_before = resource.getrusage(resource.RUSAGE_CHILDREN) if measure_cpu else None
+        pre_existing_children = _list_direct_child_pids()
+        ru_before = (
+            resource.getrusage(resource.RUSAGE_CHILDREN) if measure_cpu else None
+        )
         t0 = time.perf_counter()
         try:
             proc = subprocess.Popen(
                 cmd,
-                cwd=cwd,
+                cwd=str(cwd),
+                env=child_env,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                env=child_env,
                 start_new_session=True,
                 close_fds=True,
             )
         except OSError as exc:
-            fail(f"{context}: failed to launch command: {exc}")
+            fail(f"{context}: failed to spawn {cmd[0]!r}: {exc}")
 
+        assert proc.stdout is not None and proc.stderr is not None
         pgid = proc.pid
+        os.set_blocking(proc.stdout.fileno(), False)
+        os.set_blocking(proc.stderr.fileno(), False)
+
         stdout_buf = bytearray()
         stderr_buf = bytearray()
-        timed_out = False
         cap_error: str | None = None
-        lingering_detected = False
+        timed_out = False
+        lingering_detail: str | None = None
         rc: int | None = None
+        cleaned_up = False
         wall_s = 0.0
         cpu_s = 0.0
+        call_deadline = time.monotonic() + effective_timeout
 
         sel = selectors.DefaultSelector()
         try:
-            assert proc.stdout is not None and proc.stderr is not None
-            os.set_blocking(proc.stdout.fileno(), False)
-            os.set_blocking(proc.stderr.fileno(), False)
             sel.register(proc.stdout, selectors.EVENT_READ, ("stdout", stdout_buf, stdout_cap))
             sel.register(proc.stderr, selectors.EVENT_READ, ("stderr", stderr_buf, stderr_cap))
 
@@ -902,8 +1651,14 @@ def run_bounded_command(
                     timed_out = True
                 else:
                     wall_s = time.perf_counter() - t0
-                    if not _ensure_process_group_empty(pgid):
-                        lingering_detected = True
+                    pgid_clean, pgid_perm_err = _ensure_process_group_empty(pgid)
+                    reaped_orphans, killed_orphans, alive_orphans = (
+                        _reap_subreaper_descendants(
+                            pre_existing_children,
+                            job_deadline=job_deadline,
+                        )
+                    )
+                    cleaned_up = True
                     if measure_cpu and ru_before is not None:
                         ru_after = resource.getrusage(resource.RUSAGE_CHILDREN)
                         raw_cpu = (
@@ -911,6 +1666,21 @@ def run_bounded_command(
                             + (ru_after.ru_stime - ru_before.ru_stime)
                         )
                         cpu_s = max(0.0, raw_cpu)
+                    if (
+                        not pgid_clean
+                        or pgid_perm_err
+                        or reaped_orphans > 0
+                        or killed_orphans > 0
+                        or alive_orphans > 0
+                    ):
+                        extra_cpu = f", recovered_cpu_s={cpu_s:.4f}" if measure_cpu else ""
+                        lingering_detail = (
+                            f"pgid_clean={int(pgid_clean)}, "
+                            f"pgid_perm_err={int(pgid_perm_err)}, "
+                            f"subreaper_reaped={reaped_orphans}, "
+                            f"subreaper_killed={killed_orphans}, "
+                            f"remaining_alive={alive_orphans}{extra_cpu}"
+                        )
         finally:
             sel.close()
             _kill_process_group(pgid)
@@ -929,15 +1699,21 @@ def run_bounded_command(
                     proc.wait(timeout=KILL_REAP_TIMEOUT_S)
                 except subprocess.TimeoutExpired:
                     _kill_process_group(pgid)
-            _ensure_process_group_empty(pgid)
+            if not cleaned_up:
+                _ensure_process_group_empty(pgid)
+                _reap_subreaper_descendants(pre_existing_children, wait_s=KILL_REAP_TIMEOUT_S)
 
     if cap_error is not None:
         fail(f"{context}: {cap_error}")
     if timed_out:
-        kind = "whole-job deadline" if time.monotonic() >= job_deadline else f"timeout ({timeout_s}s)"
+        kind = (
+            "whole-job deadline"
+            if time.monotonic() >= job_deadline
+            else f"timeout ({timeout_s}s)"
+        )
         fail(f"{context}: exceeded {kind}")
-    if lingering_detected:
-        fail(f"{context}: lingering descendant process survived exit in process group")
+    if lingering_detail is not None:
+        fail(f"{context}: lingering or escaped descendant process detected ({lingering_detail})")
     assert rc is not None
 
     try:
@@ -958,21 +1734,15 @@ def run_bounded_command(
     )
 
 
-def read_commitment_id(example_dir: Path) -> str:
+def read_commitment_id(example_dir: Path, *, job_deadline: float | None = None) -> str:
     id_path = _check_no_symlinks_under(example_dir, Path("ID.txt"), "read commitment ID")
-    fd = _open_regular_nofollow(id_path, "read commitment ID")
-    try:
-        with os.fdopen(fd, "rb", closefd=True) as fh:
-            raw = fh.read(256)
-    except OSError as exc:
-        fail(f"cannot read commitment ID file {id_path}: {exc}")
-    try:
-        ident = raw.decode("utf-8").strip()
-    except UnicodeDecodeError as exc:
-        fail(f"non-UTF-8 commitment ID in {id_path}: {exc}")
-    if not HEX64_RE.fullmatch(ident):
-        fail(f"malformed commitment ID in {id_path}: {ident!r}")
-    return ident
+    raw, _ = _read_regular_file_bytes(
+        id_path,
+        "read commitment ID",
+        max_bytes=256,
+        job_deadline=job_deadline,
+    )
+    return _parse_commitment_id_bytes(raw, str(id_path))
 
 
 def extract_public_lines(stdout: str) -> list[str]:
@@ -1001,46 +1771,15 @@ def normalize_timing_free(text: str) -> list[str]:
     return out
 
 
-def remove_stale_repo_binary(repo_root: Path) -> None:
-    """Remove repo_root/bin/cp_verify before building; reject unsafe symlinks."""
-    bin_dir = repo_root / "bin"
-    if bin_dir.is_symlink():
-        fail(f"refusing symlinked bin directory: {bin_dir}")
-    if not bin_dir.exists():
-        return
-    if not bin_dir.is_dir():
-        fail(f"unexpected non-directory bin path: {bin_dir}")
-
-    existing = bin_dir / "cp_verify"
-    if existing.is_symlink():
-        repo_resolved = repo_root.resolve()
-        target_resolved = existing.resolve(strict=False)
-        try:
-            target_resolved.relative_to(repo_resolved)
-        except ValueError:
-            fail(f"refusing symlink bin/cp_verify pointing outside repository: {existing}")
-        try:
-            existing.unlink()
-        except OSError as exc:
-            fail(f"cannot remove stale symlink {existing}: {exc}")
-        return
-
-    if existing.exists():
-        if not existing.is_file():
-            fail(f"unexpected non-file bin/cp_verify: {existing}")
-        try:
-            existing.unlink()
-        except OSError as exc:
-            fail(f"cannot remove stale binary {existing}: {exc}")
-
-
 def stage_built_binary(
     built_binary: Path,
     stage_dir: Path,
     *,
     require_elf: bool,
-) -> Path:
+    job_deadline: float | None = None,
+) -> tuple[Path, str]:
     """Verify built binary is a regular executable ELF and stage it read-only."""
+    _check_job_deadline(job_deadline, "stage built binary")
     try:
         st = os.lstat(built_binary)
     except OSError as exc:
@@ -1056,16 +1795,28 @@ def stage_built_binary(
 
     fd = _open_regular_nofollow(built_binary, "stage built binary")
     first_bytes = b""
+    h = hashlib.sha256()
+    total = 0
     try:
         with os.fdopen(fd, "rb", closefd=True) as rfh, staged.open("wb") as wfh:
             while True:
+                _check_job_deadline(job_deadline, "stage built binary")
                 chunk = rfh.read(1 << 20)
                 if not chunk:
                     break
+                total += len(chunk)
+                if total > MAX_REGULAR_FILE_BYTES:
+                    fail(
+                        f"built verifier binary exceeds {MAX_REGULAR_FILE_BYTES} byte cap: "
+                        f"{built_binary}"
+                    )
                 if len(first_bytes) < len(ELF_MAGIC):
                     need = len(ELF_MAGIC) - len(first_bytes)
                     first_bytes += chunk[:need]
+                h.update(chunk)
                 wfh.write(chunk)
+    except VerifierCheckError:
+        raise
     except OSError as exc:
         fail(f"failed to stage built verifier binary: {exc}")
 
@@ -1077,7 +1828,7 @@ def stage_built_binary(
 
     os.chmod(staged, 0o500)
     os.chmod(stage_dir, 0o500)
-    return staged
+    return staged, h.hexdigest()
 
 
 def build_cp_verify(
@@ -1087,16 +1838,23 @@ def build_cp_verify(
     *,
     job_deadline: float,
     require_elf: bool,
-) -> tuple[Path, float, str]:
-    remove_stale_repo_binary(repo_root)
-    expected_digest = compute_source_digest(repo_root)
+) -> tuple[Path, str, float, str]:
+    expected_digest = compute_source_digest(repo_root, job_deadline=job_deadline)
+    pre_tree_hashes = hash_build_input_trees(repo_root, job_deadline=job_deadline)
 
-    with private_tempdir("fp-build-") as build_root:
+    with private_tempdir("fp-build-", job_deadline=job_deadline) as build_root:
         build_verifier_dir = build_root / "verifier"
         build_verifier_dir.mkdir(mode=0o700)
         private_build_sh = build_verifier_dir / "build.sh"
-        shutil.copyfile(snapshot.build_sh, private_build_sh)
-        os.chmod(private_build_sh, 0o500)
+        verify_and_copy_file(
+            snapshot.build_sh.parent,
+            snapshot.build_sh.name,
+            private_build_sh,
+            snapshot.build_sh_sha256,
+            mode=0o500,
+            context="re-verify snapshot build.sh",
+            job_deadline=job_deadline,
+        )
 
         os.symlink((repo_root / "verifier" / "src").resolve(), build_verifier_dir / "src")
         os.symlink((repo_root / "prover").resolve(), build_root / "prover")
@@ -1142,19 +1900,24 @@ def build_cp_verify(
                 f"expected {expected_digest}, got {digest_matches[0]}"
             )
 
-        post_digest = compute_source_digest(repo_root)
+        post_digest = compute_source_digest(repo_root, job_deadline=job_deadline)
         if post_digest != expected_digest:
             fail(
                 f"source files mutated during build: "
                 f"before={expected_digest}, after={post_digest}"
             )
 
-        staged_binary = stage_built_binary(
+        post_tree_hashes = hash_build_input_trees(repo_root, job_deadline=job_deadline)
+        if post_tree_hashes != pre_tree_hashes:
+            fail("build input trees (verifier/prover/blocks) mutated during build")
+
+        staged_binary, staged_sha256 = stage_built_binary(
             build_out_dir / "cp_verify",
             stage_root / "staged-bin",
             require_elf=require_elf,
+            job_deadline=job_deadline,
         )
-        return staged_binary, res.wall_s, expected_digest
+        return staged_binary, staged_sha256, res.wall_s, expected_digest
 
 
 def build_verify_cmd(
@@ -1235,9 +1998,43 @@ def get_allowed_cpus() -> list[int]:
         return []
 
 
+def _make_tree_readonly(root: Path) -> None:
+    """Set files to 0444 and directories to 0500 (bottom-up)."""
+    for dirpath, _, filenames in os.walk(root, topdown=False, followlinks=False):
+        dp = Path(dirpath)
+        for name in filenames:
+            os.chmod(dp / name, 0o444)
+        os.chmod(dp, 0o500)
+
+
+def _copy_verified_proof_dir(
+    src_dir: Path,
+    dest_dir: Path,
+    expected_rel_hashes: dict[str, str],
+    *,
+    readonly: bool,
+    context: str,
+    job_deadline: float | None = None,
+) -> None:
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    for rel_file, expected_sha in sorted(expected_rel_hashes.items()):
+        verify_and_copy_file(
+            src_dir,
+            rel_file,
+            dest_dir / rel_file,
+            expected_sha,
+            mode=(0o444 if readonly else 0o600),
+            context=f"{context} ({rel_file})",
+            job_deadline=job_deadline,
+        )
+    if readonly:
+        _make_tree_readonly(dest_dir)
+
+
 def verify_stored_proofs(
     snapshot: FrozenSnapshot,
     binary: Path,
+    binary_sha256: str,
     *,
     expected_build_digest: str,
     job_deadline: float,
@@ -1246,22 +2043,40 @@ def verify_stored_proofs(
     full_threads = max(1, min(4, len(allowed) or 1))
     verified = 0
     for case in STORED_PROOFS:
-        example_dir = snapshot.root / case.rel_dir
-        for rel_file in REQUIRED_EXAMPLE_FILES:
-            if not (example_dir / rel_file).is_file():
-                fail(f"stored proof {case.rel_dir} missing required file {rel_file}")
-        commitment_id = read_commitment_id(example_dir)
+        _check_job_deadline(job_deadline, f"stored proof {case.rel_dir}")
+        verify_staged_binary(
+            binary,
+            binary_sha256,
+            context=f"pre-exec stored proof {case.rel_dir}",
+            job_deadline=job_deadline,
+        )
+        src_example_dir = snapshot.root / case.rel_dir
+        rel_hashes = snapshot.stored_proof_file_hashes[case.rel_dir]
+        commitment_id = snapshot.stored_proof_ids[case.rel_dir]
         threads = full_threads if case.full_size else 1
         timeout_s = VERIFY_FULL_TIMEOUT_S if case.full_size else VERIFY_SMALL_TIMEOUT_S
-        cmd = build_verify_cmd(
-            binary,
-            example_dir,
-            commitment_id,
-            policy=case.policy,
-            threads=threads,
-            quiet=True,
-        )
-        with private_tempdir("fp-stored-cwd-") as empty_cwd:
+
+        with private_tempdir("fp-stored-", job_deadline=job_deadline) as td:
+            work_example_dir = td / "proof"
+            _copy_verified_proof_dir(
+                src_example_dir,
+                work_example_dir,
+                rel_hashes,
+                readonly=False,
+                context=f"re-verify snapshot {case.rel_dir}",
+                job_deadline=job_deadline,
+            )
+            empty_cwd = td / "cwd"
+            empty_cwd.mkdir(mode=0o700)
+            os.chmod(empty_cwd, 0o500)
+            cmd = build_verify_cmd(
+                binary,
+                work_example_dir,
+                commitment_id,
+                policy=case.policy,
+                threads=threads,
+                quiet=True,
+            )
             res = run_bounded_command(
                 cmd,
                 cwd=empty_cwd,
@@ -1271,6 +2086,7 @@ def verify_stored_proofs(
                 stderr_cap=STDERR_MAX_BYTES,
                 context=f"stored proof {case.rel_dir}",
             )
+
         lines = res.stdout.splitlines()
         last = lines[-1] if lines else ""
         if res.returncode != 0:
@@ -1294,73 +2110,43 @@ def verify_stored_proofs(
     return verified
 
 
-def load_differential_stock_rows(ref_dir: Path) -> dict[str, dict[str, object]]:
-    results_json_path = ref_dir / "results.json"
-    try:
-        raw_data = json.loads(results_json_path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        fail(f"invalid differential results.json at {results_json_path}: {exc}")
-    if not isinstance(raw_data, dict) or not isinstance(raw_data.get("rows"), list):
-        fail(f"malformed differential results.json schema at {results_json_path}")
-
-    ref_rows: dict[str, dict[str, object]] = {}
-    for row in raw_data["rows"]:
-        if not isinstance(row, dict):
-            fail("malformed row entry in differential results.json")
-        case_name = row.get("case")
-        results = row.get("results")
-        if not isinstance(case_name, str) or not isinstance(results, list):
-            fail(f"malformed case row in differential results.json: {case_name!r}")
-        if case_name in ref_rows:
-            fail(f"duplicate case {case_name!r} in differential results.json")
-        stock_entries = [
-            entry
-            for entry in results
-            if isinstance(entry, dict) and entry.get("arm") == "stock"
-        ]
-        if len(stock_entries) != 1:
-            fail(
-                f"differential results.json case {case_name!r}: expected exactly one "
-                f"arm=='stock' entry, got {len(stock_entries)}"
-            )
-        stock = stock_entries[0]
-        if (
-            not isinstance(stock.get("exit"), int)
-            or isinstance(stock.get("exit"), bool)
-            or not isinstance(stock.get("last"), str)
-            or not isinstance(stock.get("public"), list)
-            or not all(isinstance(x, str) for x in stock["public"])
-        ):
-            fail(f"differential results.json case {case_name!r}: malformed stock fields")
-        ref_rows[case_name] = stock
-    return ref_rows
-
-
 def run_differential_checks(
     snapshot: FrozenSnapshot,
     binary: Path,
+    binary_sha256: str,
     *,
     expected_build_digest: str,
     job_deadline: float,
 ) -> int:
-    ref_rows = load_differential_stock_rows(snapshot.ref_dir)
+    ref_rows = snapshot.differential_stock_rows
     source_dir = snapshot.examples_dir / "accepted-proof"
+    rel_hashes = snapshot.stored_proof_file_hashes["examples/accepted-proof"]
+    base_ident = snapshot.stored_proof_ids["examples/accepted-proof"]
     identical = 0
 
     for name, rel_path, action in DIFFERENTIAL_CASES:
+        _check_job_deadline(job_deadline, f"differential case {name!r}")
+        verify_staged_binary(
+            binary,
+            binary_sha256,
+            context=f"pre-exec differential {name!r}",
+            job_deadline=job_deadline,
+        )
         ref_entry = ref_rows.get(name)
-        ref_stdout_path = snapshot.ref_dir / f"{name}-stock.stdout"
-        if ref_entry is None or not ref_stdout_path.is_file():
-            fail(f"differential reference missing case {name!r} in {snapshot.ref_dir}")
-        try:
-            ref_stdout = ref_stdout_path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as exc:
-            fail(f"cannot read differential reference stdout {ref_stdout_path}: {exc}")
+        ref_stdout = snapshot.differential_ref_stdouts.get(name)
+        if ref_entry is None or ref_stdout is None:
+            fail(f"differential reference missing in-memory case {name!r}")
 
-        with private_tempdir("fp-work-") as td:
+        with private_tempdir("fp-work-", job_deadline=job_deadline) as td:
             case_dir = td / secrets.token_hex(12)
-            shutil.copytree(source_dir, case_dir)
-            _chmod_tree_writable(case_dir)
+            _copy_verified_proof_dir(
+                source_dir,
+                case_dir,
+                rel_hashes,
+                readonly=False,
+                context=f"re-verify snapshot differential {name!r}",
+                job_deadline=job_deadline,
+            )
             if rel_path is not None:
                 target = case_dir / rel_path
                 data = bytearray(target.read_bytes())
@@ -1373,12 +2159,14 @@ def run_differential_checks(
                 else:
                     fail(f"unknown differential action: {action!r}")
                 target.write_bytes(bytes(data))
-            ident = read_commitment_id(case_dir)
+
+            ident = base_ident
             if name == "wrong-id":
                 ident = ("0" if ident[0] != "0" else "1") + ident[1:]
 
             empty_cwd = td / "cwd"
             empty_cwd.mkdir(mode=0o700)
+            os.chmod(empty_cwd, 0o500)
             cmd = build_verify_cmd(binary, case_dir, ident, threads=1, quiet=False)
             res = run_bounded_command(
                 cmd,
@@ -1438,88 +2226,381 @@ def run_differential_checks(
     return identical
 
 
-def run_altered_proofs_check(
-    snapshot: FrozenSnapshot,
+def _query_exact_field_places(
     binary: Path,
+    binary_sha256: str,
+    base_dir: Path,
     *,
     job_deadline: float,
-) -> int:
-    with private_tempdir("fp-altered-") as td:
-        work_dir = td / "exact"
+) -> dict[str, list[int]]:
+    verify_staged_binary(
+        binary,
+        binary_sha256,
+        context="pre-exec altered-proof -fields",
+        job_deadline=job_deadline,
+    )
+    with private_tempdir("fp-fields-", job_deadline=job_deadline) as td:
         empty_cwd = td / "cwd"
         empty_cwd.mkdir(mode=0o700)
+        os.chmod(empty_cwd, 0o500)
         cmd = [
-            sys.executable,
-            "-I",
-            "-B",
-            str(snapshot.try_altered_py),
             str(binary),
-            str(work_dir),
-            str(snapshot.altered_tsv),
-            "--example",
-            "accepted-proof",
+            "-plan",
+            "request",
+            str(base_dir / "config" / "policy.txt"),
+            str(base_dir / "config" / "KL.bin"),
+            "128",
+            "-layout",
+            str(base_dir / "config" / "layout.txt"),
+            "-prompt",
+            str(base_dir / "example.req"),
+            "-reply",
+            str(base_dir / "example.y"),
+            "-fields",
+            "-q",
         ]
         res = run_bounded_command(
             cmd,
             cwd=empty_cwd,
-            timeout_s=ALTERED_TIMEOUT_S,
+            timeout_s=ALTERED_CASE_TIMEOUT_S,
             job_deadline=job_deadline,
-            stdout_cap=ALTERED_STDOUT_MAX_BYTES,
+            stdout_cap=VERIFY_STDOUT_MAX_BYTES,
             stderr_cap=STDERR_MAX_BYTES,
-            context="try_altered_copies.py",
+            context="altered-proof -fields query",
+        )
+    if res.returncode != 4:
+        fail(f"altered-proof -fields query exited {res.returncode}, expected 4")
+    if res.stderr != "":
+        fail(f"altered-proof -fields query emitted stderr: {res.stderr[:400]!r}")
+    places: dict[str, list[int]] = {}
+    for line in res.stdout.splitlines():
+        found = FIELD_PLAN_LINE_RE.fullmatch(line.strip())
+        if found:
+            places.setdefault(found.group(2), []).append(int(found.group(1)))
+    return places
+
+
+def _altered_offset(
+    file_name: str,
+    place: str,
+    length: int,
+    *,
+    req_bytes: bytes,
+    get_field_places,
+) -> int:
+    kind, _, what = place.partition(" ")
+    if place in ("first", "middle", "last", "end"):
+        return {"first": 0, "middle": length // 2, "last": length - 1, "end": length}[place]
+    if kind in ("byte", "token") and re.fullmatch(r"[0-9]+", what):
+        return int(what) * (4 if kind == "token" else 1)
+    if place == "token first-checked" and file_name == "example.req":
+        if length < 12 or length % 4 != 0:
+            fail(f"altered-proof table: malformed example.req length {length}")
+        tokens = length // 4 - 2
+        first_checked = struct.unpack("<I", req_bytes[4 * tokens : 4 * tokens + 4])[0] + 1
+        if first_checked >= tokens:
+            fail("altered-proof table: example.req has no checked token")
+        return 4 * first_checked
+    if kind == "field" and file_name == "example.proof":
+        match = FIELD_SPEC_RE.fullmatch(what)
+        if match is None:
+            fail(f"altered-proof table: malformed field spec {place!r}")
+        name, which = match.groups()
+        places = get_field_places().get(name, [])
+        if not places:
+            fail(f"altered-proof table: verifier lists no exact field {name!r}")
+        if which is None and len(places) > 1:
+            fail(f"altered-proof table: ambiguous field {name!r} ({len(places)} occurrences)")
+        idx = int(which or 1)
+        if not 1 <= idx <= len(places):
+            fail(f"altered-proof table: no #{idx} among {len(places)} fields named {name!r}")
+        return places[idx - 1]
+    fail(f"altered-proof table: {place!r} is not a valid place in {file_name}")
+
+
+def _apply_altered_change(data: bytes, at: int, change: str) -> bytes:
+    words = change.split(" ")
+    if change == "other-digit":
+        fail("altered-proof table: other-digit is for ID.txt only")
+    try:
+        if change == "flip" and 0 <= at < len(data):
+            return data[:at] + bytes([data[at] ^ 1]) + data[at + 1 :]
+        if change == "cut" and 0 <= at < len(data):
+            return data[:at]
+        if words[0] == "append" and len(words) == 2 and at == len(data) and words[1]:
+            return data + bytes.fromhex(words[1])
+        if words[0] == "put" and (len(words) == 2 or (len(words) == 4 and words[2] == "over")):
+            new = bytes.fromhex(words[1])
+            there = data[at : at + len(new)]
+            if len(words) == 4:
+                over = bytes.fromhex(words[3])
+                if len(over) != len(new):
+                    fail("altered-proof table: put and over byte lengths differ")
+                if there != over:
+                    fail(f"altered-proof table: bytes at {at} do not match over {words[3]!r}")
+            if new and new == there:
+                fail(f"altered-proof table: {change!r} makes no change at byte {at}")
+            if new and len(there) == len(new):
+                return data[:at] + new + data[at + len(new) :]
+    except ValueError:
+        pass
+    fail(f"altered-proof table: {change!r} cannot be applied at byte {at} of {len(data)}")
+
+
+def _parse_altered_cases(
+    tsv_text: str,
+    base_files: dict[str, bytes],
+    true_id: str,
+    *,
+    get_field_places,
+) -> list[tuple[str, dict[str, bytes], str, str]]:
+    cases: list[tuple[str, dict[str, bytes], str, str]] = []
+    for line_no, row in enumerate(tsv_text.splitlines(), 1):
+        if not row.strip() or row.startswith("#"):
+            continue
+        columns = row.split("\t")
+        if len(columns) != 5:
+            fail(f"altered_copies.tsv line {line_no}: expected 5 columns, got {len(columns)}")
+        description, file_name, place, change, expected = columns
+        if not description:
+            fail(f"altered_copies.tsv line {line_no}: empty description")
+        if not expected.startswith("NO: "):
+            fail(f"altered_copies.tsv line {line_no}: expected verdict must start with 'NO: '")
+        if file_name == "ID.txt":
+            if change != "other-digit":
+                fail(f"altered_copies.tsv line {line_no}: only other-digit is allowed for ID.txt")
+            at = _altered_offset(
+                "ID.txt",
+                place,
+                len(true_id),
+                req_bytes=base_files["example.req"],
+                get_field_places=get_field_places,
+            )
+            if not 0 <= at < len(true_id):
+                fail(f"altered_copies.tsv line {line_no}: commitment ID has no digit {at}")
+            digit = "0" if true_id[at] != "0" else "1"
+            mutated_id = true_id[:at] + digit + true_id[at + 1 :]
+            cases.append((description, {}, mutated_id, expected))
+        elif file_name in ALTERED_EXAMPLE_FILES:
+            data = base_files[file_name]
+            at = _altered_offset(
+                file_name,
+                place,
+                len(data),
+                req_bytes=base_files["example.req"],
+                get_field_places=get_field_places,
+            )
+            mutated = _apply_altered_change(data, at, change)
+            cases.append((description, {file_name: mutated}, true_id, expected))
+        else:
+            fail(f"altered_copies.tsv line {line_no}: unknown example file {file_name!r}")
+    return cases
+
+
+def _write_proof_bytes_dir(
+    dest_dir: Path,
+    base_files: dict[str, bytes],
+    overrides: dict[str, bytes],
+    *,
+    job_deadline: float | None = None,
+) -> None:
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    for rel_file, data in sorted(base_files.items()):
+        _check_job_deadline(job_deadline, f"materialize altered proof {rel_file}")
+        out_path = dest_dir / rel_file
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(overrides.get(rel_file, data))
+
+
+def run_altered_proofs_check(
+    snapshot: FrozenSnapshot,
+    binary: Path,
+    binary_sha256: str,
+    *,
+    expected_build_digest: str,
+    job_deadline: float,
+) -> int:
+    """Execute altered-proof checks directly using bounded per-stream capture and strict parsing."""
+    _check_job_deadline(job_deadline, "altered-proof suite")
+    verify_file_digests(
+        snapshot.snapshot_tripwire_files,
+        context="pre-exec altered-proof snapshot check",
+        job_deadline=job_deadline,
+    )
+    verify_staged_binary(
+        binary,
+        binary_sha256,
+        context="pre-exec altered-proof binary check",
+        job_deadline=job_deadline,
+    )
+
+    source_dir = snapshot.examples_dir / "accepted-proof"
+    rel_hashes = snapshot.stored_proof_file_hashes["examples/accepted-proof"]
+    true_id = snapshot.stored_proof_ids["examples/accepted-proof"]
+
+    # Read accepted-proof bytes into memory while verifying every file against its pinned digest.
+    base_files: dict[str, bytes] = {}
+    for rel_file in REQUIRED_EXAMPLE_FILES:
+        file_bytes, _ = _read_regular_file_bytes(
+            source_dir / rel_file,
+            f"altered-proof load {rel_file}",
+            expected_sha256=rel_hashes[rel_file],
+            job_deadline=job_deadline,
+        )
+        base_files[rel_file] = file_bytes
+
+    with private_tempdir("fp-altered-", job_deadline=job_deadline) as td:
+        base_work = td / "base"
+        _write_proof_bytes_dir(base_work, base_files, {}, job_deadline=job_deadline)
+
+        field_cache: dict[str, list[int]] | None = None
+
+        def get_field_places() -> dict[str, list[int]]:
+            nonlocal field_cache
+            if field_cache is None:
+                field_cache = _query_exact_field_places(
+                    binary,
+                    binary_sha256,
+                    base_work,
+                    job_deadline=job_deadline,
+                )
+            return field_cache
+
+        cases = _parse_altered_cases(
+            snapshot.altered_tsv_text,
+            base_files,
+            true_id,
+            get_field_places=get_field_places,
+        )
+        if len(cases) != EXPECTED_ALTERED_REJECTED:
+            fail(
+                f"altered_copies.tsv expected {EXPECTED_ALTERED_REJECTED} rows, "
+                f"got {len(cases)}"
+            )
+
+        # 1. Verify unaltered baseline files pass with strict result-v1 + build digest checks.
+        verify_staged_binary(
+            binary,
+            binary_sha256,
+            context="pre-exec altered-proof unaltered baseline",
+            job_deadline=job_deadline,
+        )
+        base_cwd = td / "base-cwd"
+        base_cwd.mkdir(mode=0o700)
+        os.chmod(base_cwd, 0o500)
+        base_res = run_bounded_command(
+            build_verify_cmd(binary, base_work, true_id, threads=1, quiet=True),
+            cwd=base_cwd,
+            timeout_s=ALTERED_CASE_TIMEOUT_S,
+            job_deadline=job_deadline,
+            stdout_cap=VERIFY_STDOUT_MAX_BYTES,
+            stderr_cap=STDERR_MAX_BYTES,
+            context="altered-proof unaltered baseline",
+        )
+        base_lines = base_res.stdout.splitlines()
+        base_last = base_lines[-1] if base_lines else ""
+        if base_res.returncode != 0 or base_last != "YES" or base_res.stderr != "":
+            fail(
+                f"altered-proof unaltered baseline failed: rc={base_res.returncode}, "
+                f"last={base_last!r}, stderr={base_res.stderr[:300]!r}"
+            )
+        check_result_v1(
+            base_res.stdout,
+            expected_claim="exact-match",
+            expected_id=true_id,
+            expected_build_digest=expected_build_digest,
+            context="altered-proof unaltered baseline",
         )
 
-    lines = [line.strip() for line in res.stdout.splitlines() if line.strip()]
-    last = lines[-1] if lines else ""
-    if res.returncode != 0:
-        detail = (res.stderr or res.stdout or "").strip()[-800:]
-        fail(f"try_altered_copies.py exited {res.returncode}: {detail}")
-    if res.stderr != "":
-        fail(f"try_altered_copies.py emitted stderr: {res.stderr[:400]!r}")
-    match = ALTERED_SUMMARY_RE.fullmatch(last)
-    if match is None:
-        fail(f"try_altered_copies.py unexpected summary line: {last!r}")
-    rejected = int(match.group(1))
+        # 2. Verify each altered copy is rejected with the exact expected NO: check.
+        rejected = 0
+        for idx, (description, overrides, commitment_id, expected_last) in enumerate(cases, 1):
+            _check_job_deadline(job_deadline, f"altered-proof case {idx}")
+            verify_staged_binary(
+                binary,
+                binary_sha256,
+                context=f"pre-exec altered-proof case {idx} ({description})",
+                job_deadline=job_deadline,
+            )
+            case_dir = td / f"case-{idx:02d}"
+            _write_proof_bytes_dir(case_dir, base_files, overrides, job_deadline=job_deadline)
+            case_cwd = td / f"cwd-{idx:02d}"
+            case_cwd.mkdir(mode=0o700)
+            os.chmod(case_cwd, 0o500)
+            res = run_bounded_command(
+                build_verify_cmd(binary, case_dir, commitment_id, threads=1, quiet=True),
+                cwd=case_cwd,
+                timeout_s=ALTERED_CASE_TIMEOUT_S,
+                job_deadline=job_deadline,
+                stdout_cap=VERIFY_STDOUT_MAX_BYTES,
+                stderr_cap=STDERR_MAX_BYTES,
+                context=f"altered-proof case {idx} ({description})",
+            )
+            lines = res.stdout.splitlines()
+            last = lines[-1] if lines else ""
+            if res.returncode == 0:
+                fail(
+                    f"altered-proof case {idx} ({description}) WAS ACCEPTED "
+                    f"(rc=0, last={last!r})"
+                )
+            if res.returncode != 1:
+                fail(
+                    f"altered-proof case {idx} ({description}) exited {res.returncode}, "
+                    f"expected 1 (last={last!r}, stderr={res.stderr[:300]!r})"
+                )
+            if res.stderr != "":
+                fail(
+                    f"altered-proof case {idx} ({description}) emitted unexpected stderr: "
+                    f"{res.stderr[:300]!r}"
+                )
+            if not last.startswith("NO: ") or last != expected_last:
+                fail(
+                    f"altered-proof case {idx} ({description}): expected {expected_last!r}, "
+                    f"got {last!r}"
+                )
+            rejected += 1
+
     if rejected != EXPECTED_ALTERED_REJECTED:
-        fail(f"expected {EXPECTED_ALTERED_REJECTED} altered proofs rejected, got {rejected}")
+        fail(f"expected {EXPECTED_ALTERED_REJECTED} altered sets rejected, got {rejected}")
     return rejected
 
 
 def select_pinned_prefix(*, job_deadline: float) -> tuple[list[str], int]:
+    """Return (cmd_prefix, pinned_flag). Fails closed unless FLASHPROVE_ALLOW_UNPINNED=1."""
     allow_unpinned = parse_env_flag("FLASHPROVE_ALLOW_UNPINNED")
-    cpus = get_allowed_cpus()
     taskset = shutil.which("taskset", path=SANDBOX_PATH)
+    if taskset is None:
+        if allow_unpinned:
+            return [], 0
+        fail(
+            "taskset not found in /usr/bin:/bin and CPU pinning is required; "
+            "set FLASHPROVE_ALLOW_UNPINNED=1 to opt out"
+        )
 
+    cpus = get_allowed_cpus()
     if not cpus:
         if allow_unpinned:
             return [], 0
         fail(
-            "CPU affinity discovery (os.sched_getaffinity) returned no allowed CPUs; "
-            "set FLASHPROVE_ALLOW_UNPINNED=1 to opt out of single-CPU pinning"
-        )
-    if not taskset:
-        if allow_unpinned:
-            return [], 0
-        fail(
-            f"taskset not found in {SANDBOX_PATH} (allowed CPUs: {cpus}); "
-            "set FLASHPROVE_ALLOW_UNPINNED=1 to opt out of single-CPU pinning"
+            "could not determine allowed CPUs via sched_getaffinity; "
+            "set FLASHPROVE_ALLOW_UNPINNED=1 to opt out"
         )
 
     target_cpu = cpus[-1]
-    true_bin = shutil.which("true", path=SANDBOX_PATH) or "/bin/true"
-    with private_tempdir("fp-pinprobe-") as probe_cwd:
+    true_bin = "/bin/true" if Path("/bin/true").exists() else "/usr/bin/true"
+    with private_tempdir("fp-taskset-", job_deadline=job_deadline) as td:
         try:
             probe = run_bounded_command(
                 [taskset, "-c", str(target_cpu), true_bin],
-                cwd=probe_cwd,
+                cwd=td,
                 timeout_s=TASKSET_PROBE_TIMEOUT_S,
                 job_deadline=job_deadline,
                 stdout_cap=4096,
                 stderr_cap=4096,
-                context=f"taskset probe CPU {target_cpu}",
+                context="taskset probe",
             )
             usable = probe.returncode == 0
-            detail = (probe.stderr or probe.stdout or "").strip()[:300]
+            detail = probe.stderr.strip() or f"exit {probe.returncode}"
         except VerifierCheckError as exc:
             usable = False
             detail = str(exc)
@@ -1534,49 +2615,64 @@ def select_pinned_prefix(*, job_deadline: float) -> tuple[list[str], int]:
     return [taskset, "-c", str(target_cpu)], 1
 
 
-def _make_tree_readonly(root: Path) -> None:
-    """Set files to 0444 and directories to 0500 (bottom-up)."""
-    for dirpath, _, filenames in os.walk(root, topdown=False, followlinks=False):
-        dp = Path(dirpath)
-        for name in filenames:
-            os.chmod(dp / name, 0o444)
-        os.chmod(dp, 0o500)
-
-
 def measure_single_thread(
     snapshot: FrozenSnapshot,
     binary: Path,
+    binary_sha256: str,
     *,
     reps: int,
     warmup: int,
     expected_build_digest: str,
     job_deadline: float,
-) -> tuple[list[float], list[float], int, int]:
+) -> tuple[list[float], list[float], int, int, int]:
     prefix, pinned_flag = select_pinned_prefix(job_deadline=job_deadline)
 
-    if snapshot.heldout_dir is not None:
+    if snapshot.heldout_cases:
         heldout_used = 1
-        source_dir = snapshot.heldout_dir
-        assert snapshot.heldout_id is not None
-        commitment_id = snapshot.heldout_id
-        ref_stdout = snapshot.heldout_ref_stdout
+        heldout_pool_size = len(snapshot.heldout_cases)
     else:
         heldout_used = 0
-        source_dir = snapshot.examples_dir / "accepted-proof"
-        commitment_id = read_commitment_id(source_dir)
-        honest_ref_path = snapshot.ref_dir / "honest-stock.stdout"
-        try:
-            ref_stdout = honest_ref_path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as exc:
-            fail(f"cannot read honest-stock.stdout reference: {exc}")
+        heldout_pool_size = 0
 
-    ref_norm = normalize_timing_free(ref_stdout) if ref_stdout is not None else None
+    public_source_dir = snapshot.examples_dir / "accepted-proof"
+    public_rel_hashes = snapshot.stored_proof_file_hashes["examples/accepted-proof"]
+    public_id = snapshot.stored_proof_ids["examples/accepted-proof"]
+    public_ref_norm = normalize_timing_free(snapshot.differential_ref_stdouts["honest"])
 
-    def run_once(label: str) -> tuple[float, float]:
-        with private_tempdir("fp-work-") as td:
+    def select_case(call_idx: int) -> tuple[Path, dict[str, str], str, list[str]]:
+        if snapshot.heldout_cases:
+            case = (
+                snapshot.heldout_cases[call_idx]
+                if snapshot.heldout_is_pool
+                else snapshot.heldout_cases[0]
+            )
+            return (
+                case.snap_dir,
+                case.rel_hashes,
+                case.commitment_id,
+                normalize_timing_free(case.ref_stdout),
+            )
+        return public_source_dir, public_rel_hashes, public_id, public_ref_norm
+
+    def run_once(label: str, call_idx: int) -> tuple[float, float]:
+        _check_job_deadline(job_deadline, f"benchmark {label}")
+        verify_staged_binary(
+            binary,
+            binary_sha256,
+            context=f"pre-exec benchmark {label}",
+            job_deadline=job_deadline,
+        )
+        source_dir, rel_hashes, commitment_id, ref_norm = select_case(call_idx)
+        with private_tempdir("fp-work-", job_deadline=job_deadline) as td:
             rep_proof_dir = td / secrets.token_hex(12)
-            shutil.copytree(source_dir, rep_proof_dir)
-            _make_tree_readonly(rep_proof_dir)
+            _copy_verified_proof_dir(
+                source_dir,
+                rep_proof_dir,
+                rel_hashes,
+                readonly=True,
+                context=f"re-verify snapshot benchmark {label}",
+                job_deadline=job_deadline,
+            )
 
             empty_cwd = td / "cwd"
             empty_cwd.mkdir(mode=0o700)
@@ -1614,13 +2710,12 @@ def measure_single_thread(
             expected_build_digest=expected_build_digest,
             context=f"benchmark {label}",
         )
-        if ref_norm is not None:
-            got_norm = normalize_timing_free(res.stdout)
-            if got_norm != ref_norm:
-                fail(
-                    f"benchmark {label}: timing-free normalized stdout differs "
-                    f"from reference transcript"
-                )
+        got_norm = normalize_timing_free(res.stdout)
+        if got_norm != ref_norm:
+            fail(
+                f"benchmark {label}: timing-free normalized stdout differs "
+                f"from reference transcript"
+            )
         if not math.isfinite(res.wall_s) or res.wall_s <= 0.0:
             fail(f"benchmark {label} produced non-positive wall time: {res.wall_s!r}")
         if not math.isfinite(res.cpu_s) or res.cpu_s < 0.0:
@@ -1635,17 +2730,32 @@ def measure_single_thread(
                 )
         return res.wall_s, res.cpu_s
 
+    warmup_walls: list[float] = []
     for idx in range(warmup):
-        run_once(f"warmup-{idx}")
+        w_s, _ = run_once(f"warmup-{idx}", idx)
+        warmup_walls.append(w_s)
 
     wall_samples: list[float] = []
     cpu_samples: list[float] = []
     for idx in range(reps):
-        w_s, c_s = run_once(f"rep-{idx}")
+        w_s, c_s = run_once(f"rep-{idx}", warmup + idx)
         wall_samples.append(w_s)
         cpu_samples.append(c_s)
 
-    return wall_samples, cpu_samples, pinned_flag, heldout_used
+    # Cold-vs-median memoization canary when the same proof is timed repeatedly.
+    if not snapshot.heldout_is_pool and (len(warmup_walls) + len(wall_samples)) >= 2:
+        median_wall_s = statistics.median(wall_samples)
+        cold_wall_s = max(warmup_walls[0], wall_samples[0]) if warmup_walls else wall_samples[0]
+        if cold_wall_s >= COLD_MEDIAN_MIN_WALL_S and median_wall_s > 0.0:
+            cold_ratio = cold_wall_s / median_wall_s
+            if cold_ratio > MAX_COLD_MEDIAN_RATIO:
+                fail(
+                    f"benchmark cold-vs-median timing anomaly (possible cross-rep "
+                    f"memoization): cold={cold_wall_s:.4f}s median={median_wall_s:.4f}s "
+                    f"ratio={cold_ratio:.2f} (max {MAX_COLD_MEDIAN_RATIO:.2f})"
+                )
+
+    return wall_samples, cpu_samples, pinned_flag, heldout_used, heldout_pool_size
 
 
 def run_all(
@@ -1655,6 +2765,8 @@ def run_all(
     _pinned_hashes: dict[str, str] | None = None,
     _require_elf: bool = True,
 ) -> dict[str, int | float]:
+    ensure_child_subreaper()
+
     reps = parse_env_int(
         "FLASHPROVE_BENCH_REPS", DEFAULT_BENCH_REPS, MIN_BENCH_REPS, MAX_BENCH_REPS
     )
@@ -1676,7 +2788,7 @@ def run_all(
     )
     active_pins = PINNED_FROZEN_SHA256 if _pinned_hashes is None else _pinned_hashes
 
-    with private_tempdir("fp-oracle-") as oracle_root:
+    with private_tempdir("fp-oracle-", job_deadline=job_deadline) as oracle_root:
         snapshot_dir = oracle_root / "snapshot"
         snapshot_dir.mkdir(mode=0o700)
         stage_dir = oracle_root / "stage"
@@ -1687,9 +2799,12 @@ def run_all(
             resolved_ref,
             snapshot_dir,
             pinned_hashes=active_pins,
+            reps=reps,
+            warmup=warmup,
+            job_deadline=job_deadline,
         )
 
-        staged_binary, build_wall_s, build_digest = build_cp_verify(
+        staged_binary, staged_sha256, build_wall_s, build_digest = build_cp_verify(
             repo_root,
             snapshot,
             stage_dir,
@@ -1699,30 +2814,46 @@ def run_all(
         stored_proofs_verified = verify_stored_proofs(
             snapshot,
             staged_binary,
+            staged_sha256,
             expected_build_digest=build_digest,
             job_deadline=job_deadline,
         )
         differential_identical = run_differential_checks(
             snapshot,
             staged_binary,
+            staged_sha256,
             expected_build_digest=build_digest,
             job_deadline=job_deadline,
         )
         altered_rejected = run_altered_proofs_check(
             snapshot,
             staged_binary,
+            staged_sha256,
+            expected_build_digest=build_digest,
             job_deadline=job_deadline,
         )
-        wall_samples, cpu_samples, pinned_flag, heldout_used = measure_single_thread(
+        (
+            wall_samples,
+            cpu_samples,
+            pinned_flag,
+            heldout_used,
+            heldout_pool_size,
+        ) = measure_single_thread(
             snapshot,
             staged_binary,
+            staged_sha256,
             reps=reps,
             warmup=warmup,
             expected_build_digest=build_digest,
             job_deadline=job_deadline,
         )
 
-        verify_tripwire(snapshot)
+        verify_tripwire(
+            snapshot,
+            staged_binary,
+            staged_sha256,
+            job_deadline=job_deadline,
+        )
 
     median_wall_s = statistics.median(wall_samples)
     median_cpu_s = statistics.median(cpu_samples)
@@ -1738,6 +2869,7 @@ def run_all(
         "build_wall_s": round(build_wall_s, 3),
         "pinned": pinned_flag,
         "heldout_used": heldout_used,
+        "heldout_pool_size": heldout_pool_size,
     }
 
 
@@ -1745,10 +2877,11 @@ def main() -> int:
     try:
         payload = run_all()
     except VerifierCheckError as exc:
-        sys.stderr.write(f"verify_cpu_hotpath: FAIL: {exc}\n")
+        sys.stderr.write(f"verify_cpu_hotpath: FAIL: {_format_single_line(str(exc))}\n")
         return 1
     except Exception as exc:
-        sys.stderr.write(f"verify_cpu_hotpath: FAIL: unexpected {type(exc).__name__}: {exc}\n")
+        detail = _format_single_line(f"{type(exc).__name__}: {exc}")
+        sys.stderr.write(f"verify_cpu_hotpath: FAIL: unexpected {detail}\n")
         return 1
     sys.stdout.write(json.dumps(payload, separators=(", ", ": ")) + "\n")
     sys.stdout.flush()
