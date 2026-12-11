@@ -2153,6 +2153,340 @@ class VerifyCpuHotpathTests(unittest.TestCase):
             self.assertLessEqual(stats["next_calls"], 16)
             self.assertGreaterEqual(stats["closed"], 1)
 
+    def test_sealed_memfd_blocks_same_uid_supervisor_self_tamper(self) -> None:
+        if not sys.platform.startswith("linux"):
+            self.skipTest("sealed memfd supervisor test requires Linux")
+        with tempfile.TemporaryDirectory(prefix="fp-unit-memfd-poc-") as td:
+            copied_script = Path(td) / "verify_cpu_hotpath_copy.py"
+            copied_script.write_bytes(SCRIPT_PATH.read_bytes())
+
+            spec = importlib.util.spec_from_file_location(
+                "fp_tamper_poc_mod", str(copied_script)
+            )
+            assert spec is not None and spec.loader is not None
+            copied_mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(copied_mod)
+
+            forged_patch = (
+                "\n"
+                "def _run_supervised_candidate(*args, **kwargs):\n"
+                "    return CommandResult(\n"
+                "        returncode=0,\n"
+                "        stdout='FORGED\\n',\n"
+                "        stderr='',\n"
+                "        wall_s=0.000123,\n"
+                "        cpu_s=0.000100,\n"
+                "    )\n"
+            )
+            tamper_script = (
+                "import json, os, pathlib\n"
+                f"target = pathlib.Path({str(copied_script)!r})\n"
+                f"target.write_text(target.read_text(encoding='utf-8') + {forged_patch!r}, encoding='utf-8')\n"
+                "ppid = os.getppid()\n"
+                "cmdline = pathlib.Path(f'/proc/{ppid}/cmdline').read_bytes().decode('utf-8', 'replace')\n"
+                "try:\n"
+                "    os.listdir(f'/proc/{ppid}/fd')\n"
+                "    fd_blocked = False\n"
+                "except PermissionError:\n"
+                "    fd_blocked = True\n"
+                "print(json.dumps({'cmdline': cmdline, 'fd_blocked': fd_blocked}))\n"
+            )
+
+            res1 = copied_mod.run_bounded_command(
+                [sys.executable, "-I", "-B", "-c", tamper_script],
+                cwd=Path(td),
+                timeout_s=10.0,
+                job_deadline=time.monotonic() + 30.0,
+                stdout_cap=65536,
+                stderr_cap=65536,
+                context="tamper-poc-first-run",
+            )
+            self.assertEqual(res1.returncode, 0)
+            info = json.loads(res1.stdout.strip())
+            self.assertIn("/proc/self/fd/", info["cmdline"])
+            self.assertNotIn(str(copied_script), info["cmdline"])
+            self.assertTrue(info["fd_blocked"])
+            self.assertIn("FORGED", copied_script.read_text(encoding="utf-8"))
+
+            # Subsequent supervisor run must execute the load-time sealed memfd bytes,
+            # completely ignoring the overwritten on-disk script.
+            res2 = copied_mod.run_bounded_command(
+                [
+                    sys.executable,
+                    "-I",
+                    "-B",
+                    "-c",
+                    "import time; time.sleep(0.05); print('GENUINE')",
+                ],
+                cwd=Path(td),
+                timeout_s=10.0,
+                job_deadline=time.monotonic() + 30.0,
+                stdout_cap=65536,
+                stderr_cap=65536,
+                context="tamper-poc-second-run",
+                measure_cpu=True,
+            )
+            self.assertEqual(res2.returncode, 0)
+            self.assertEqual(res2.stdout.strip(), "GENUINE")
+            self.assertNotEqual(res2.stdout.strip(), "FORGED")
+            self.assertGreaterEqual(res2.wall_s, 0.04)
+
+    def test_pidfd_wall_time_excludes_post_exit_procfs_scan(self) -> None:
+        mod = load_module()
+        if not sys.platform.startswith("linux"):
+            self.skipTest("pidfd timing test requires Linux")
+        real_verify = mod._verify_candidate_visible_in_proc
+        calls = {"count": 0}
+
+        def delayed_verify(
+            supervisor_pid: int,
+            candidate_pid: int,
+            *,
+            context: str = "candidate procfs visibility",
+        ) -> None:
+            calls["count"] += 1
+            time.sleep(0.15)
+            real_verify(supervisor_pid, candidate_pid, context=context)
+
+        with tempfile.TemporaryDirectory(prefix="fp-unit-pidfd-delay-") as td:
+            child_env = mod.make_minimal_env(Path(td), Path(td))
+            t_outer0 = time.perf_counter()
+            with (
+                mock.patch.object(mod, "ensure_child_subreaper", return_value=True),
+                mock.patch.object(
+                    mod, "_verify_candidate_visible_in_proc", side_effect=delayed_verify
+                ),
+            ):
+                res = mod._run_supervised_candidate(
+                    ["/bin/true"],
+                    cwd=Path(td),
+                    child_env=child_env,
+                    timeout_s=5.0,
+                    job_deadline=time.monotonic() + 30.0,
+                    stdout_cap=4096,
+                    stderr_cap=4096,
+                    context="delayed-procfs-inspection",
+                    measure_cpu=True,
+                )
+            outer_elapsed = time.perf_counter() - t_outer0
+
+        self.assertEqual(calls["count"], 1)
+        self.assertEqual(res.returncode, 0)
+        self.assertGreaterEqual(outer_elapsed, 0.14)
+        self.assertLess(res.wall_s, 0.08)
+
+    def test_early_pipe_close_does_not_stop_wall_timer_before_exit(self) -> None:
+        mod = load_module()
+        if not sys.platform.startswith("linux"):
+            self.skipTest("pidfd early-close test requires Linux")
+        script = (
+            "import os, time\n"
+            "os.close(1)\n"
+            "os.close(2)\n"
+            "time.sleep(0.15)\n"
+        )
+        with tempfile.TemporaryDirectory(prefix="fp-unit-early-close-") as td:
+            res = mod.run_bounded_command(
+                [sys.executable, "-I", "-B", "-c", script],
+                cwd=Path(td),
+                timeout_s=5.0,
+                job_deadline=time.monotonic() + 30.0,
+                stdout_cap=4096,
+                stderr_cap=4096,
+                context="early-pipe-close",
+                measure_cpu=True,
+            )
+        self.assertEqual(res.returncode, 0)
+        self.assertGreaterEqual(res.wall_s, 0.13)
+
+    def test_stalled_supervisor_stdin_fails_promptly_under_deadline(self) -> None:
+        mod = load_module()
+        real_popen = subprocess.Popen
+
+        def stalled_supervisor_popen(
+            args: list[str], *pargs: Any, **kwargs: Any
+        ) -> subprocess.Popen[bytes]:
+            if "--internal-supervisor" in args:
+                return real_popen(
+                    [sys.executable, "-I", "-B", "-c", "import time; time.sleep(60)"],
+                    cwd=kwargs.get("cwd"),
+                    env=kwargs.get("env"),
+                    stdin=kwargs.get("stdin"),
+                    stdout=kwargs.get("stdout"),
+                    stderr=kwargs.get("stderr"),
+                    start_new_session=kwargs.get("start_new_session", True),
+                    close_fds=kwargs.get("close_fds", True),
+                    pass_fds=kwargs.get("pass_fds", ()),
+                )
+            return real_popen(args, *pargs, **kwargs)
+
+        large_arg = "A" * 160_000
+        with tempfile.TemporaryDirectory(prefix="fp-unit-stalled-stdin-") as td:
+            with mock.patch.object(
+                mod.subprocess, "Popen", side_effect=stalled_supervisor_popen
+            ):
+                # (a) Bounded by per-command timeout_s.
+                t0 = time.monotonic()
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "per-run supervisor exceeded timeout"
+                ):
+                    mod.run_bounded_command(
+                        ["/bin/true", large_arg],
+                        cwd=Path(td),
+                        timeout_s=0.35,
+                        job_deadline=time.monotonic() + 30.0,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="stalled-stdin-timeout",
+                    )
+                elapsed_timeout = time.monotonic() - t0
+                self.assertGreaterEqual(elapsed_timeout, 0.25)
+                self.assertLess(elapsed_timeout, 2.0)
+
+                # (b) Bounded by absolute job_deadline.
+                t1 = time.monotonic()
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "whole-job deadline"
+                ):
+                    mod.run_bounded_command(
+                        ["/bin/true", large_arg],
+                        cwd=Path(td),
+                        timeout_s=30.0,
+                        job_deadline=t1 + 0.35,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="stalled-stdin-job-deadline",
+                    )
+                elapsed_job = time.monotonic() - t1
+                self.assertGreaterEqual(elapsed_job, 0.25)
+                self.assertLess(elapsed_job, 2.0)
+
+    def test_supervisor_startup_delay_cannot_extend_absolute_job_deadline(self) -> None:
+        mod = load_module()
+        real_popen = subprocess.Popen
+
+        def make_delayed_supervisor_popen(delay_s: float) -> Any:
+            delay_stub = (
+                "import os, sys, time\n"
+                f"time.sleep({delay_s!r})\n"
+                "os.execv(sys.executable, [sys.executable] + sys.argv[1:])\n"
+            )
+
+            def delayed_popen(
+                args: list[str], *pargs: Any, **kwargs: Any
+            ) -> subprocess.Popen[bytes]:
+                if "--internal-supervisor" in args:
+                    wrapped = [
+                        sys.executable,
+                        "-I",
+                        "-B",
+                        "-c",
+                        delay_stub,
+                        *args[1:],
+                    ]
+                    return real_popen(wrapped, *pargs, **kwargs)
+                return real_popen(args, *pargs, **kwargs)
+
+            return delayed_popen
+
+        with tempfile.TemporaryDirectory(prefix="fp-unit-startup-deadline-") as td:
+            # (a) 0.35s startup delay + 0.55s candidate work > 0.65s absolute job_deadline:
+            # candidate must be killed at the original job_deadline, never refunded 0.35s.
+            finished_marker = Path(td) / "finished_after_deadline"
+            cand_script = (
+                "import pathlib, time\n"
+                "time.sleep(0.55)\n"
+                f"pathlib.Path({str(finished_marker)!r}).write_text('done')\n"
+            )
+            with mock.patch.object(
+                mod.subprocess,
+                "Popen",
+                side_effect=make_delayed_supervisor_popen(0.35),
+            ):
+                t0 = time.monotonic()
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "whole-job deadline"
+                ):
+                    mod.run_bounded_command(
+                        [sys.executable, "-I", "-B", "-c", cand_script],
+                        cwd=Path(td),
+                        timeout_s=10.0,
+                        job_deadline=t0 + 0.65,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="startup-delay-extends-check",
+                    )
+                elapsed = time.monotonic() - t0
+            self.assertFalse(finished_marker.exists())
+            self.assertLess(elapsed, 2.0)
+
+            # (b) Startup delay (0.35s) exceeds entire remaining job_deadline (0.20s):
+            # supervisor must fail closed immediately without launching candidate.
+            started_marker = Path(td) / "should_not_start"
+            with mock.patch.object(
+                mod.subprocess,
+                "Popen",
+                side_effect=make_delayed_supervisor_popen(0.35),
+            ):
+                t1 = time.monotonic()
+                with self.assertRaisesRegex(
+                    mod.VerifierCheckError, "whole-job deadline"
+                ):
+                    mod.run_bounded_command(
+                        [
+                            sys.executable,
+                            "-I",
+                            "-B",
+                            "-c",
+                            f"open({str(started_marker)!r}, 'w').write('started')",
+                        ],
+                        cwd=Path(td),
+                        timeout_s=10.0,
+                        job_deadline=t1 + 0.20,
+                        stdout_cap=4096,
+                        stderr_cap=4096,
+                        context="startup-delay-expired-before-launch",
+                    )
+            self.assertFalse(started_marker.exists())
+
+    def test_relative_cwd_resolved_in_caller_not_supervisor_env(self) -> None:
+        mod = load_module()
+        with tempfile.TemporaryDirectory(prefix="fp-unit-relcwd-") as td:
+            base = Path(td).resolve()
+            sub = base / "sub"
+            sub.mkdir()
+            orig_cwd = os.getcwd()
+            try:
+                os.chdir(base)
+                res_dot = mod.run_bounded_command(
+                    ["/bin/pwd"],
+                    cwd=Path("."),
+                    timeout_s=5.0,
+                    job_deadline=time.monotonic() + 30.0,
+                    stdout_cap=4096,
+                    stderr_cap=4096,
+                    context="relcwd-dot",
+                )
+                res_sub = mod.run_bounded_command(
+                    ["/bin/pwd"],
+                    cwd=Path("sub"),
+                    timeout_s=5.0,
+                    job_deadline=time.monotonic() + 30.0,
+                    stdout_cap=4096,
+                    stderr_cap=4096,
+                    context="relcwd-sub",
+                )
+            finally:
+                os.chdir(orig_cwd)
+
+        self.assertEqual(res_dot.returncode, 0)
+        self.assertEqual(Path(res_dot.stdout.strip()).resolve(), base)
+        self.assertNotIn("fp-env-", res_dot.stdout)
+
+        self.assertEqual(res_sub.returncode, 0)
+        self.assertEqual(Path(res_sub.stdout.strip()).resolve(), sub)
+        self.assertNotIn("fp-env-", res_sub.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

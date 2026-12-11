@@ -67,16 +67,25 @@ Threat model and isolation boundaries:
       and after the build to catch untracked header/include mutations.
     - Process containment and accounting: on Linux, each candidate/helper
       invocation runs inside a dedicated per-run supervisor child process
-      (python3 -I -B) that sets PR_SET_CHILD_SUBREAPER on itself (never on
-      the caller process), verifies /proc PID namespace binding
-      (readlink /proc/self == pid) and /proc/self/mountinfo (failing closed
-      on restricted hidepid mounts), launches only the single candidate with
-      start_new_session, verifies the candidate PID is visible under the
-      supervisor in /proc before reaping it (closing partial/filtered procfs
-      visibility), enforces bounded per-stream stdout/stderr capture and
-      timeouts, kills -pgid and all /proc descendants, and requires BOTH a
-      clean /proc descendant scan AND kernel ECHILD from waitpid(-1, WNOHANG)
-      inside the dedicated supervisor before declaring containment clean.
+      (python3 -I -B) executed from a fresh per-run kernel-sealed memfd
+      (/proc/self/fd/<n>) populated from this script's own bytes snapshotted
+      once at module load time (preventing same-UID on-disk script tampering
+      between runs). Inside the supervisor, PR_SET_DUMPABLE(0) blocks same-UID
+      ptrace and /proc/<supervisor>/fd|mem access, PR_SET_CHILD_SUBREAPER is
+      enabled on the supervisor itself (never on the caller process), /proc
+      PID namespace binding (readlink /proc/self == pid) and
+      /proc/self/mountinfo (failing closed on restricted hidepid mounts) are
+      verified, only the single candidate is launched with start_new_session,
+      exact candidate exit time is timestamped via non-blocking Linux pidfd
+      readiness before post-exit /proc verification (so post-exit procfs scans
+      are never charged to verify_wall_s), the candidate PID is verified
+      visible under the supervisor in /proc while still an unreaped zombie,
+      non-blocking supervisor request delivery and result reads are bounded
+      under the caller's absolute monotonic deadline, bounded per-stream
+      stdout/stderr capture and timeouts are enforced, -pgid and all /proc
+      descendants are killed, and BOTH a clean /proc descendant scan AND
+      kernel ECHILD from waitpid(-1, WNOHANG) inside the dedicated supervisor
+      are required before declaring containment clean.
       The caller waits only on the single supervisor PID and never signals
       or reaps unrelated caller children. RUSAGE_CHILDREN is sampled inside
       the dedicated supervisor after reaping all descendants, and any
@@ -115,7 +124,13 @@ Threat model and isolation boundaries:
     - Kernel cgroup cpuset or 1-vCPU VM quota for hard thread/CPU enforcement
       (taskset affinity and CPU/wall ratio are not proof of thread count).
     - Outer supervisor (Witness / Firecracker) hard wall-clock kill deadline
-      and full PID-namespace / VM detached process-tree teardown.
+      and full PID-namespace / VM detached process-tree teardown. Note on
+      failure boundary: because each per-run supervisor and its candidate run
+      in separate sessions (start_new_session=True), an unexpected supervisor
+      crash or caller watchdog kill of the supervisor process group cannot
+      guarantee termination of the candidate's session/process group. Any
+      unexpected supervisor crash or watchdog kill fails closed and requires
+      outer VM/namespace teardown before reusing the environment.
 """
 
 from __future__ import annotations
@@ -123,6 +138,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 import ctypes
 import errno
+import fcntl
 import hashlib
 import json
 import math
@@ -168,6 +184,7 @@ VERIFY_FULL_TIMEOUT_S = 300
 ALTERED_CASE_TIMEOUT_S = 180
 TASKSET_PROBE_TIMEOUT_S = 10
 KILL_REAP_TIMEOUT_S = 5.0
+SUPERVISOR_SHUTDOWN_GRACE_S = KILL_REAP_TIMEOUT_S + 2.0
 
 BUILD_STDOUT_MAX_BYTES = 16 * 1024 * 1024
 VERIFY_STDOUT_MAX_BYTES = 8 * 1024 * 1024
@@ -202,6 +219,7 @@ CPU_RATIO_MIN_WALL_S = 0.05
 COLD_MEDIAN_MIN_WALL_S = 0.25
 MAX_COLD_MEDIAN_RATIO = 3.0
 
+PR_SET_DUMPABLE = 4
 PR_SET_CHILD_SUBREAPER = 36
 PR_GET_CHILD_SUBREAPER = 37
 _SUBREAPER_ENABLED = False
@@ -471,6 +489,29 @@ def ensure_child_subreaper() -> bool:
         fail(f"prctl(PR_SET_CHILD_SUBREAPER, 1) failed: errno={err}")
     _SUBREAPER_ENABLED = True
     return True
+
+
+def _disable_process_dumpable() -> None:
+    """Disable ptrace and same-UID /proc/<pid>/fd|mem access on the Linux supervisor."""
+    if not sys.platform.startswith("linux"):
+        return
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        prctl = libc.prctl
+        prctl.argtypes = [
+            ctypes.c_int,
+            ctypes.c_ulong,
+            ctypes.c_ulong,
+            ctypes.c_ulong,
+            ctypes.c_ulong,
+        ]
+        prctl.restype = ctypes.c_int
+        rc = prctl(PR_SET_DUMPABLE, 0, 0, 0, 0)
+    except OSError as exc:
+        fail(f"failed to load libc prctl for PR_SET_DUMPABLE: {exc}")
+    if rc != 0:
+        err = ctypes.get_errno()
+        fail(f"prctl(PR_SET_DUMPABLE, 0) failed: errno={err}")
 
 
 def parse_env_int(name: str, default: int, minimum: int, maximum: int) -> int:
@@ -793,6 +834,32 @@ def _read_regular_file_bytes(
             f"expected {expected_sha256}, got {digest}"
         )
     return bytes(buf), digest
+
+
+def _capture_self_script_bytes() -> tuple[bytes, str]:
+    """Snapshot this script's bytes once at load time before any candidate runs.
+
+    Skipped inside spawned --internal-supervisor subprocesses because they run
+    from a kernel-sealed memfd (/proc/self/fd/<n>) and never spawn nested
+    supervisors.
+    """
+    if (
+        (len(sys.argv) >= 2 and sys.argv[1] == "--internal-supervisor")
+        or str(__file__).startswith("/proc/self/fd/")
+    ):
+        return b"", ""
+    script_path = Path(__file__).resolve()
+    raw, digest = _read_regular_file_bytes(
+        script_path,
+        "snapshot verify_cpu_hotpath.py",
+        max_bytes=MAX_REGULAR_FILE_BYTES,
+    )
+    if not raw:
+        fail(f"snapshot verify_cpu_hotpath.py: empty script at {script_path}")
+    return raw, digest
+
+
+_SELF_SCRIPT_BYTES, _SELF_SCRIPT_SHA256 = _capture_self_script_bytes()
 
 
 def hash_regular_file(
@@ -2136,6 +2203,33 @@ def _reap_supervisor_descendants(
     return len(reaped_pids), len(killed_pids), remaining_alive_count, echild_clean
 
 
+def _open_candidate_pidfd(pid: int, context: str) -> int | None:
+    """Open a non-blocking Linux pidfd for candidate exit notification."""
+    if not sys.platform.startswith("linux"):
+        return None
+    if not hasattr(os, "pidfd_open"):
+        fail(f"{context}: os.pidfd_open is required on Linux")
+    nonblock_flag = getattr(os, "PIDFD_NONBLOCK", os.O_NONBLOCK)
+    try:
+        return os.pidfd_open(pid, nonblock_flag)
+    except OSError as exc:
+        if exc.errno == errno.EINVAL:
+            try:
+                pidfd = os.pidfd_open(pid, 0)
+            except OSError as exc2:
+                fail(f"{context}: os.pidfd_open({pid}) failed: {exc2}")
+            try:
+                os.set_blocking(pidfd, False)
+            except OSError as exc2:
+                try:
+                    os.close(pidfd)
+                except OSError:
+                    pass
+                fail(f"{context}: failed to set pidfd non-blocking: {exc2}")
+            return pidfd
+        fail(f"{context}: os.pidfd_open({pid}) failed: {exc}")
+
+
 def _run_supervised_candidate(
     cmd: list[str],
     *,
@@ -2152,17 +2246,19 @@ def _run_supervised_candidate(
     """Execute a single candidate inside a dedicated per-run subreaper supervisor.
 
     Sets PR_SET_CHILD_SUBREAPER on the supervisor itself, verifies /proc
-    namespace binding and mountinfo, verifies the candidate PID is visible
-    under this supervisor in /proc BEFORE reaping it, and requires BOTH a clean
-    /proc scan and kernel ECHILD from waitpid(-1, WNOHANG) before reporting
-    clean containment.
+    namespace binding and mountinfo, timestamps exact candidate exit via a
+    non-blocking Linux pidfd before post-exit /proc verification, verifies the
+    candidate PID is visible under this supervisor in /proc BEFORE reaping it,
+    and requires BOTH a clean /proc scan and kernel ECHILD from
+    waitpid(-1, WNOHANG) before reporting clean containment.
     """
     ensure_child_subreaper()
     verify_procfs_visibility(f"{context} supervisor preflight")
-    remaining = _check_job_deadline(job_deadline, context)
-    effective_timeout = min(float(timeout_s), remaining)
+    _check_job_deadline(job_deadline, context)
 
     ru_before = resource.getrusage(resource.RUSAGE_CHILDREN) if measure_cpu else None
+    t0_mono = time.monotonic()
+    call_deadline = min(t0_mono + float(timeout_s), float(job_deadline))
     t0 = time.perf_counter()
     try:
         proc = subprocess.Popen(
@@ -2193,12 +2289,16 @@ def _run_supervised_candidate(
     rc: int | None = None
     cleaned_up = False
     reap_attempted = False
+    exit_perf: float | None = None
     wall_s = 0.0
     cpu_s = 0.0
-    call_deadline = time.monotonic() + effective_timeout
+    pidfd: int | None = None
 
     sel = selectors.DefaultSelector()
     try:
+        pidfd = _open_candidate_pidfd(cand_pid, context)
+        if pidfd is not None:
+            sel.register(pidfd, selectors.EVENT_READ, ("pidfd", None, 0))
         sel.register(proc.stdout, selectors.EVENT_READ, ("stdout", stdout_buf, stdout_cap))
         sel.register(proc.stderr, selectors.EVENT_READ, ("stderr", stderr_buf, stderr_cap))
 
@@ -2209,7 +2309,14 @@ def _run_supervised_candidate(
                 break
             events = sel.select(timeout=min(wait_left, 0.2))
             for key, _ in events:
+                if key.data[0] == "pidfd":
+                    if exit_perf is None:
+                        exit_perf = time.perf_counter()
+                    sel.unregister(key.fileobj)
+            for key, _ in events:
                 stream_name, buf, cap = key.data
+                if stream_name == "pidfd":
+                    continue
                 try:
                     chunk = os.read(key.fd, 65536)
                 except BlockingIOError:
@@ -2228,7 +2335,10 @@ def _run_supervised_candidate(
                 break
 
         if not timed_out and cap_error is None:
-            # Verify candidate PID visibility BEFORE reaping it (alive or unreaped zombie).
+            if pidfd is not None and exit_perf is None:
+                fail(f"{context}: candidate streams closed without pidfd exit notification")
+            # Verify candidate PID visibility BEFORE reaping it (still an unreaped zombie
+            # on Linux because pidfd readiness does not reap).
             _verify_candidate_visible_in_proc(
                 supervisor_pid,
                 cand_pid,
@@ -2240,7 +2350,9 @@ def _run_supervised_candidate(
             except subprocess.TimeoutExpired:
                 timed_out = True
             else:
-                wall_s = time.perf_counter() - t0
+                if exit_perf is None:
+                    exit_perf = time.perf_counter()
+                wall_s = max(0.0, exit_perf - t0)
                 pgid_clean, pgid_perm_err = _ensure_process_group_empty(pgid)
                 reap_attempted = True
                 reaped_orphans, killed_orphans, alive_orphans, echild_clean = (
@@ -2279,6 +2391,12 @@ def _run_supervised_candidate(
     finally:
         exc_active = sys.exc_info()[0] is not None
         sel.close()
+        if pidfd is not None:
+            try:
+                os.close(pidfd)
+            except OSError:
+                pass
+            pidfd = None
         _kill_process_group(pgid)
         if proc.stdout is not None:
             try:
@@ -2351,12 +2469,57 @@ def _write_all_fd(fd: int, data: bytes) -> None:
         written += n
 
 
+def _create_sealed_supervisor_memfd(context: str) -> int:
+    """Create a fresh per-run kernel-sealed memfd holding the load-time script bytes."""
+    if not _SELF_SCRIPT_BYTES or not _SELF_SCRIPT_SHA256:
+        fail(f"{context}: in-memory supervisor script snapshot unavailable")
+    if hashlib.sha256(_SELF_SCRIPT_BYTES).hexdigest() != _SELF_SCRIPT_SHA256:
+        fail(f"{context}: in-memory supervisor script digest mismatch")
+    if not hasattr(os, "memfd_create") or not hasattr(os, "MFD_ALLOW_SEALING"):
+        fail(f"{context}: os.memfd_create with MFD_ALLOW_SEALING is required on Linux")
+    if not hasattr(fcntl, "F_ADD_SEALS"):
+        fail(f"{context}: fcntl.F_ADD_SEALS is required on Linux")
+    seals = (
+        fcntl.F_SEAL_WRITE
+        | fcntl.F_SEAL_SHRINK
+        | fcntl.F_SEAL_GROW
+        | fcntl.F_SEAL_SEAL
+    )
+    flags = getattr(os, "MFD_CLOEXEC", 0) | os.MFD_ALLOW_SEALING
+    try:
+        fd = os.memfd_create("fp-supervisor", flags)
+    except OSError as exc:
+        fail(f"{context}: os.memfd_create failed: {exc}")
+    try:
+        _write_all_fd(fd, _SELF_SCRIPT_BYTES)
+        os.lseek(fd, 0, os.SEEK_SET)
+        fcntl.fcntl(fd, fcntl.F_ADD_SEALS, seals)
+    except OSError as exc:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        fail(f"{context}: failed to populate or seal supervisor memfd: {exc}")
+    return fd
+
+
 def _supervisor_main(result_fd: int) -> int:
     """Entrypoint for the dedicated per-run subreaper supervisor subprocess."""
     try:
         os.set_inheritable(result_fd, False)
     except OSError:
         return 2
+
+    script_file = str(__file__)
+    if script_file.startswith("/proc/self/fd/"):
+        fd_suffix = script_file[len("/proc/self/fd/") :]
+        if fd_suffix.isdigit():
+            inherited_script_fd = int(fd_suffix)
+            if inherited_script_fd > 2 and inherited_script_fd != result_fd:
+                try:
+                    os.close(inherited_script_fd)
+                except OSError:
+                    pass
 
     def _send_frame(meta: dict[str, Any], out_b: bytes = b"", err_b: bytes = b"") -> None:
         meta_b = json.dumps(meta, separators=(",", ":")).encode("utf-8")
@@ -2370,6 +2533,7 @@ def _supervisor_main(result_fd: int) -> int:
 
     context = "supervisor"
     try:
+        _disable_process_dumpable()
         raw_req = sys.stdin.buffer.read(SUPERVISOR_REQ_MAX_BYTES + 1)
         if len(raw_req) > SUPERVISOR_REQ_MAX_BYTES:
             fail("supervisor: request exceeded size limit")
@@ -2379,12 +2543,16 @@ def _supervisor_main(result_fd: int) -> int:
         cwd = Path(str(req["cwd"]))
         child_env = {str(k): str(v) for k, v in req["child_env"].items()}
         timeout_s = float(req["timeout_s"])
-        job_remaining_s = float(req["job_remaining_s"])
+        if "job_deadline" not in req or req["job_deadline"] is None:
+            fail(f"{context}: missing job_deadline in supervisor request")
+        sup_job_deadline = float(req["job_deadline"])
+        if not math.isfinite(sup_job_deadline):
+            fail(f"{context}: non-finite job_deadline in supervisor request")
+        _check_job_deadline(sup_job_deadline, context)
         stdout_cap = int(req["stdout_cap"])
         stderr_cap = int(req["stderr_cap"])
         measure_cpu = bool(req["measure_cpu"])
         kill_reap_timeout_s = float(req.get("kill_reap_timeout_s", KILL_REAP_TIMEOUT_S))
-        sup_job_deadline = time.monotonic() + job_remaining_s
 
         res = _run_supervised_candidate(
             cmd,
@@ -2450,11 +2618,19 @@ def run_bounded_command(
 
     The caller never enables PR_SET_CHILD_SUBREAPER on itself, never calls
     waitpid(-1), and never signals or reaps any child other than the single
-    per-run supervisor process.
+    per-run supervisor process. On Linux, each supervisor runs from a fresh
+    per-run kernel-sealed memfd populated from script bytes snapshotted at
+    module load time.
     """
-    remaining = _check_job_deadline(job_deadline, context)
+    _check_job_deadline(job_deadline, context)
+    if not math.isfinite(job_deadline):
+        fail(f"{context}: non-finite job_deadline: {job_deadline!r}")
+    call_start = time.monotonic()
+    outer_timeout_deadline = call_start + float(timeout_s)
+    exec_deadline = min(outer_timeout_deadline, float(job_deadline))
+    resolved_cwd = Path(cwd).resolve()
     verify_procfs_visibility(f"{context} preflight")
-    effective_timeout = min(float(timeout_s), remaining)
+    _check_job_deadline(job_deadline, context)
 
     with private_tempdir("fp-env-", job_deadline=job_deadline) as env_root:
         home_dir = env_root / "home"
@@ -2470,26 +2646,50 @@ def run_bounded_command(
 
         req_payload = {
             "cmd": list(cmd),
-            "cwd": str(cwd),
+            "cwd": str(resolved_cwd),
             "child_env": child_env,
             "timeout_s": float(timeout_s),
-            "job_remaining_s": float(remaining),
+            "job_deadline": float(job_deadline),
             "stdout_cap": int(stdout_cap),
             "stderr_cap": int(stderr_cap),
             "context": context,
             "measure_cpu": bool(measure_cpu),
             "kill_reap_timeout_s": float(KILL_REAP_TIMEOUT_S),
         }
-        req_bytes = json.dumps(req_payload, separators=(",", ":")).encode("utf-8")
+        req_bytes = json.dumps(req_payload, separators=(",", ":"), allow_nan=False).encode(
+            "utf-8"
+        )
         if len(req_bytes) > SUPERVISOR_REQ_MAX_BYTES:
             fail(f"{context}: supervisor request exceeded size limit")
 
-        res_r_fd, res_w_fd = os.pipe()
+        _check_job_deadline(job_deadline, context)
+
+        script_fd: int | None = None
+        if sys.platform.startswith("linux"):
+            script_fd = _create_sealed_supervisor_memfd(context)
+
+        try:
+            res_r_fd, res_w_fd = os.pipe()
+        except OSError as exc:
+            if script_fd is not None:
+                try:
+                    os.close(script_fd)
+                except OSError:
+                    pass
+            fail(f"{context}: failed to create supervisor result pipe: {exc}")
+
+        if script_fd is not None:
+            supervisor_script_arg = f"/proc/self/fd/{script_fd}"
+            pass_fds: tuple[int, ...] = (res_w_fd, script_fd)
+        else:
+            supervisor_script_arg = str(Path(__file__).resolve())
+            pass_fds = (res_w_fd,)
+
         supervisor_cmd = [
             sys.executable,
             "-I",
             "-B",
-            str(Path(__file__).resolve()),
+            supervisor_script_arg,
             "--internal-supervisor",
             str(res_w_fd),
         ]
@@ -2503,13 +2703,21 @@ def run_bounded_command(
                 stderr=subprocess.PIPE,
                 start_new_session=True,
                 close_fds=True,
-                pass_fds=(res_w_fd,),
+                pass_fds=pass_fds,
             )
         except OSError as exc:
             os.close(res_r_fd)
-            os.close(res_w_fd)
             fail(f"{context}: failed to spawn per-run supervisor: {exc}")
-        os.close(res_w_fd)
+        finally:
+            try:
+                os.close(res_w_fd)
+            except OSError:
+                pass
+            if script_fd is not None:
+                try:
+                    os.close(script_fd)
+                except OSError:
+                    pass
 
         assert sup_proc.stdin is not None and sup_proc.stderr is not None
         res_buf = bytearray()
@@ -2518,23 +2726,20 @@ def run_bounded_command(
         sup_timed_out = False
         sup_cap_error: str | None = None
         sup_rc: int | None = None
-        sup_timeout_s = effective_timeout + KILL_REAP_TIMEOUT_S + 15.0
-        sup_deadline = time.monotonic() + sup_timeout_s
+        sup_shutdown_deadline = exec_deadline + SUPERVISOR_SHUTDOWN_GRACE_S
         res_fd_open = True
+        stdin_open = True
+        req_view = memoryview(req_bytes)
+        req_offset = 0
+        req_total = len(req_bytes)
 
         sel = selectors.DefaultSelector()
         try:
-            try:
-                sup_proc.stdin.write(req_bytes)
-                sup_proc.stdin.close()
-            except OSError:
-                try:
-                    sup_proc.stdin.close()
-                except OSError:
-                    pass
-
+            os.set_blocking(sup_proc.stdin.fileno(), False)
             os.set_blocking(res_r_fd, False)
             os.set_blocking(sup_proc.stderr.fileno(), False)
+
+            sel.register(sup_proc.stdin, selectors.EVENT_WRITE, ("stdin", None, 0))
             sel.register(res_r_fd, selectors.EVENT_READ, ("result", res_buf, res_cap))
             sel.register(
                 sup_proc.stderr,
@@ -2543,13 +2748,45 @@ def run_bounded_command(
             )
 
             while sel.get_map():
-                wait_left = sup_deadline - time.monotonic()
+                active_deadline = exec_deadline if stdin_open else sup_shutdown_deadline
+                wait_left = active_deadline - time.monotonic()
                 if wait_left <= 0.0:
                     sup_timed_out = True
                     break
                 events = sel.select(timeout=min(wait_left, 0.2))
                 for key, _ in events:
                     stream_name, buf, cap = key.data
+                    if stream_name == "stdin":
+                        try:
+                            n = os.write(key.fd, req_view[req_offset:])
+                        except BlockingIOError:
+                            continue
+                        except (BrokenPipeError, OSError):
+                            sel.unregister(key.fileobj)
+                            try:
+                                sup_proc.stdin.close()
+                            except OSError:
+                                pass
+                            stdin_open = False
+                            continue
+                        if n <= 0:
+                            sel.unregister(key.fileobj)
+                            try:
+                                sup_proc.stdin.close()
+                            except OSError:
+                                pass
+                            stdin_open = False
+                            continue
+                        req_offset += n
+                        if req_offset >= req_total:
+                            sel.unregister(key.fileobj)
+                            try:
+                                sup_proc.stdin.close()
+                            except OSError:
+                                pass
+                            stdin_open = False
+                        continue
+
                     try:
                         chunk = os.read(key.fd, 65536)
                     except BlockingIOError:
@@ -2568,13 +2805,19 @@ def run_bounded_command(
                     break
 
             if not sup_timed_out and sup_cap_error is None:
-                wait_left = max(0.05, sup_deadline - time.monotonic())
+                wait_left = max(0.05, sup_shutdown_deadline - time.monotonic())
                 try:
                     sup_rc = sup_proc.wait(timeout=wait_left)
                 except subprocess.TimeoutExpired:
                     sup_timed_out = True
         finally:
             sel.close()
+            if stdin_open:
+                try:
+                    sup_proc.stdin.close()
+                except OSError:
+                    pass
+                stdin_open = False
             if res_fd_open:
                 try:
                     os.close(res_r_fd)
@@ -2592,59 +2835,63 @@ def run_bounded_command(
                 except subprocess.TimeoutExpired:
                     _kill_process_group(sup_proc.pid)
 
-    if sup_cap_error is not None:
-        fail(f"{context}: supervisor IPC error: {sup_cap_error}")
-    if sup_timed_out:
-        fail(f"{context}: per-run supervisor exceeded timeout ({sup_timeout_s:.1f}s)")
+        if sup_cap_error is not None:
+            fail(f"{context}: supervisor IPC error: {sup_cap_error}")
+        if sup_timed_out:
+            if time.monotonic() >= job_deadline:
+                fail(f"{context}: per-run supervisor exceeded whole-job deadline")
+            fail(f"{context}: per-run supervisor exceeded timeout ({float(timeout_s):.1f}s)")
 
-    if len(res_buf) < 12:
-        err_text = sup_err_buf.decode("utf-8", errors="replace").strip()[:400]
-        fail(
-            f"{context}: per-run supervisor exited {sup_rc} without result frame"
-            + (f" ({err_text})" if err_text else "")
+        if len(res_buf) < 12:
+            err_text = sup_err_buf.decode("utf-8", errors="replace").strip()[:400]
+            fail(
+                f"{context}: per-run supervisor exited {sup_rc} without result frame"
+                + (f" ({err_text})" if err_text else "")
+            )
+
+        meta_len, out_len, err_len = struct.unpack(">III", bytes(res_buf[:12]))
+        if (
+            meta_len > SUPERVISOR_META_MAX_BYTES
+            or out_len > stdout_cap
+            or err_len > stderr_cap
+            or len(res_buf) != 12 + meta_len + out_len + err_len
+        ):
+            fail(f"{context}: malformed supervisor result frame")
+
+        meta_start = 12
+        out_start = meta_start + meta_len
+        err_start = out_start + out_len
+        try:
+            meta = json.loads(bytes(res_buf[meta_start:out_start]).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            fail(f"{context}: corrupt supervisor metadata: {exc}")
+
+        if not isinstance(meta, dict) or not meta.get("ok"):
+            err_msg = (
+                str(meta.get("error"))
+                if isinstance(meta, dict) and meta.get("error")
+                else f"{context}: per-run supervisor failed (rc={sup_rc})"
+            )
+            fail(err_msg)
+
+        if sup_rc != 0:
+            fail(f"{context}: per-run supervisor exited nonzero ({sup_rc})")
+
+        try:
+            stdout_text = bytes(res_buf[out_start:err_start]).decode("utf-8")
+            stderr_text = bytes(res_buf[err_start:]).decode("utf-8")
+        except UnicodeDecodeError as exc:
+            fail(f"{context}: supervisor returned non-UTF-8 output: {exc}")
+
+        result = CommandResult(
+            returncode=int(meta["returncode"]),
+            stdout=stdout_text,
+            stderr=stderr_text,
+            wall_s=float(meta["wall_s"]),
+            cpu_s=float(meta["cpu_s"]),
         )
 
-    meta_len, out_len, err_len = struct.unpack(">III", bytes(res_buf[:12]))
-    if (
-        meta_len > SUPERVISOR_META_MAX_BYTES
-        or out_len > stdout_cap
-        or err_len > stderr_cap
-        or len(res_buf) != 12 + meta_len + out_len + err_len
-    ):
-        fail(f"{context}: malformed supervisor result frame")
-
-    meta_start = 12
-    out_start = meta_start + meta_len
-    err_start = out_start + out_len
-    try:
-        meta = json.loads(bytes(res_buf[meta_start:out_start]).decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        fail(f"{context}: corrupt supervisor metadata: {exc}")
-
-    if not isinstance(meta, dict) or not meta.get("ok"):
-        err_msg = (
-            str(meta.get("error"))
-            if isinstance(meta, dict) and meta.get("error")
-            else f"{context}: per-run supervisor failed (rc={sup_rc})"
-        )
-        fail(err_msg)
-
-    if sup_rc != 0:
-        fail(f"{context}: per-run supervisor exited nonzero ({sup_rc})")
-
-    try:
-        stdout_text = bytes(res_buf[out_start:err_start]).decode("utf-8")
-        stderr_text = bytes(res_buf[err_start:]).decode("utf-8")
-    except UnicodeDecodeError as exc:
-        fail(f"{context}: supervisor returned non-UTF-8 output: {exc}")
-
-    return CommandResult(
-        returncode=int(meta["returncode"]),
-        stdout=stdout_text,
-        stderr=stderr_text,
-        wall_s=float(meta["wall_s"]),
-        cpu_s=float(meta["cpu_s"]),
-    )
+    return result
 
 
 def read_commitment_id(example_dir: Path, *, job_deadline: float | None = None) -> str:
