@@ -2342,16 +2342,20 @@ def _run_supervised_candidate(
                 timed_out = True
                 break
             events = sel.select(timeout=min(wait_left, 0.2))
+            observed_at = time.monotonic()
+            if observed_at > active_deadline:
+                timed_out = True
+                break
             for key, _ in events:
                 if key.data[0] == "pidfd":
-                    if exit_perf is None:
+                    if exit_perf is None or exit_monotonic is None:
                         exit_perf = time.perf_counter()
-                        exit_monotonic = time.monotonic()
+                        exit_monotonic = observed_at
                     sel.unregister(key.fileobj)
-                    if exit_monotonic is not None and exit_monotonic > call_deadline:
+                    if exit_monotonic > call_deadline:
                         timed_out = True
                         break
-                    if post_exit_drain_deadline is None and exit_monotonic is not None:
+                    if post_exit_drain_deadline is None:
                         post_exit_drain_deadline = max(
                             call_deadline,
                             exit_monotonic + 0.05,

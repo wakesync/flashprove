@@ -3077,6 +3077,119 @@ class VerifyCpuHotpathTests(unittest.TestCase):
                         measure_cpu=True,
                     )
 
+    def test_late_pipe_drain_eof_after_grace_rejected(self) -> None:
+        mod = load_module()
+        if not sys.platform.startswith("linux"):
+            self.skipTest("pidfd exit deadline test requires Linux")
+
+        real_selector_cls = mod.selectors.DefaultSelector
+        real_monotonic = time.monotonic
+        verify_calls = {"count": 0}
+
+        def count_verify_calls(*args: Any, **kwargs: Any) -> None:
+            verify_calls["count"] += 1
+
+        class LateFinalDrainEofSelector:
+            def __init__(self, clock_ref: dict[str, float]) -> None:
+                self._inner = real_selector_cls()
+                self._clock = clock_ref
+                self._pidfd_obj: Any = None
+                self._pidfd_sent = False
+                self.pre_final_select_clock: float | None = None
+                self.delivered_late_last_eof = False
+
+            def register(self, fileobj: Any, events: int, data: Any = None) -> Any:
+                key = self._inner.register(fileobj, events, data)
+                if data is not None and data[0] == "pidfd":
+                    self._pidfd_obj = fileobj
+                return key
+
+            def unregister(self, fileobj: Any) -> Any:
+                res = self._inner.unregister(fileobj)
+                if fileobj is self._pidfd_obj:
+                    # Still strictly inside post-exit drain grace (1001.02 < 1001.045)
+                    # before the drain select() starts.
+                    self._clock["now"] = 1001.02
+                return res
+
+            def get_map(self) -> Any:
+                return self._inner.get_map()
+
+            def close(self) -> None:
+                self._inner.close()
+
+            def select(self, timeout: float | None = None) -> list[tuple[Any, int]]:
+                if not self._pidfd_sent:
+                    wait_until = real_monotonic() + 5.0
+                    while real_monotonic() < wait_until:
+                        events = self._inner.select(timeout=0.05)
+                        pidfd_events = [
+                            (k, m) for k, m in events if k.data[0] == "pidfd"
+                        ]
+                        if pidfd_events:
+                            self._pidfd_sent = True
+                            self._clock["now"] = 1000.995
+                            return pidfd_events
+                    raise AssertionError("timed out waiting for pidfd readiness")
+
+                remaining = len(self._inner.get_map())
+                if remaining > 1:
+                    wait_until = real_monotonic() + 5.0
+                    while real_monotonic() < wait_until:
+                        events = self._inner.select(timeout=0.05)
+                        if events:
+                            # Drain one stream EOF inside grace so only one pipe remains.
+                            return [events[0]]
+                    raise AssertionError("timed out waiting for first stream EOF")
+
+                # Drain select() for the LAST pending pipe starts inside grace (1001.02 < 1001.045),
+                # then returns the final EOF after post_exit_drain_deadline (1001.06 > 1001.045).
+                self.pre_final_select_clock = self._clock["now"]
+                wait_until = real_monotonic() + 5.0
+                while real_monotonic() < wait_until:
+                    events = self._inner.select(timeout=0.05)
+                    if events:
+                        self._clock["now"] = 1001.06
+                        self.delivered_late_last_eof = True
+                        return events
+                raise AssertionError("timed out waiting for final stream EOF")
+
+        cases = [
+            (1.0, 1001.0, 1030.0, "late-drain-eof-exec-deadline", "exceeded timeout"),
+            (30.0, 1030.0, 1001.0, "late-drain-eof-job-deadline", "whole-job deadline"),
+        ]
+        with tempfile.TemporaryDirectory(prefix="fp-unit-late-drain-eof-") as td:
+            child_env = mod.make_minimal_env(Path(td), Path(td))
+            for timeout_s, exec_deadline, job_deadline, ctx, err_pat in cases:
+                clock = {"now": 1000.99}
+                selector = LateFinalDrainEofSelector(clock)
+                with (
+                    mock.patch.object(mod, "ensure_child_subreaper", return_value=True),
+                    mock.patch.object(
+                        mod, "_verify_candidate_visible_in_proc", side_effect=count_verify_calls
+                    ),
+                    mock.patch.object(mod.time, "monotonic", side_effect=lambda c=clock: c["now"]),
+                    mock.patch.object(mod.selectors, "DefaultSelector", return_value=selector),
+                ):
+                    with self.assertRaisesRegex(mod.VerifierCheckError, err_pat):
+                        mod._run_supervised_candidate(
+                            ["/bin/true"],
+                            cwd=Path(td),
+                            child_env=child_env,
+                            timeout_s=timeout_s,
+                            exec_deadline=exec_deadline,
+                            job_deadline=job_deadline,
+                            stdout_cap=4096,
+                            stderr_cap=4096,
+                            context=ctx,
+                            measure_cpu=True,
+                        )
+                self.assertIsNotNone(selector.pre_final_select_clock)
+                assert selector.pre_final_select_clock is not None
+                self.assertLess(selector.pre_final_select_clock, 1001.045)
+                self.assertTrue(selector.delivered_late_last_eof)
+        self.assertEqual(verify_calls["count"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
