@@ -3,6 +3,16 @@
 Verification samples sum 16 full fv or 32 indexer runs without cached heads. Neither
 CLI accepts a job count: both inherit the selected Linux CPU mask. fv's
 stored toy YES is exit 4, unrelated to this driver's hostile exit 4.
+Only one offline stored case is staged, not a multi-key corpus. Counts are
+unique inputs, never repetitions. The 11 shared refusals include both names;
+indexer also takes proof.thin directly, unlike fv (12 refusals).
+
+Success is one flat numeric line. verify_wall_s and its extrema use the
+pack primary (verify_j1_wall_s or verifier_batch_wall_s). fv_verify_jN_wall_s
+aliases the issue's verify_jN_wall_s. On one CPU reuse j1 and report j8_cpus=1.
+Indexer has no fv timing or SIMD fields. alike_ok=0 means skipped. Failure
+has no stdout. SwarmLab must separately enforce Surface B (no print, exit,
+abort, process or syscall escapes in fast/) and isolate same-uid code.
 """
 
 import argparse
@@ -11,10 +21,11 @@ import hashlib
 import json
 import math
 import os
-import resource
+import re
 import select
 import shutil
 import signal
+import site
 import statistics
 import subprocess
 import sys
@@ -34,21 +45,21 @@ FLAGS = {
 }
 
 ROOT = Path(__file__).resolve().parents[1]
-FV = ROOT / "proved/out/fv"
-V = ROOT / "verifier/target/release/verifier"
+FV = Path("proved/out/fv")
+V = Path("verifier/target/release/verifier")
 
 
-def commands(x):
+def commands(x, root):
     ids = json.loads((x / "ids").read_text())
     plan, _, _, _, folder = next(
-        line.split() for line in (ROOT / "proved/programs.sums").read_text().splitlines() if " plan stored " in line
+        line.split() for line in (root / "proved/programs.sums").read_text().splitlines() if " plan stored " in line
     )
     g = x / "given"
     k = g / "keep"
     f = [
         FV,
         "verify",
-        ROOT / "proved/stored" / folder,
+        root / "proved/stored" / folder,
         "plan=" + plan,
         "toy=yes",
         "id=" + ids["weights"],
@@ -71,15 +82,45 @@ class Failure(Exception):
         self.code = code
 
 
-def frozen(root):
-    for name, digest in FLAGS.items():
-        path = root / name
-        if path.is_symlink() or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
-            raise Failure("frozen flags: " + name, 4)
+def digest(path):
+    if path.is_symlink() or not path.is_file():
+        raise Failure("not a regular file: " + path.name, 4)
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def frozen(root, index, dest=None):
+    manifest = root / "FILES"
+    if digest(manifest) != "f18bd1aa7434ca7db03f6bb3798004255600aa77eb88f605e6c090180d47f085":
+        raise Failure("FILES mismatch", 4)
+    if set((root / "proved/fast").glob("*.flags")) != {root / f for f in FLAGS if f.endswith(".flags")}:
+        raise Failure("flag set mismatch", 4)
+    for name, expected in FLAGS.items():
+        if digest(root / name) != expected:
+            raise Failure("flag digest mismatch: " + name, 4)
+    fast = {f"proved/fast/{f}.rs" for f in ("par", "simd", "simd_clmul", "heap")}
+    staged = {}
+    for line in manifest.read_text().splitlines():
+        expected, name = line.split(maxsplit=1)
+        source = root / name
+        editable = name.startswith("verifier/src/") if index else name in fast
+        observed = digest(source)
+        if not editable and observed != expected:
+            raise Failure("frozen mismatch: " + name, 4)
+        # Only manifest inputs enter the build. No targets, caches or local configs.
+        if dest and not name.startswith(("lean/", "lean-spec/", "readable/")):
+            target = dest / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(source, target)
+            # Native build overlays src with fast in its own copy.
+            target.chmod(target.stat().st_mode | 0o200)
+            staged[target] = observed
+            if digest(target) != observed:
+                raise Failure("copy mismatch: " + name, 4)
+    return staged
 
 
 def affinity(threads):
-    return sorted(os.sched_getaffinity(0))[:threads]
+    return sorted(os.sched_getaffinity(0), key=lambda n: (n == 0, n))[: min(threads, 8)]
 
 
 def subreaper():
@@ -88,43 +129,85 @@ def subreaper():
 
 
 def cleanup(p):
-    try:
-        os.killpg(p.pid, signal.SIGTERM)
-    except ProcessLookupError:
-        p.wait()
-        return
-    time.sleep(0.05)
     with suppress(ProcessLookupError):
         os.killpg(p.pid, signal.SIGKILL)
     p.wait()
-    with suppress(ChildProcessError):
-        while True:
-            os.waitpid(-p.pid, 0)
+    # Standalone single-threaded witness: orphaned setsid descendants are
+    # adopted here too. Reap each generation before looking for the next.
+    children = Path(f"/proc/self/task/{os.getpid()}/children")
+    while ids := children.read_text().split():
+        for pid in map(int, ids):
+            with suppress(ProcessLookupError):
+                os.kill(pid, signal.SIGKILL)
+            with suppress(ChildProcessError):
+                os.waitpid(pid, 0)
 
 
 class Runner:
-    def __init__(self, timeout):
+    def __init__(self, timeout, tmp, root):
         self.deadline = time.monotonic() + timeout
+        self.root, self.tmp = root, tmp
+        self.pins = {}
+        self.trees = {}
+        self.rss = 0
+        self.env = dict(
+            os.environ,
+            PYTHONPATH=str(root),
+            PYTHONUSERBASE=site.getuserbase(),  # retain installed packages under scratch HOME
+            PYTHONDONTWRITEBYTECODE="1",
+            RUSTUP_HOME=os.environ.get("RUSTUP_HOME", str(Path.home() / ".rustup")),
+            HOME=str(tmp),
+            TMPDIR=str(tmp),
+            CARGO_HOME=str(tmp / "cargo"),
+            XDG_CACHE_HOME=str(tmp / "cache"),
+            XDG_STATE_HOME=str(tmp / "state"),
+        )
         subreaper()
 
+    def seal(self, source, name):
+        expected = digest(source)
+        folder = self.tmp / name
+        folder.mkdir()
+        target = folder / source.name
+        shutil.copyfile(source, target)
+        target.chmod(0o500)
+        folder.chmod(0o500)
+        self.pins[target] = expected
+        self.check()
+        return target
+
+    def pin_tree(self, base):
+        files = set(base.rglob("*"))
+        self.trees[base] = files
+        self.pins.update({p: digest(p) for p in files if not p.is_dir()})
+
+    def check(self):
+        for base, files in self.trees.items():
+            if set(base.rglob("*")) != files or any(p.is_symlink() for p in files):
+                raise Failure("fixture tree changed", 4)
+        for path, expected in self.pins.items():
+            if digest(path) != expected:
+                raise Failure("integrity mismatch: " + path.name, 4)
+
     def run(self, cmd, cpus=None, budget=30, check=True):
+        self.check()
         start = time.monotonic()
         end = min(start + budget, self.deadline)
         if end <= start:
             raise Failure("deadline exceeded", 124)
-        with tempfile.TemporaryFile() as log:
+        with tempfile.TemporaryFile(dir=self.tmp) as log:
             mask = os.sched_getaffinity(0)
             try:
                 if cpus:
                     os.sched_setaffinity(0, cpus)
                 p = subprocess.Popen(
                     cmd,
-                    cwd=ROOT,
+                    cwd=self.root,
                     stdin=subprocess.DEVNULL,
                     stdout=log,
                     stderr=subprocess.STDOUT,
                     start_new_session=True,
-                    env=dict(os.environ, PYTHONPATH=str(ROOT), PYTHONDONTWRITEBYTECODE="1", OMP_NUM_THREADS="2"),
+                    env=self.env,
                 )
             finally:
                 if cpus:
@@ -137,10 +220,15 @@ class Runner:
                         raise Failure(f"timeout: {cmd[0]}", 124)
                 finally:
                     os.close(fd)
-                rc = p.wait()
+                _, status, usage = os.wait4(p.pid, 0)
+                rc = p.returncode = os.waitstatus_to_exitcode(status)
+                self.rss = usage.ru_maxrss
                 elapsed = time.monotonic() - start
             finally:
                 cleanup(p)
+            self.check()
+            if not check and log.seek(0, 2) > 65536:
+                raise Failure("oversized verifier output")
             log.seek(max(0, log.tell() - 65536))
             text = log.read(65536).decode(errors="replace")
             if check and rc:
@@ -159,16 +247,16 @@ def corpus_digest(root):
     return manifest.hexdigest()
 
 
-def prepare(tmp):
-    if corpus_digest(ROOT) != "d86db626131041a88cb0d684b6c8e3147b4b789b22d418832433bafd2faa7109":
+def prepare(tmp, root):
+    if corpus_digest(root) != "d86db626131041a88cb0d684b6c8e3147b4b789b22d418832433bafd2faa7109":
         raise Failure("stored fixture mismatch", 4)
-    x = shutil.copytree(ROOT / "examples/stored", tmp / "stored")
+    x = shutil.copytree(root / "examples/stored", tmp / "stored", copy_function=shutil.copyfile)
     path = x / "requests"
     path.write_text(json.dumps(dict(json.loads(path.read_text()), number=0, stops=[])) + "\n")
     return x
 
 
-def cases(x):
+def cases(x, index):
     proof = x / "given/proof"
     data = proof.read_bytes()
     for i in (0, len(data) // 2, len(data) - 1):
@@ -192,51 +280,92 @@ def cases(x):
     receipt["opening"] = opening[:8] + opening[72:136] + opening[8:72] + opening[136:]
     yield "swap opening blocks", path, json.dumps(receipt).encode() + b"\n"
 
+    for key in ("weights", "safeguard"):
+        path = x / f"given/keep/{key}.names"
+        yield key, path, path.read_bytes()[:-1]
+    if index:
+        path = x / "kit/proof.thin"
+        yield "program", path, path.read_bytes()[:-1]
 
-def adversarial(run, x, targets, result):
-    for label, path, data in cases(x):
+
+def adversarial(runner, x, cmd, mask, index=False):
+    refusals = {}
+    runner.check()
+    for label, path, data in cases(x, index):
         old = path.read_bytes()
+        expected = runner.pins[path]
         try:
             path.write_bytes(data)
-            result["adversarial_cases_tested"] += 1
-            for cmd, mask in targets:
-                rc, text, _ = run(cmd, mask, check=False)
-                if rc in (0, 2, 4, 5) or any(line.startswith("YES") for line in text.splitlines()):
-                    raise Failure(f"{cmd[0]} accepted {label}", 4)
-                if rc != 1 or not any(line.startswith("NO:") for line in text.splitlines()):
-                    raise Failure(f"{label}: no refusal ({rc}): {text[-300:]}")
+            runner.pins[path] = hashlib.sha256(data).hexdigest()
+            rc, text, _ = runner.run(cmd, mask, check=False)
+            lines = text.splitlines()
+            if rc in (0, 2, 4, 5) or any("YES" in line for line in lines):
+                raise Failure("accepted " + label, 4)
+            if rc != 1 or not lines or not lines[-1].startswith("NO:"):
+                raise Failure(f"{label}: no refusal ({rc})")
+            refusals[label] = lines[-1]
         finally:
             path.write_bytes(old)
-    result["adversarial_refusal_ok"] = True
+            runner.pins[path] = expected
+    return refusals
 
 
 def honest(run, cmd, mask, index=False):
     rc, text, elapsed = run(cmd, mask, check=False)
     lines = text.splitlines()
     if index:
-        expected = ["request 0: G 0, K 0, E 0", "request 0: bits 7"]
-        ok = rc == 0 and lines[:2] == expected and lines[-1].startswith("YES TOY UNCERTIFIED:")
-        verdict = lines[:-1]
+        # Pin every stable line from the frozen stored baseline, including
+        # batch, both columns of each head, index, scores and revealed bits.
+        stable = hashlib.sha256("\n".join(lines[:-1]).encode()).hexdigest()
+        ok = (
+            rc == 0
+            and stable == "2bd3739273779c70eb482fbfa758148f7c94fce19f5536471cca6c9f901d9ae7"
+            and re.fullmatch(r"YES TOY UNCERTIFIED: 1783474 bytes, 4 checks, 1 requests, [0-9]+\.[0-9]+ s", lines[-1])
+        )
     else:
         ok = (
             rc == 4
-            and "slot 0: YES, m 4, G 0, K 0, E 0, passed, bits 7" in lines
+            and len(lines) >= 3
+            and lines[1].startswith("fv ")
+            and lines[-2] == "slot 0: YES, m 4, G 0, K 0, E 0, passed, bits 7"
             and lines[-1].startswith("YES: 1 clients, of which 1 passed")
         )
-        verdict = [line for line in lines if not line.startswith("fv ")]
     if not ok:
-        raise Failure(f"{cmd[0]}: honest proof failed ({rc}): {text[-300:]}")
-    return verdict, elapsed
+        raise Failure(f"honest proof failed ({rc}): {text[-300:]}")
+    return lines, elapsed
 
 
-def suite(run, tmp):
+def parity(ref, actual, index, receipt):
+    if index:
+        # Both commands consume the same pinned receipt (including opening).
+        # fv reports m and pass, indexer reports check count and toy YES.
+        score = ", ".join(f"{k} {v}" for k, v in zip("GKE", receipt["score"], strict=True))
+        bits = f"bits {receipt['bits']}"
+        program = actual[2].split()[-1]
+        identity = actual[-2].split()[1]
+        if (
+            actual[:2] == [f"request 0: {score}", f"request 0: {bits}"]
+            and ref[-2] == f"slot 0: YES, m 4, {score}, passed, {bits}"
+            and any(line.startswith("batch.program binds " + program) for line in ref)
+            and ref[2].endswith(", index " + identity)
+        ):
+            return
+    elif ref[:1] + ref[2:] == actual[:1] + actual[2:]:
+        return
+    raise Failure("differential mismatch")
+
+
+def suite(run, tmp, verifier):
+    tmp.mkdir()
+    # own.scratch authorizes reuse by the successive upstream tests.
     (tmp / ".scratch").touch()
 
     def test(name, *args):
-        run([sys.executable, "-B", f"tests/{name}.py", *args], budget=120)
+        # Bound OpenMP for the untimed CPU prover tests, not measured verifiers.
+        run([sys.executable, "-B", f"tests/{name}.py", *args], affinity(2), budget=120)
 
     for name, args in [("binary", []), ("ops", ["bare"])]:
-        test(name, *args, "--cards", "2", "--dir", tmp, "--verifier", V)
+        test(name, *args, "--cards", "2", "--dir", tmp, "--verifier", verifier)
     test("tick", tmp / "tick", "--cards", "2")
     test("form", tmp)
     test(
@@ -249,9 +378,11 @@ def suite(run, tmp):
     )
 
 
-def compile_circuit(run, tmp, mask):
+def compile_circuit(run, tmp, mask, verifier):
     with tempfile.TemporaryDirectory(dir=tmp) as folder:
-        rc, text, elapsed = run([V, tmp / "circuit/program", "--tape", folder, "--blind", "1"], mask, check=False)
+        rc, text, elapsed = run(
+            [verifier, tmp / "circuit/program", "--tape", folder, "--blind", "1"], mask, check=False
+        )
         if rc != 6 or "THE TAPE AGREES in 2422 outputs" not in text:
             raise Failure("compiler: " + text[-300:])
         for name, digest in {
@@ -263,156 +394,179 @@ def compile_circuit(run, tmp, mask):
         return elapsed
 
 
-def build(run, tmp, index, args, result):
-    start = time.monotonic()
-    run(["sh", "proved/build.sh", "native"], budget=180)
-    if args.require_alike:
-        run(["sh", "proved/alike.sh"], budget=450)
-        if not index:
-            result["alike_ok"] = True
-    if index:
-        run(["sh", "build.sh", "verifier"], budget=350)
-        run(["make", "-C", "cpu", "-j", str(min(6, len(affinity(args.threads)))), "prove"], budget=240)
-    else:
-        # build.sh writes both variants to out/fv. Never replace native.
-        for name in ("VERSION", "rust-toolchain.toml"):
-            shutil.copy(ROOT / name, tmp)
-        for name in ("third_party", "proved"):
-            shutil.copytree(ROOT / name, tmp / name, ignore=shutil.ignore_patterns("out", ".lake", "target"))
-        run(["sh", tmp / "proved/build.sh", "plain"], budget=180)
-    result["build_wall_s"] = time.monotonic() - start
+def simd(run, native):
+    _, log, _ = run(["sh", "proved/build.sh", "test"], budget=180)
+    lines = log.splitlines()
+    prefix = "fast/ was compared with src/ for:"
+    summaries = [line for line in lines if line.startswith(prefix)]
+    kinds = lines[-1].removeprefix(prefix).split() if lines else []
+    if (
+        not lines
+        or summaries != [lines[-1]]
+        or not kinds
+        or [k for k in kinds if k != "web"][-1:] != [native]
+        or len(set(kinds)) != len(kinds)
+        or lines.count("fast agrees with src") != len(kinds)
+        or any(f"proved/fast/{kind}.flags" not in FLAGS for kind in kinds if kind != "web")
+    ):
+        raise Failure("same_simd incomplete")
 
 
-def bench(a, r, tmp):
-    runner = Runner(a.timeout)
-    run = runner.run
+def bench(a, tmp):
     index = a.profile == "verifier-indexer"
+    root = tmp / "source"
+    runner = Runner(a.timeout, tmp, root)
+    run = runner.run
     mask = affinity(a.threads)
-    frozen(ROOT)
-    if not index:
-        r["flags_digest_ok"] = True
-    build(run, tmp, index, a, r)
-    x = prepare(tmp)
-    f, v = commands(x)
-    plain = [tmp / "proved/out/fv", *f[1:]]
-    targets = [(v, mask), (f, mask[:1])] if index else [(f, mask), (f, mask[:1]), (plain, mask[:1])]
-    adversarial(run, x, targets, r)
+    staged = frozen(ROOT, index, root)
+    x = prepare(tmp, root)
+    f, v = commands(x, root)
+    for base in (x, f[2]):
+        runner.pin_tree(base)
+    receipt = json.loads((x / "given/receipts").read_text())
+    # Plain never compiles fast/. Keep the candidate sources out entirely.
+    plain = tmp / "plain"
+    plain.mkdir()
+    for name in ("VERSION", "rust-toolchain.toml"):
+        shutil.copy(root / name, plain)
+
+    def exclude_fast(folder, names):
+        return {"heap.rs", "par.rs", "simd.rs", "simd_clmul.rs"} if Path(folder).name == "fast" else set()
+
+    for name in ("proved", "third_party"):
+        shutil.copytree(root / name, plain / name, ignore=exclude_fast)
+    run(["sh", plain / "proved/build.sh", "plain"], budget=180)
+    oracle = [runner.seal(plain / FV, "oracle"), *f[1:]]
+    ref, _ = honest(run, oracle, mask[:1])
+    refusals = adversarial(runner, x, oracle, mask[:1])
+    result = dict(
+        bench_reps=a.reps,
+        pinned=1,
+        j1_cpus=1,
+        j8_cpus=len(mask),
+        alike_ok=0,
+        corpus_cases=1,
+        honest_verified=1,
+        differential_identical=1,
+        peak_rss_kib=0,
+    )
+    suite_dir = tmp / "suite"
     if index:
+        _, _, build = run(["sh", "build.sh", "verifier"], budget=350)
+        v[0] = runner.seal(root / V, "candidate")
+        (root / V).unlink()
+        (root / V).symlink_to(v[0])  # plan.blind uses this fixed path
+        run(["make", "-C", "cpu", "-j", str(len(affinity(6))), "prove"], budget=240)
+        runner.pins[root / "cpu/prove"] = digest(root / "cpu/prove")
         run(["sh", "build.sh", "test"], budget=300)
-        suite(run, tmp)
-        r["suite_tests_ok"] = True
-        fv, _ = honest(run, f, mask[:1])
-        ref, _ = honest(run, v, mask, True)
-        ids = json.loads((x / "ids").read_text())
-        if (
-            not all(any(l.startswith(k + " " + value + " ") for l in ref) for k, value in ids.items())
-            or not any("batch.program binds " + f[2].name in l for l in fv)
-            or "program ints " + f[2].name not in ref
-        ):
-            raise Failure("fv identity mismatch")
-        r["diff_fv_ok"] = True
+        suite(run, suite_dir, v[0])
+        runner.pins[suite_dir / "circuit/program"] = digest(suite_dir / "circuit/program")
     else:
-        _, log, _ = run(["sh", "proved/build.sh", "test"], budget=180)
-        if "fast agrees with src" not in log:
-            raise Failure("same_simd unavailable", 3)
-        r["same_simd_ok"] = True
-        ref, _ = honest(run, plain, mask[:1])
+        _, _, build = run(["sh", "proved/build.sh", "native"], budget=180)
+        f[0] = runner.seal(root / FV, "candidate")
+        pin = next(
+            line.split("=")[1]
+            for line in (root / "proved/pins").read_text().splitlines()
+            if line.startswith("charon_rust=")
+        )
+        if a.require_alike or run(["rustup", "run", pin, "rustc", "--version"], check=False)[0] == 0:
+            # The offline web MIR leg needs vendored sources, not compiled outputs.
+            shutil.copytree(ROOT / "proved/out/crates", root / "proved/out/crates")
+            run(["sh", "proved/alike.sh"], budget=450)
+            result["alike_ok"] = 1
+        native = honest(run, f, mask)[0][1].split(" for ")[-1].split(",")[0]
+        simd(run, native)
+        result["same_simd_ok"] = 1
+    result["build_wall_s"] = build
+    cmd = v if index else f
+
+    def verify(cpus):
+        actual, elapsed = honest(run, cmd, cpus, index)
+        parity(ref, actual, index, receipt)
+        return elapsed
+
+    def gate():
+        for cpus in [mask] if index or len(mask) == 1 else [mask, mask[:1]]:
+            rejected = adversarial(runner, x, cmd, cpus, index)
+            if not index and rejected != refusals:
+                raise Failure("refusal mismatch")
+            if not refusals.keys() <= rejected.keys():
+                raise Failure("missing refusal")
+            verify(cpus)
+        return rejected
+
+    before = gate()
+    result["altered_rejected"] = len(before)
 
     def batch(cpus):
         total = 0.0
         for _ in range(INDEX_BATCH if index else FV_BATCH):
-            verdict, t = honest(run, v if index else f, cpus, index)
-            if verdict != ref:
-                raise Failure("differential mismatch")
-            total += t
+            total += verify(cpus)
+            if i >= 0:
+                result["peak_rss_kib"] = max(result["peak_rss_kib"], runner.rss)
         return total
 
+    primary, secondary = [], []
     for i in range(-a.warmup, a.reps):
         first = batch(mask if index else mask[:1])
-        second = sum(compile_circuit(run, tmp, mask) for _ in range(2)) if index else batch(mask)
+        if index:
+            second = sum(compile_circuit(run, suite_dir, mask, v[0]) for _ in range(2))
+        else:
+            second = batch(mask) if len(mask) > 1 else first
         if i >= 0:
-            r["batch_samples_s" if index else "j1_samples_s"].append(first)
-            r["compile_samples_s" if index else "j8_samples_s"].append(second)
+            primary.append(first)
+            secondary.append(second)
+    if gate() != before:
+        raise Failure("refusals changed", 4)
+    runner.check()
+    if any(digest(path) != expected for path, expected in staged.items()):
+        raise Failure("staged source changed", 4)
+    first, second = map(statistics.median, (primary, secondary))
+    result.update(verify_wall_s=first, verify_wall_min_s=min(primary), verify_wall_max_s=max(primary))
     if index:
-        r.update(
-            verifier_batch_wall_s=statistics.median(r["batch_samples_s"]),
-            compile_circuit_wall_s=statistics.median(r["compile_samples_s"]),
-        )
+        result.update(verifier_batch_wall_s=first, compile_circuit_wall_s=second)
     else:
-        both = r["j1_samples_s"] + r["j8_samples_s"]
-        r.update(
-            diff_ok=True,
-            verify_j1_wall_s=statistics.median(r["j1_samples_s"]),
-            verify_j8_wall_s=statistics.median(r["j8_samples_s"]),
-            verify_wall_min_s=min(both),
-            verify_wall_max_s=max(both),
+        result.update(
+            verify_j1_wall_s=first, verify_j8_wall_s=second, fv_verify_j1_wall_s=first, fv_verify_j8_wall_s=second
         )
     if time.monotonic() > runner.deadline:
         raise Failure("total timeout", 124)
+    return result
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise Failure(message, 2)
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser()
-    p.add_argument("--profile", choices=["proved-fast", "verifier-indexer"], required=True)
-    for key, value in [("reps", 5), ("warmup", 1), ("threads", 8), ("timeout", DEFAULT_TOTAL_TIMEOUT_S)]:
-        p.add_argument("--" + key, type=float if key == "timeout" else int, default=value)
-    p.add_argument("--require-alike", action="store_true")
-    p.add_argument("--json", action="store_true")
-    a = p.parse_args(argv)
-    if a.reps > 100 or min(a.threads, a.reps, a.timeout) <= 0 or a.warmup < 0 or not math.isfinite(a.timeout):
-        p.error("invalid benchmark bounds")
-    r = dict(
-        ok=False,
-        profile=a.profile,
-        build_wall_s=0.0,
-        adversarial_refusal_ok=False,
-        adversarial_cases_tested=0,
-        reps=a.reps,
-        warmup=a.warmup,
-        corpus_id="stored-v1-x16" if a.profile == "proved-fast" else "stored-v1-x32-tick-x2",
-        peak_rss_kib=None,
-    )
-    if a.profile == "proved-fast":
-        r.update(
-            flags_digest_ok=False,
-            alike_ok=False if a.require_alike else None,
-            diff_ok=False,
-            same_simd_ok=False,
-            j1_samples_s=[],
-            j8_samples_s=[],
-            verify_j1_wall_s=0.0,
-            verify_j8_wall_s=0.0,
-            verify_wall_min_s=0.0,
-            verify_wall_max_s=0.0,
-        )
-    else:
-        r.update(
-            diff_fv_ok=False,
-            suite_tests_ok=False,
-            batch_samples_s=[],
-            compile_samples_s=[],
-            verifier_batch_wall_s=0.0,
-            compile_circuit_wall_s=0.0,
-        )
     try:
-        with tempfile.TemporaryDirectory(prefix="fp2-") as tmp:
-            bench(a, r, Path(tmp))
-        r["ok"] = True
-        code = 0
-    except (Failure, OSError, ValueError) as e:
-        print(e, file=sys.stderr)
-        code = e.code if isinstance(e, Failure) else 3 if isinstance(e, FileNotFoundError) else 1
-    try:
-        frozen(ROOT)
-    except Failure as e:
-        print(e, file=sys.stderr)
-        if "flags_digest_ok" in r:
-            r["flags_digest_ok"] = False
-        code = 4
-        r["ok"] = False
-    r["peak_rss_kib"] = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss or None
-    print(json.dumps(r, indent=None if a.json else 2))
-    return code
+        p = Parser()
+        p.add_argument("--profile", choices=["proved-fast", "verifier-indexer"], required=True)
+        for key, value in [("reps", 5), ("warmup", 1), ("threads", 8), ("timeout", DEFAULT_TOTAL_TIMEOUT_S)]:
+            p.add_argument("--" + key, type=float if key == "timeout" else int, default=value)
+        p.add_argument("--require-alike", action="store_true")
+        p.add_argument("--json", action="store_true")
+        p.add_argument("--work-dir", type=Path)
+        a = p.parse_args(argv)
+        if a.reps > 100 or min(a.threads, a.reps, a.timeout) <= 0 or a.warmup < 0 or not math.isfinite(a.timeout):
+            p.error("invalid benchmark bounds")
+        work = (a.work_dir or Path(tempfile.gettempdir())).resolve()
+        if work.is_relative_to(ROOT):
+            p.error("scratch must be outside checkout")
+        start = time.monotonic()
+        with tempfile.TemporaryDirectory(prefix="fp2-", dir=work) as tmp:
+            try:
+                result = bench(a, Path(tmp))
+            finally:
+                frozen(ROOT, a.profile == "verifier-indexer")
+        if time.monotonic() - start > a.timeout:
+            raise Failure("total timeout", 124)
+        print(json.dumps(result, allow_nan=False, separators=(",", ":")))
+        return 0
+    except Exception as e:
+        print(" ".join(str(e).split()) or type(e).__name__, file=sys.stderr)
+        return e.code if isinstance(e, Failure) else 3 if isinstance(e, FileNotFoundError) else 1
 
 
 if __name__ == "__main__":
