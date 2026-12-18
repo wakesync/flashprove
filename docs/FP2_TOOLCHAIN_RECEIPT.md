@@ -124,7 +124,7 @@ or mount points. Preflight checks RAM and filesystem headroom for Docker,
 the extracted tree, work disk, guest and staged images.
 
 The local ops builder is `robot-cluster/build_fp2_golden_rootfs.py`, SHA-256
-`73fb6c0bc99d48ec786162129816b2fab2872b82185ce9b4464b728009239590`.
+`83e8801c77f9f7d434c35d235edd856b127c5c4dac2cac776cb64f1bdd9beda5`.
 The gate checks `x86_64-v3/fv` unconditionally. Use a v3-tier host such as
 the fleet E5-1650 v3. The 4 GiB work disk and 4-vCPU, 8 GiB guest budget
 remain unmeasured until live Firecracker execution.
