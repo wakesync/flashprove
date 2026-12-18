@@ -90,7 +90,7 @@ PYTHONPATH=.:tests python3 tests/form.py "$D"          # 6.624, ok
   `requirements.txt` including dependencies. Additional PyPI wheel pins not
   in that file: pytest above, iniconfig 2.3.0, pluggy 1.6.0, pygments 2.19.2.
   The builder uses `docker build --no-cache` and removes its temporary tag.
-- Both guest paths keep `HOME=/home/agent` on the read-only root and use
+- Both guest paths keep the agent home directory on the read-only root and use
   `XDG_CACHE_HOME=/work/.cache` and `XDG_STATE_HOME=/work/.local/state`
   (uid 1000, mode 0700), outside `/work/repo`.
 
@@ -102,7 +102,7 @@ Both runs must see only `lo` via `ip -o link`, work as uid 1000, write both
 XDG directories, find Rust and g++, and import numpy, scipy, ortools, z3
 and pytest offline.
 
-1. On a guest exposing the v3 tier (not v4), run `make -C cpu -j CXX=g++`,
+1. On a guest exposing the v3 tier (not v4), run `make -C cpu -j4 CXX=g++`,
    unpack the programs, run the native/plain builds and Rust tests above,
    and check all five `SUMS` rows, including the baseline verifier. Require
    the stored toy `PASSED`, then `tests/flip.py` on a copy and exit 1 with
@@ -123,12 +123,32 @@ Firecracker processes, active thin mappings, open users, loop attachments
 or mount points. Preflight checks RAM and filesystem headroom for Docker,
 the extracted tree, work disk, guest and staged images.
 
-Both existing copies must agree with their `SHA256SUMS` entries. Retain the
-first live `.bak-v1` or rotate the side `.bak-prev`, with a checked `.sha256`
-sidecar in each directory. `--rollback` needs no repo and restores both copies
-and manifest entries; add the same two live flags for v1. No rollback is
-available before the first replacement. Failed swaps use local undo links to
-restore the prior generation. This is not cross-filesystem crash atomicity:
-after an abrupt stop, keep workers drained, reconcile images and manifests
-against `.fp2-undo` files, and move stale staging files aside before retrying.
-Image size and guest results remain unmeasured.
+The local ops builder is `robot-cluster/build_fp2_golden_rootfs.py`, SHA-256
+`93875e966b8d2c086425c1904e3b5a36a3e1784c2a3e07603d13aa24a7386fd4`.
+The gate checks `x86_64-v3/fv` unconditionally. Use a v3-tier host such as
+the fleet E5-1650 v3. The 4 GiB work disk and 4-vCPU, 8 GiB guest budget
+remain unmeasured until live Firecracker execution.
+
+Side publication and rollback use only `SHA256SUMS.fp2` in persist and RAM.
+They never read or change v1's `SHA256SUMS`. Live replacement and rollback
+require an exclusive maintenance window: no active workers or concurrent
+v1 `build_and_distribute_golden.py`. The FP2 lock does not cover that script.
+The builder reads the live manifest again after the build and checks for
+changes and holders before swapping. **Promotion breaks the v1 per-node
+smoke test and torch/v1-runtime consumers**: the CPU image omits `torch`,
+`pyarrow`, `tokenizers`, `gguf`, `pyyaml` and `uv`.
+
+`swarm-ramdisk-init.sh` restores only the kernel, live image and v1 manifest.
+After reboot, publishing the side image or running `--rollback` reseeds the
+missing RAM files from verified persistent state. Existing copies must agree.
+Rollback requires the persistent backup and matching `.sha256` sidecar, not
+a repo. It restores both images and manifests and reseeds missing RAM backup
+files. Add both live flags to restore the first `.bak-v1`. Side rollback swaps
+the target with `.bak-prev`; running it twice swaps back. Neither mode can
+roll back before the first replacement.
+
+Failed swaps use local undo links to restore the prior generation. This is
+not cross-filesystem crash atomicity: after an abrupt stop, keep workers
+drained, reconcile images and manifests against `.fp2-undo` files, and move
+stale staging files aside before retrying. Image size and guest results
+remain unmeasured.
