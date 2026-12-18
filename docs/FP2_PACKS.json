@@ -1,0 +1,263 @@
+{
+  "schema": "flashprove2.swarmlab_packs.v1",
+  "repo_url": "https://github.com/wakesync/flashprove",
+  "upstream_url": "https://github.com/anthropics/FlashProve",
+  "upstream_version": "0.20.0",
+  "upstream_commit": "c0b901329435f3060a9b98720529ef1d5575ae69",
+  "fork_sync_commit": "e836ce8446c8e8b0a1b86a377f3c87f003999e4b",
+  "legacy_v016_branch": "legacy/v0.16.0",
+  "legacy_v016_tag": "v0.16.0-fork-final",
+  "packs": [
+    {
+      "problem_id": "fp2-proved-fast-cpu",
+      "track": "1",
+      "status": "ready_for_harness",
+      "hardware_tier": "cpu_firecracker",
+      "mirror_profile": "fp2-cpu-mirror",
+      "metric_key": "verify_j1_wall_s",
+      "secondary_metrics": [
+        "verify_j8_wall_s",
+        "verify_wall_min_s",
+        "verify_wall_max_s",
+        "build_wall_s"
+      ],
+      "direction": "minimize",
+      "allowed_paths": [
+        "proved/fast/simd.rs",
+        "proved/fast/simd_clmul.rs",
+        "proved/fast/par.rs",
+        "proved/fast/heap.rs"
+      ],
+      "frozen_paths": [
+        "proved/src/**",
+        "proved/FV/**",
+        "proved/bin/**",
+        "proved/tests/**",
+        "proved/web/**",
+        "proved/build.sh",
+        "proved/check.sh",
+        "proved/alike.sh",
+        "proved/flags",
+        "proved/pins",
+        "proved/fast/cpu.rs",
+        "proved/fast/*.flags",
+        "examples/**",
+        "scripts/**",
+        "tests/**",
+        "lean/**",
+        "third_party/**"
+      ],
+      "oracle_tiers": [
+        "tier0_patch_guard_and_static_ast",
+        "tier1_same_simd_and_differential_fv_plain",
+        "tier1_adversarial_bitflip_refusal",
+        "tier2_alike_mir_parity"
+      ],
+      "verifier_command": [
+        "python3",
+        "-B",
+        "scripts/bench_fp2_verifier.py",
+        "--profile",
+        "proved-fast"
+      ],
+      "witness_timeout_seconds": 1200,
+      "imported_baseline_reference": {
+        "evidence": "CLAIMED_ONLY",
+        "source": "proved/README.md (Xeon 6975P-C, single-core v3/v4 median of 3)",
+        "notes": "fastest 1K: 0.2-0.4s, fastest 256K: 2.2-2.7s, long-bf16 total: 1.7-2.8s; local Witness baseline must be measured on target hardware."
+      }
+    },
+    {
+      "problem_id": "fp2-verifier-indexer-cpu",
+      "track": "3",
+      "status": "ready_for_harness",
+      "hardware_tier": "cpu_firecracker",
+      "mirror_profile": "fp2-cpu-mirror",
+      "metric_key": "verifier_batch_wall_s",
+      "secondary_metrics": [
+        "compile_circuit_wall_s",
+        "build_wall_s"
+      ],
+      "direction": "minimize",
+      "allowed_paths": [
+        "verifier/src/**"
+      ],
+      "frozen_paths": [
+        "verifier/Cargo.toml",
+        "build.sh",
+        "proved/**",
+        "client/**",
+        "examples/**",
+        "scripts/**",
+        "tests/**",
+        "lean/**",
+        "third_party/**"
+      ],
+      "oracle_tiers": [
+        "tier0_patch_guard_and_static_ast",
+        "tier1_differential_fv_and_klv_parity",
+        "tier1_binary_ops_form_tests",
+        "tier1_adversarial_bitflip_refusal"
+      ],
+      "verifier_command": [
+        "python3",
+        "-B",
+        "scripts/bench_fp2_verifier.py",
+        "--profile",
+        "verifier-indexer"
+      ],
+      "witness_timeout_seconds": 1200,
+      "imported_baseline_reference": {
+        "evidence": "CLAIMED_ONLY",
+        "source": "upstream v0.20.0",
+        "notes": "Measure deterministic baseline on robot-swarm Firecracker hardware once scripts/bench_fp2_verifier.py lands."
+      }
+    },
+    {
+      "problem_id": "fp2-proved-core-verified",
+      "track": "2",
+      "status": "blocked_on_formal_image",
+      "hardware_tier": "formal_lean_host",
+      "mirror_profile": "fp2-formal-mirror",
+      "metric_key": "fv_plain_wall_s",
+      "secondary_metrics": [
+        "fv_native_wall_s",
+        "fv_wasm_wall_s",
+        "lean_build_wall_s"
+      ],
+      "direction": "minimize",
+      "allowed_paths": [
+        "proved/src/**",
+        "proved/FV/Proof/**",
+        "proved/FV/Op/**",
+        "proved/FV/Sound/**",
+        "proved/FV/Gen/**"
+      ],
+      "frozen_paths": [
+        "proved/FV/Top.lean",
+        "proved/FV/TopTwin.lean",
+        "proved/FV/TopJudge.lean",
+        "proved/FV/TopMain.lean",
+        "proved/FV/Given.lean",
+        "proved/Final.lean",
+        "proved/flags",
+        "proved/pins",
+        "proved/names.txt",
+        "proved/build.sh",
+        "proved/check.sh",
+        "proved/alike.sh",
+        "proved/translate.sh",
+        "lean/**",
+        "examples/**",
+        "scripts/**"
+      ],
+      "oracle_tiers": [
+        "tier0_patch_guard_and_no_sorry_axiom_gate",
+        "tier1_fv_differential_and_bitflip_refusal",
+        "tier2_alike_mir_parity",
+        "tier3_charon_aeneas_lean_kernel_replay"
+      ],
+      "verifier_command": [
+        "python3",
+        "-B",
+        "scripts/bench_fp2_formal_core.py"
+      ],
+      "witness_timeout_seconds": 3600,
+      "imported_baseline_reference": {
+        "evidence": "CLAIMED_ONLY",
+        "source": "proved/README.md (plain build single-core median)",
+        "notes": "fastest 1K plain: 0.9s, fastest 256K plain: 7.3s, long-bf16 total plain: 5.7-9.2s."
+      }
+    },
+    {
+      "problem_id": "fp2-planner-protocol-opt",
+      "track": "4",
+      "status": "blocked_on_formal_image",
+      "hardware_tier": "formal_lean_host",
+      "mirror_profile": "fp2-formal-mirror",
+      "metric_key": "proof_bytes",
+      "secondary_metrics": [
+        "vk_packed_bytes",
+        "plan_wall_s",
+        "klv_total_soundness_bits",
+        "klv_min_round_bits"
+      ],
+      "direction": "minimize",
+      "allowed_paths": [
+        "plan/**"
+      ],
+      "frozen_paths": [
+        "plan/audit/**",
+        "plan/unique.py",
+        "plan/forced.py",
+        "plan/bounds.py",
+        "lean/**",
+        "proved/**",
+        "statement/**",
+        "examples/**",
+        "scripts/**",
+        "tests/**"
+      ],
+      "oracle_tiers": [
+        "tier0_patch_guard_and_static_ast",
+        "tier1_cpu_prove_and_fv_roundtrip",
+        "tier2_cpsat_unique_and_z3_forced",
+        "tier3_lean_klv_keep_and_klv_count_120_128"
+      ],
+      "verifier_command": [
+        "python3",
+        "-B",
+        "scripts/bench_fp2_planner.py"
+      ],
+      "witness_timeout_seconds": 3600,
+      "imported_baseline_reference": {
+        "evidence": "CLAIMED_ONLY",
+        "source": "RESULTS.md (format IV listed keys)",
+        "notes": "fastest 1K: 23.2 MB (121.0 Lean bits), hidden 1K: 23.6 MB (120.5 bits), bf16 1K: 23.9 MB (120.2 bits), fastest 256K: 101 MB."
+      }
+    },
+    {
+      "problem_id": "fp2-gpu-prover-h100",
+      "track": "5",
+      "status": "blocked_on_h100_baseline",
+      "hardware_tier": "gpu_h100",
+      "mirror_profile": "fp2-cpu-mirror",
+      "metric_key": "prover_tok_per_s_per_h100",
+      "secondary_metrics": [
+        "prover_peak_vram_gib",
+        "batch_wall_s"
+      ],
+      "direction": "maximize",
+      "allowed_paths": [
+        "prover/**"
+      ],
+      "frozen_paths": [
+        "cpu/**",
+        "proved/**",
+        "verifier/**",
+        "plan/**",
+        "lean/**",
+        "tests/**",
+        "examples/**",
+        "scripts/**"
+      ],
+      "oracle_tiers": [
+        "tier0_patch_guard_and_static_ast",
+        "tier1_cpu_cutline_byte_parity",
+        "tier1_fv_and_klv_proof_acceptance",
+        "tier1_replay_zk_and_nonce_minimality"
+      ],
+      "verifier_command": [
+        "python3",
+        "-B",
+        "scripts/bench_fp2_gpu_prover.py"
+      ],
+      "witness_timeout_seconds": 3600,
+      "imported_baseline_reference": {
+        "evidence": "CLAIMED_ONLY",
+        "source": "README.md (8x H100 Maverick full batches)",
+        "notes": "fastest 1K: 3680 tok/s/H100, fastest 8K: 1630, hidden 1K: 2900, bf16 1K: 852, fastest 128K: 430."
+      }
+    }
+  ]
+}
