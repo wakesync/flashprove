@@ -1,0 +1,23 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# A small frame for tests.
+model Bf16 {
+  numerics = bf16
+  vocab = 2048
+  used_tokens = private
+  context = 1024
+  softmax = exact_scores
+  private d_model <= 256
+  private heads <= 4
+  private kv_heads <= 2
+  private d_expert <= 128
+  private experts <= 8
+  private eps
+  private depth <= 1
+  norm = RMSNorm(eps = eps)
+  mlp = MLP(hidden = private <= 256, act = silu, gated)
+  half = MLP(hidden = d_expert, act = silu, gated)
+  moe = MoE(experts = experts, top_k = 1, router = sigmoid, weight = on_input, expert = half, shared = half)
+  rope = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = RoPE(theta = 500000))
+  plain = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = none)
+  layers = depth * [[rope | plain, mlp | moe]]
+}

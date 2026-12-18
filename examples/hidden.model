@@ -1,0 +1,88 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# A class of three families. The verifier isn't told which one the model is of.
+# Each block ends in a residual sum and an RMSNorm, whose numbers are in the file of constants.
+model LlamaLike {
+  numerics = int_transformer
+  # Formats, shifts, and which numbers are private. ./fp full puts them in.
+  constants = file("llama-like.constants", 0x7afe06563e3c07d2939e4d1d57c729f630fc1ada8bc4c46e5cca3726bc8a252a)
+  scales = private
+  range_check = commit_proof
+  vocab = 262144
+  used_tokens = private
+  context = 1024
+  private d_model <= 5632 step 512
+  private kv_heads <= 32 step 4
+  private heads <= 252 step 4
+  private experts <= 512 step 32
+  private d_expert <= 8192 step 128
+  private depth <= 48
+  private rope = RoPE(rotation = private, amplitude = private, table = recurrence)
+
+  attn = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, first_kv = int(23), pos = none | rope,
+                   score_scale = private, softmax = exp16, pv_shift = 40)
+  mlp = MLP(hidden = private <= 32768 step 128, gated, act = piecewise_bits(coefs = private))
+  moe = MoE(experts = experts, top_k = 1, weight = on_input, gate = sigmoid11,
+            expert = MLP(mlp, hidden = d_expert), shared = mlp)
+  head = Head(proj = Linear)
+  layers = depth * [[attn, mlp | moe]]
+}
+
+model NemotronLike {
+  numerics = int_hybrid
+  # Formats, shifts, and which numbers are private. ./fp full puts them in.
+  constants = file("nemotron-like.constants", 0x370e512cd0a8f3d4f9042feebfb0de1bba70747e67a4b691d335d23d3aba7c35)
+  scales = private
+  vocab = 262144
+  used_tokens = private
+  context = 1024
+  private d_model <= 5120 step 512
+  private kv_heads <= 32
+  private heads <= 256 step 4
+  private experts <= 512 step 8
+  private top_k <= 24
+  private d_expert <= 8192 step 256
+  private d_shared <= 8192 step 256
+  private groups <= 8
+  private ssm_heads <= 128 step 2
+  private depth <= 48
+  private ssm_eps
+
+  mamba = Mamba2(heads = ssm_heads, groups = groups, head_dim = 64, state = 128, conv = 4,
+                 precision = high | low, norm_eps = ssm_eps, scan = standard)
+  attn = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = none, softmax = exp)
+  up = CodedLinear(bytes = 2, ref_row_norm = 979) | CodedLinear(bytes = 3, ref_row_norm = 845)
+  moe = MoE(experts = experts, top_k = top_k, router = sigmoid, selection_bias, normalize = chosen, latent = 1024,
+            expert = MLP(hidden = d_expert, act = relu2_routed, up = up, down = PackedLinear),
+            shared = MLP(hidden = d_shared, act = relu2_shared, up = CodedLinear, down = Linear))
+  layers = depth * [[mamba, attn | moe] | [attn | moe]]
+}
+
+# Wider than any standard architecture. Converters lay heads of up to 256, norms of q and k, and up to 8 chosen experts into it.
+model General {
+  numerics = int_general
+  # Formats, shifts, and which numbers are private. ./fp full puts them in.
+  constants = file("general.constants", 0xea02b712e43d4e43f39d29d09c8ae8f5113f0ca94a2a4a26cf3a439dbff143c7)
+  scales = private
+  vocab = 262144
+  used_tokens = private
+  context = 1024
+  bias_block = private
+  private d_model <= 5632 step 512
+  private heads <= 128 step 4
+  private experts <= 256 step 8
+  private expert_tiles <= 64
+  private depth <= 48
+  private rope_a = RoPE(rotation = private, amplitude = private, table = recurrence, head_sets = 2)
+  private rope_b = RoPE(rotation = private, amplitude = private, table = recurrence, head_sets = 2)
+
+  attn = Attention(heads = heads, kv_heads = heads, head_dim = 128, first_kv = int(23), pos = none | rope_a | rope_b,
+                   q_norm = Scale | HeadNorm, k_norm = Scale | HeadNorm, softmax = exp, pv_shift = 40, out_norm = Scale | OutNorm)
+  mlp = TiledMLP(tile = 128, dense_tiles = private <= 256, experts = experts, expert_tiles = expert_tiles,
+                 top_k = private 0 <= 8, out_norm = Scale | OutNorm)
+  layers = depth * [[attn, mlp]]
+}
+
+model Hidden = LlamaLike | NemotronLike | General {
+  require activations(head_weight = 17, max = 576, tail = [512, 384, 32], checkpoints = 24, row_scalars = 384)
+  require weights(pair = [1792, 512, 2048], last = [256, 256, 1024])
+}

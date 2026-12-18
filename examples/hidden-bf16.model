@@ -1,0 +1,31 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# Models in bf16 whose layers have attention or state space, and dense neurons, one expert or several. The verifier isn't told which.
+model Hidden {
+  numerics = bf16
+  vocab = 262144
+  used_tokens = private
+  context = 8192
+  softmax = exact_scores
+  private d_model <= 5120
+  private heads <= 48
+  private kv_heads <= 8
+  private d_expert <= 8192
+  private experts <= 128
+  private eps
+  private depth <= 48
+  norm = RMSNorm(eps = eps)
+  mlp = MLP(hidden = private <= 16384, act = silu, gated)
+  half = MLP(hidden = d_expert, act = silu, gated)
+  moe = MoE(experts = experts, top_k = 1, router = sigmoid, weight = on_input, expert = half, shared = half)
+  rope = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = RoPE(theta = 500000))
+  plain = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = none)
+  late = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = none, temperature = log_position(scale = 0.1, floor = 8192, rounding = joint))
+  mamba = Mamba2(heads = 128, head_dim = 64, state = 128, conv = 4, groups = 8, bc_bits = 14, dt_clamp = [-40, 32768],
+      decay_cutoff = 24, gate_grid_bits = 29, norm = RMSNorm(eps = private))
+  square = relu2(min_step_bits = 20, clamp_bits = 15)
+  many = MoE(experts = private <= 512, top_k = private <= 22, router = sigmoid_lut, selection_bias, normalize = chosen,
+      gain = private, shared_gain = private, input_gains = separate, weight = on_output, latent = 1024,
+      expert = MLP(hidden = private <= 2688, act = square), shared = MLP(hidden = private <= 5376, act = square))
+  mixer = rope | plain | late | mamba
+  layers = depth * [[mixer, mlp | moe | many] | [mixer]]
+}

@@ -1,0 +1,22 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+model Hybrid {
+  numerics = int_hybrid
+  # Formats, shifts, and which numbers are private. ./fp full puts them in.
+  constants = file("hybrid.constants", 0x937889d1c5f7a860a675c4b7d31289953f1d064252c80bbe38637dfacd032bf3)
+  scales = private
+  vocab = 32768
+  used_tokens = 32000
+  d_model = 1536
+  context = 1024
+  private ssm_eps
+
+  mamba = Mamba2(heads = 24, groups = 3, head_dim = 64, state = 128, conv = 4,
+                 precision = high, state_floor = 2, norm_eps = ssm_eps, scan = standard)
+  attn = Attention(heads = 12, kv_heads = 3, head_dim = 128, pos = none, softmax = exp)
+  up = CodedLinear(bytes = 2, ref_row_norm = 979) | CodedLinear(bytes = 3, ref_row_norm = 845)
+  moe = MoE(experts = 24, top_k = 3, router = sigmoid, selection_bias, normalize = chosen, latent = 1024,
+            expert = MLP(hidden = 768, act = relu2_routed, up = up, down = PackedLinear),
+            shared = MLP(hidden = 1280, act = relu2_shared, up = CodedLinear, down = Linear))
+  head = Head(scale = 48)
+  layers = [[mamba, moe], [Mamba2(mamba, precision = low), attn], [moe]]
+}

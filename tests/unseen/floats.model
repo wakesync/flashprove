@@ -1,0 +1,18 @@
+# A public architecture in bf16, of no released model.
+model Floats {
+  numerics = bf16
+  vocab = 65536
+  used_tokens = 50304
+  context = 4096
+  d_model = 1280
+  softmax = exact_scores
+  norm = RMSNorm(eps = 23611831817863168)
+  near = Attention(heads = 12, kv_heads = 4, head_dim = 128, pos = RoPE(theta = 10000))
+  wide = Attention(heads = 12, kv_heads = 4, head_dim = 128,
+                   pos = RoPE(theta = 250000, scaling = llama3(factor = 8, low_freq_factor = 1, high_freq_factor = 4, original_context = 2048)))
+  late = Attention(heads = 12, kv_heads = 4, head_dim = 128, pos = none,
+                   temperature = log_position(scale = 0.2, floor = 512, rounding = joint))
+  half = MLP(hidden = 896, act = silu, gated)
+  moe = MoE(experts = 24, top_k = 1, router = sigmoid, weight = on_input, expert = half, shared = half)
+  layers = [[near, MLP(hidden = 3456, act = silu, gated)], [wide, moe], [late, moe], [near, MLP(hidden = 640, act = silu, gated)], [wide, moe]]
+}

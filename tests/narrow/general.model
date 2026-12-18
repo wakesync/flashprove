@@ -1,0 +1,14 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# A family in int_general, for the class of TINY=1 tests/menu.py with the models of tests/broad.py. See tiny.model.
+model General {
+  used_tokens = private
+  d_model = 256
+  private heads <= 8 step 4
+  private experts <= 8 step 2
+  private tiles <= 4
+  private depth <= 3
+  frame wide
+  attn = Attention(own_Attention, heads = heads, kv_heads = heads)
+  mlp = TiledMLP(own_TiledMLP, dense_tiles = private <= 4, experts = experts, expert_tiles = tiles, top_k = private 0 <= 3)
+  layers = depth * [[attn, mlp]]
+}

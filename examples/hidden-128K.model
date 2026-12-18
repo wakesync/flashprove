@@ -1,0 +1,69 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# A class of two families, for 8K to 128K tokens. The verifier isn't told which one the model is of.
+# Each block ends in a residual sum and an RMSNorm, whose numbers are in the file of constants.
+model LlamaLike {
+  numerics = int_transformer
+  # Formats, shifts, and which numbers are private. ./fp full puts them in.
+  constants = file("llama-like-128K.constants", 0x5a738f91d410bf8fa3b4eb2048a8a6d1bcc4823c5886de059b39ef0f9da2d839)
+  scales = private
+  range_check = commit_proof
+  vocab = 262144
+  used_tokens = private
+  context = 131072
+  private d_model <= 5632 step 512
+  private kv_heads <= 32 step 4
+  private heads <= 252 step 4
+  private experts <= 512 step 32
+  private d_expert <= 8192 step 128
+  private depth <= 48
+  private rope = RoPE(rotation = private, amplitude = private, table = recurrence, period = 8192)
+  private heat = none | log_position(scale = 0.1, floor = 8192)
+
+  turning = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, first_kv = int(23), pos = rope, mask = chunked(8192),
+                      score_scale = private, softmax = blockwise(exp16, chunk = 8192, block = 2048), pv_shift = 43, min_reciprocal = 18)
+  still = Attention(turning, pos = none, temperature = heat, mask = causal | chunked(8192))
+  mlp = MLP(hidden = private <= 32768 step 128, gated, act = piecewise_bits(coefs = private))
+  moe = MoE(experts = experts, top_k = 1, weight = on_input, gate = sigmoid11,
+            expert = MLP(mlp, hidden = d_expert), shared = mlp)
+  head = Head(proj = Linear)
+  layers = depth * [[turning | still, mlp | moe]]
+  require causal_layer(group = 4)
+}
+
+model NemotronLike {
+  numerics = int_hybrid
+  # Formats, shifts, and which numbers are private. ./fp full puts them in.
+  constants = file("nemotron-like-128K.constants", 0x98f77e3b109909fdc73499e271aaccee520c0bae030d005877d9012ae5582186)
+  scales = private
+  vocab = 262144
+  used_tokens = private
+  context = 131072
+  private d_model <= 5120 step 512
+  private kv_heads <= 32
+  private heads <= 256 step 4
+  private experts <= 512 step 8
+  private top_k <= 24
+  private d_expert <= 8192 step 256
+  private d_shared <= 8192 step 256
+  private ssm_heads <= 128 step 2
+  private depth <= 48
+  private ssm_eps
+
+  mamba = Mamba2(heads = ssm_heads, groups = 8, head_dim = 64, state = 128, conv = 4,
+                 precision = high | low, norm_eps = ssm_eps, scan = extended)
+  attn = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = none, softmax = blockwise(exp, chunk = 8192, block = 2048))
+  up = CodedLinear(bytes = 2, ref_row_norm = 979) | CodedLinear(bytes = 3, ref_row_norm = 845)
+  moe = MoE(experts = experts, top_k = top_k, router = sigmoid, selection_bias, normalize = chosen, latent = 1024,
+            expert = MLP(hidden = d_expert, act = relu2_routed, up = up, down = PackedLinear),
+            shared = MLP(hidden = d_shared, act = relu2_shared, up = CodedLinear, down = Linear))
+  layers = depth * [[mamba, attn | moe] | [attn | moe]]
+}
+
+model Hidden = LlamaLike | NemotronLike {
+  require activations(head_weight = 129, causal_weight = 2, max = 1664, tail = [1472, 384, 32], checkpoints = 24, row_scalars = 384, merge = 1536)
+  require activations(head_weight = 129, causal_weight = 4, max = 1664, tail = [1472, 384, 32], checkpoints = 24, row_scalars = 384, merge = 1536)
+  require activations(head_weight = 129, causal_weight = 8, max = 1664, tail = [1472, 384, 32], checkpoints = 24, row_scalars = 512, merge = 1536)
+  require activations(head_weight = 129, causal_weight = 16, max = 1664, tail = [1472, 384, 32], checkpoints = 24, row_scalars = 768, merge = 1536)
+  require weights(pair = [1792, 512, 2048], last = [256, 256, 1024])
+  require causal_heads(group = 4, max = 40)
+}

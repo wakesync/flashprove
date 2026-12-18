@@ -1,0 +1,11 @@
+protocol Bf168K {
+  commitment = Commitment(field = prime128_binary128, code = reed_solomon, hash = blake2b, security = 128, proofs = 16000,
+                          circuit = [13, 7, 30, 36, 4])
+  work = 23
+  batching = whole
+  keys = [Key(name = "to1K", length = 1024, slots = 104, circuit = [14, 3, 46, 36, 8]),
+          Key(name = "to2K", length = 2048, slots = 48, circuit = [14, 3, 41, 46, 8]),
+          Key(name = "to4K", length = 4096, slots = 16, circuit = [14, 3, 40, 32, 8]),
+          Key(name = "to8K", length = 8191, slots = 8, circuit = [14, 3, 36, 40, 9])]
+  shown = [batch_count, places, lengths, renewals]
+}

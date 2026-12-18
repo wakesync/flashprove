@@ -1,0 +1,8 @@
+protocol Hidden {
+  commitment = Commitment(field = prime128_binary128, code = reed_solomon, hash = blake2b, security = 128, proofs = 17000,
+                          circuit = [15, 19, 40, 128, 98])
+  work = 23
+  batching = shared
+  keys = [Key(length = 1024, slots = 288, circuit = [15, 9, 68, 88, 107])]
+  shown = [batch_count, places, lengths, renewals]
+}

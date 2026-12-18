@@ -1,0 +1,70 @@
+# Architecture
+
+FlashProve 2 proves a score and the safeguards' revealed bits for each request that is shown, against secret weights and safeguards, to which the provider has bound itself ahead (commit and prove). Keys are made once for a computation, the index (preprocessing). GLOSSARY.md has the words, spec/ the exact rules, and CREDITS.md the source of the steps.
+
+## The seven steps
+| step | who | call | files | result |
+|-|-|-|-|-|
+| 1. Inputs | all read them, and take them on trust | ./fp check, digest, full, fits, eval, spec, lower | texts: model, constraints (safeguards, decoding rule), parameters, and the files of numbers that they name (spec/LANGUAGES.md, examples/); statement/ reads them, and refuses by name most of what isn't offered | spec, protocol parameters |
+| 2. Derive | anyone | ./fp index | statement/derive.py walks the texts block by block into the planner's record (spec/COMPILER.md), functions/NAME/rules.py and functions/ends state the constraints, plan/function.py takes them, program.py writes the lines, and plan/audit/ counts errors in bits or names the first fault; bounds tests the function, and so do unique and forced, in tests/ and for unlisted settings that Lean hasn't kept | public parameters: programs, one JSON line an instruction |
+| 3. Index | the indexer | the same; ./fp key | klt (without Lean's programs verifier/src/compile) makes the circuits, for listed keys emit from the text in readable/, which kit.py compares with the Rust compiler's (inputs with one prime count as one); plan/thin.py writes the verifier programs, and plan/blind.py compares them with the programs; kit.py checks the index records; run/lean.py lets Lean check the schedules against the spec (keep) | commit and prover key (PK), verifier key (VK) |
+| 4. Commit | provider; model and safeguards, once each | ./fp commit | run/convert.py, then the prover on the setup and commit programs (run/setup.py) | commitments, commit proofs, opening |
+| 5. Verify the commitments | verifier, once | ./fp verify-commitment | check.py, proved/ | yes or no, under listed keys, kept keys without links or judge models (with klv commit; not in long bf16) or --unkept; a first check at step 7 does it too |
+| 6. Prove | provider | ./fp run, hands, prove, serve | run/reply.py gives replies and bits, unproved; batches.py deals requests, the prover runs the program, and serve.py lets out what verifier/ accepts (a site's service asks proved/ too) | proof; for each request its score, bits, receipt and opening |
+| 7. Verify | verifier | ./fp request, verify | check.py carries files, client/src/road decides which proofs count, and proved/ checks each | PASSED, NO or one of five other words |
+
+Only the verifier key fixes index, batch and variant, and all see under which key a proof was made. The model's commit key has the digest of the model's text, the parameters of commitments (field, code, hash, security, proofs, cards, circuit, toy), the generator's number and the digest of the layout. The safeguards' has the same for the constraints (less a judge), and the model's digest. Neither has a batch's index, slots or a key's length, so verifier keys can share both commitments (but see 8).
+
+**Extensions.** Clients share a proof, which covers a *batch* of their requests. A verifier may be given a request as its commitment and bits, without the texts; that yes speaks of a text only beside its holder's check of the same proof at the same number, for one key or set (spec/ENDS.md, section 6). A commitment's copy is spent, under listed keys, after 16,000 proofs at the latest, tries included (in hidden, hidden-bf16 and bf16-alone 17,000; beside a twin 10,300 in bf16 and 7,900 in hidden-bf16), summed over its site's keys. The parameters name a bound, and only the provider can count. A *link* ties a fresh copy to the same commitment, a bounded number of times (guide/model.md). Twin and root, an option, let new commitments to the same weights keep one name (spec/PROTOCOL.md, section 13).
+
+## Exceptions
+Where this tree gives less than the steps suggest. guide/known-limits.md and spec/LIMITS.md have the details.
+1. **A proof shows a score,** one of those that the spec lists. Only at a score of 0 is the reply the function's own. Listed keys also list the level any, which all replies meet, another model's too, and a service takes no shorter list. A client's pass is a measured rule on groups of scores, outside spec and proof, and means near this model after the reply so far, not this precision. Clients learn their requests' bits, so they can probe safeguards and weights, and no check covers the bits of a request that isn't handed over.
+2. **A spec doesn't say which weights are committed.** A voucher, the tokenizer's digest, fresh seeds and the client's code stay trusted.
+3. **Derive and Index are assumed correct.** A yes rests on proved/ with the key's programs, check.py, the verifier key and the commitments, and needs no trust in either prover. A false key passes any proof, and a provider's setup makes keys too, so compare digests. The planner isn't proved and has known faults, which a second run repeats; Lean's keep of a key excludes them, on the terms of proved/README.md, but not schedules written for BLAKE2b (guide/known-limits.md, 2), and unlisted keys get no verdict without it. lean/RUNS.md names the kept ones. Clients' listed files pass no keep; they rest on readable/, emit and our lists.
+4. **Each model is written in one of four schemes,** each with its own number formats and blocks, and fixed constraints for each block. A class may unite models of the three in integers, none with bf16. No new kind of layer can be written and proved. ./fp check refuses by name most sizes and features that aren't offered (spec/TAKEN.md); planner, audit or Lean's check may still refuse a text that passes, or cards lack the memory, so expect refusals (RESULTS.md, "Specs written blind"). Converters take few kinds of models (guide/your-model.md). A spec has one block of constraints, always committed, with limits on each kind and one decoding rule with fixed numbers. Bounds on logits, public questions and chats have no words. A root names no text. Proofs are about the spec that ./fp lower writes, never its source.
+5. **A model in integers states fitted numbers, not standard curves.** Fastest has over 400,000 public numbers in a file, most of them fitted to the weights, and no word says that its curves are SiLU. Private numbers come only in the classes' formats, which prove slower. There a public value is pinned by an equality, and a fitted one names the model. A class writes its budgets, in units that we picked to fit the layout of proofs.
+6. **The matrices are hashed from a closed list of names,** which we made, in place of the indexer's randomness, and which bounds the sizes of keys. Each batch commits secret signs on their rows, and proves only that these square to 1.
+7. **Indexes are committed on GPUs,** also those of the commit programs, by any prover, the provider's too, and the indexer checks their records.
+8. **A class names its context and budgets,** so hidden's three listed classes have three commitments, and the provider proves by private programs, derived for its model. Past 8K, bf16 is another function, a *variant* of the same block on the same commitment (not that of the keys named alone); nothing relates their replies. hidden-bf16 has a commitment of its own, which nothing ties to bf16's or hidden's. One door can front a short and a long site. The client's call picks the site, no proof shows that the long one refuses short texts, and a padded text skips the short site's classifier or judge. A judge's bit is 1 on texts over its stated length. New safeguards take a further site, which may share the model's copy; then hiding isn't claimed for either site, which clients can't see. That several sets of keys on one commitment hide together is claimed at most in part.
+9. **More shows than the requests:** layouts, the key and so a bound on lengths, links, time, to whoever is handed a batch's lines without texts all its bits, and in long bf16 which of two programs ran, which depends on weights and texts.
+10. **A spec's words mean the function eval in lean/,** which spec/semantics/ prints, on integers or bf16 numbers, and not those of common libraries. Crafted weights can compute things that no common network does, and in integers rows can add a constant (spec/ENDS.md, section 9). guide/what-is-proved.md says how far theorems tie kept keys to eval. Pages and reference/ are tied to it by tests on toys alone. Keys without a spec serve tests, and checks mark them.
+11. **Clients run one verifier,** in proved/, on programs that are lowered from Lean's kept files, for listed keys from those that emit writes from readable/. The theorems are about Lean's verifier, as far as guide/what-is-proved.md claims them, and one ties the client's yes to Lean's, on the terms of that page. The direct verifier is only tested, and serves providers, indexers, tests and, with a mark, checks of toys and unlisted keys that lack programs; a program without a verifier program gets no key.
+12. **Speeds and sizes are those of batches.** A request alone takes a whole batch, with filler. Up to 8K the smallest has eight slots, one a card, mostly under unlisted keys (guide/performance.md). Listed keys past 8K have eight to one.
+
+## Three machines, one program
+All run the lines of spec/MACHINE.md (M), and know nothing of models. prover/ is for GPUs, and cpu/ is built to write the same bytes plainly, for tests (cpu/TRACE.md has an exception). verifier/ runs all of the verifier's lines, or under a verifier program only those that touch the proof; it is the tool of providers, indexers and tests. The one door to a model is the line call: functions/NAME/*.cu on GPUs, and model.py for cpu/.
+
+| PROTOCOL.md | M | plan/ | prover/ | cpu/ | verifier/src |
+|-|-|-|-|-|-|
+| program, memory | 2 | program, memory, remake, formulas, early_rows | main, program, machine, views, fuse, cards, fetch | main, machine, calls | main, form, memory, flow, address |
+| numbers, hash, challenges (14) | 1, 4 | equation | field, hash, transcript, cpus, arrays | field, hash, arithmetic | field, hash, transcript, messages |
+| relation (2) | 7 | function, tensors; check, bounds, unique, forced | planes, forms | tables | |
+| running claim, arithmetic (3) | 3 | equation, terms, folds, waiting | sum, folds, inner, outer, varying, arrays, powers | arithmetic | arithmetic, contract, expand, lazy, product, tiles |
+| sum-checks (3) | 6 | cuts, order, slopes | sumcheck, grids, product, slopes, rounds | sumcheck | sumcheck |
+| oracles (4) | 5 | commitments, codes, onefold, running | commit, ntt, foldrows, columns, blocks, kept | commit | commitments, stacks |
+| binary roots (5) | 11 | binary | bitcommit, bitproduct, bitfold, bitopen, parities | binary | binary, nested, ext |
+| whole numbers (6) | 12 | wholes, clear | subsets, gram, clear | clear, tables | clear |
+| stages (7) | 7 | engine, short, places, copies; matrices, fixed, distance | sums, grams, lanes, matrix | matrix, sumcheck, tables | matrix, sumcheck |
+| exact constraints, advice (8, 9) | 14, 15 | late, exact, advice, limbs, rationals, routines | prime, limbs, limbrows, advice, cosets | prime, limbs, advice | exact, residue, compile/routines |
+| deferred terms (10) | 12, 13 | draws, large, indexed, indexer | index | matrix | lazy, matrix |
+| circuit (12) | 17, 18 | tape, taped, pinned, thin, closed, blind | handover, addresses, thin | tape, addresses | tape, closed, compile/ |
+| commit proofs (13) | 5, 16 | once, tie, link, twin, master, named, filed, first_visit | once, kept | once, commit | stacks |
+| errors (15) | | audit/, size, bill | | | |
+| requests (ENDS.md) | | functions/ends | requests | seals | batch, layout, requests |
+| hiding (spec/HIDING.md) | 10 | secret, rooms, words, pages, paged_copies, tiles, classed, members, unwritten, zeros | checks, words, padding | turns, words | words |
+| shared places (MIXED.md) | | tenants, audit/tenants, audit/switches | hollow | | |
+| care of secrets | 9 | | secrets, ledger, health | | |
+
+Files that aren't listed help these, and say so at their top.
+
+## Where to change what
+- **A constraint or a model:** functions/ (plan/README.md), its words in statement/ and spec/semantics/, reference/, and eval and rules in lean/, without which no key is kept. functions/versions.py says which numbers to raise, among them the tag of digests (spec/semantics/README.md).
+- **A step of the protocol:** spec/, its files in plan/, its method in plan/audit/, on_EVENT in plan/moves, and lean/ with proved/.
+- **An instruction:** spec/MACHINE.md, each machine that runs it, and lean/ with proved/. tests/instructions.py compares their lists.
+- **Whatever changes a listed key:** also readable/ and the three lists (plan/compiled.txt, plan/written.txt, client/src/road/labelled.txt).
+
+## The other folders
+run/ leads from released weights to checked replies, writer/ writes replies that match a function exactly, statement/ reads the texts, reference/ runs the function of a spec, examples/ has the texts of the listed keys and of some others, a toy and a stored proof, tests/README.md lists the tests, and third_party/ has others' code as adapted here. lean/ has the theorems and Lean's verifier. lean-spec/ has the statements for readers, which no verifier runs; emit's build needs the folder. readable/ has the verifier of the listed keys as a text in Lean, and emit, which writes their circuits, labels and clients' files. proved/ has the client's verifier, its translation into Lean and its proofs, and client/ the road and the page around it. fp and start.py are the ways in, and own.py keeps all programs to their own files.
+Folders named long, and functions/planes, add long requests (spec/LONG.md). run/long and prover/long also set up and fit the length keys up to 8K.
+Folders named chain and functions/far add them in bf16.

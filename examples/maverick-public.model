@@ -1,0 +1,24 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# Llama 4 Maverick (Meta), the text model: a public architecture with private scales and curves.
+# Each block ends in a residual sum and an RMSNorm, whose numbers are in the file of constants.
+# Left out: the vision encoder and its adapter.
+model Maverick {
+  numerics = int_transformer
+  # Formats, shifts, and which numbers are private. ./fp full puts them in.
+  constants = file("llama-like.constants", 0x7afe06563e3c07d2939e4d1d57c729f630fc1ada8bc4c46e5cca3726bc8a252a)
+  scales = private
+  range_check = commit_proof
+  vocab = 262144
+  used_tokens = 202048
+  d_model = 5120
+  context = 1024
+
+  local = Attention(heads = 40, kv_heads = 8, head_dim = 128, first_kv = int(23), score_scale = private, softmax = exp16, pv_shift = 40,
+                    pos = RoPE(theta = 500000, amplitude = 2048, table = recurrence))
+  global = Attention(local, pos = none)
+  half = MLP(hidden = 8192, gated, act = piecewise_bits(coefs = private))
+  mlp = MLP(half, hidden = 16384)
+  moe = MoE(experts = 128, top_k = 1, weight = on_input, gate = sigmoid11, expert = half, shared = half)
+  head = Head(proj = Linear)
+  layers = 12 * [[local, mlp], [local, moe], [local, mlp], [global, moe]]
+}

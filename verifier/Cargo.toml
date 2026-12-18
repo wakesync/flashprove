@@ -1,0 +1,19 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "verifier"
+version = "0.20.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[features]
+default = ["chain"]
+chain = []
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+overflow-checks = true
+panic = "abort"
+codegen-units = 1

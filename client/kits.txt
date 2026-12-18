@@ -1,0 +1,51 @@
+e1cc316e2f3bf59ed2d7d1f617f8a2ff2c6f917156bbe2f7b6e7832031e8bf9e the stored example
+7edaa79a703fa72e41c6e3c19393b5b65f7239625b3c40bd8451e69bef7a86e0 fastest for Llama 4 Maverick
+724b76c8d6aaeeae37b33b5721fcefefd19d71d9b83c95d38f6808fb54084954 fastest for Llama 4 Maverick, linked
+c0c5f870c7bde65d5668422990d1336d060c8ef68b284929820a56d695c6c2f8 fastest for Llama 4 Maverick, shared slots
+2f52b415fbbab48ff8068f863a933b9c016b6049fb13a229cc926dd3d081677c fastest for Llama 4 Maverick, shared slots, linked
+825ce14de88ff2be9fcdc68c73088bc1da7fad028167e525349ac9e7f6ed9e64 fastest for Llama 4 Maverick, with a classifier
+42fbd95cd187076844ebd4d922a3d0800f56c3355de05b24753b19a4484bf2ba fastest for Llama 4 Maverick, with a classifier, linked
+3da8a0b47f3e2e352458c4bfcade8331c3295b1384c081b54d9f94bac4e95583 fastest for Llama 4 Maverick, length keys up to 8K
+4a8c0acf122447a0a1ac2f7d1be76edce4d4b07ac51eb9e14b8844c0d7db245c fastest for Llama 4 Maverick, length keys up to 8K, linked
+3a2319b09ca2de28487d3d62d1058347a889bf55da7120b0df41d2de256f9d7d fastest for Llama 4 Maverick, length keys up to 8K, shared slots
+df3aa6195400fa89af0407f39344e08c13316ce99fdf6478f19ebee722be50a0 fastest for Llama 4 Maverick, length keys up to 8K, shared slots, linked
+03b28947797070cba6a7b1fb6ffdc712d5ab52bf8fe7b8e776536343a20a2390 fastest for Llama 4 Maverick, length keys up to 8K, with a classifier
+9853a2c02bd877f09edca4ad869f3dccea9de595c361c64477027eebf23a507c fastest for Llama 4 Maverick, length keys up to 8K, with a classifier, linked
+9aaad7b3e3b8ba5e10edf6220f90fda9ee6a4e55cd152e90195cdc44578267de fastest for Llama 4 Maverick, length keys from 16K to 256K, where faint keys are weighed roughly
+725ffce3ceacd1c3c5b791cdbad4a533c255b5433cec12b750227aa68e504915 fastest for Llama 4 Maverick, length keys from 16K to 256K, where faint keys are weighed roughly, linked
+d5dea6ddb1b2168caa63399863f392aa81792aa21b7da51434c95ecc829cdd63 bf16
+95a875e2aab76f34edf08cbe0e76b1a7226c242805eb5246f4d5da6692bc0209 bf16, linked
+148ab1979b156a66ddaa4f9b7168efc854a5b1c5a1cec04e84aea9bba683e03f bf16, shared slots
+3d8e5872116c17145f273d4f01339cadac5a60eb06efd117faa47e6b2fa1f22c bf16, shared slots, linked
+435d4f20039224150da702ff02e4d2ae86407b3995596076ce1e51e8182b9b6e bf16, with a classifier
+fe91ef56c14966656ae5eb0408487906cafdd96cfba6191e1d05a6013334ca50 bf16, with a classifier, linked
+f312c0214f3389b9b1181c32472e5a1be73cd3b866acba041ea75b9e0ceb35a5 bf16, length keys up to 4K, with a classifier
+2e116cbbf068240a99315e734b3bcd8c2e2a8feb1b9398ba7ff4b422db778a7e bf16, length keys up to 4K, with a classifier, linked
+ccfa3f96bc7cdbd7036ddd3b1fec81c2d79ab65de633f3583baed8f5401f47f0 bf16, length keys up to 8K
+77fb3349ab6a83e7740eaf8d369397f9864c64d74bab4d0f76ce6f7913a59b6e bf16, length keys up to 8K, linked
+0b7f6825da8289906decce1c5659bbfceb81c9147355771e181c77a03181fffd bf16, length keys up to 8K, shared slots
+2b8aa243527b81ec63554d9f2fce972a05e67b5c1aa4f90172b410150b5cb3b5 bf16, length keys up to 8K, shared slots, linked
+46c7fff2e7fbf00e5354da621fef2105b7e23bb7e293f5be4315e9eb04a5776b long bf16, length keys from 16K to 128K, another function than bf16 up to 8K
+cd6b7095c98ee1af8ccdcdc974338323e992d628bbaa9b159b253af3ef39d736 long bf16, length keys from 16K to 128K, another function than bf16 up to 8K, linked
+cd3b9122a9d3fb9e573d23f2ab9ad7108320be12271357c7ad6c8d691abab05d bf16, not paired
+07432067a313dd9057cee0fcafacaa82e975b4f9e88887f2eaa8eff8de052920 bf16, not paired, linked
+69c06c78046a63138e9ec5ab753c454fee19969a1fe1a7f2272e0878736e9e71 bf16, not paired, length keys up to 8K
+8bb4fa7b6c0a867acc4616a573ff1ac6ea6e135d511130004adc7a8b686b9ffb bf16, not paired, length keys up to 8K, linked
+a9f0e216225ca72fc094380fe3db9ec82d6a18e64fc80d00261ad2932786ddb0 hidden
+b1f07e23004f8ee81d3698370936dc037eab13a3db95c09d1d1fe1e3c49b310b hidden, linked
+a0fe18d77abebc103613e4ef42b472e96185e095c8508549dffb76235b55d8c4 hidden, length keys up to 8K
+2f2dc9b099b3100ddc80231bdac4188cae07c3a784e8beb0dbc8e6eaad00f06f hidden, length keys up to 8K, linked
+2454b9b7f9b91e3290fd07b9c07b77e0921f299e273378a61f7921ac6611593b hidden, length keys from 16K to 128K
+977d58259d217ecd137c1a2aebfb11a369fe8b8776063fbaaab4afdbb5b35a2a hidden, length keys from 16K to 128K, linked
+85339b48c68f604a8b0b001712d8899dd9ca8e666c8b7f4e3a3d085c97e5f9b1 Llama 4 Maverick in fastest, under the published PRF key, which hides no weights
+5ec3f6c5b2e25a173b771408aa31ece980ff78cc61dba209d30069ccc5a4e0a6 Llama 4 Maverick in fastest, as the root of linked keys, under the published PRF key, which hides no weights
+0053e35dbd2e6728a7ebd4417922172f3a4dae56f82518852aa2267d1c266598 Llama 4 Maverick in bf16, under the published PRF key, which hides no weights
+2de755316aab84ebe14e58239f4cb09503e708931fca9c2d21af8d2225be3df4 Llama 4 Maverick in bf16, as the root of linked keys, under the published PRF key, which hides no weights
+e661794ff3e322a395fde9ae00790a2edf8a949fc32d956a7bec322127696aa3 Llama 4 Maverick in bf16, not paired, under the published PRF key, which hides no weights
+9cf367e31f90f24db301373f7148014b8705cf1ff3f9a346b6d28124aec7a2fa Llama 4 Maverick in bf16, not paired, as the root of linked keys, under the published PRF key, which hides no weights
+0bf0a83fcc817acdfcdcd90fa0eca8c10467459611faa0f1fc02b26500b715ea fastest for Llama 4 Maverick, revealing only which requests are pieces
+3fbbd58aa7dbc6af4d29b22b30bb2218703e45b4bc5264425205e00b9d4f69ae fastest for Llama 4 Maverick, revealing only which requests are pieces, linked
+53831cea98f1a82955245841f33b741e39753d999656d396be2e5b59b77a8e34 hidden-bf16
+d77718e8153551ac84687b230edb2c970bad7e022e16f25f70fd7307df924410 hidden-bf16, linked
+10869aec00a92b664099defb265dbba01bb4bd1a2d7471facd232e17d50c200c hidden-bf16, length keys up to 8K
+aaa7bbd4353d2117613335f5f067bbc5a5970dc0d52f01fd676eddc1b139202a hidden-bf16, length keys up to 8K, linked

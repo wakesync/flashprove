@@ -1,0 +1,56 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# The stored example: a made-up model, as statement/fitted.py writes it. Its files lie in files/, by digest.
+model Toy {
+  numerics = int_transformer
+  range_check = keygen
+  vocab = 1248
+  d_model = 640
+  context = 8191
+  coded = CodedLinear(weights = int(8), max_sum = 4800000, nonlinearity_bound = standard)
+  rope = RoPE(theta = 500000, amplitude = 512, table = nearest)
+  all_q_scale = by_layer(file("q_scale", 0x46c91c041a2bf72bff6116d2c338d3d133f028eaebf9cadad969a3f6f2ad04b6))
+  all_k_scale = by_layer(file("k_scale", 0x72968810fe48c6a73ae0c20e9da3dfb4fdbb41c077e4dbf1a13edcf09cd5fd37))
+  all_q_spectral_bound = by_layer(file("q_spectral_bound", 0xa4e85d1fd6bceaf0fc98fb30434f87a614e1a85f78354404f2b77aa774056932))
+  all_k_spectral_bound = by_layer(file("k_spectral_bound", 0xb467c8fde535439c0b45f71f9c99fa70f74a01f0580071d0a3f15b4c192188d9))
+  table = bit_curve(shift = 20, offset = -1,
+      gates = file("softmax_gates", 0x42b49ba7779c9ea311b6bc1dad8ad407718631cc00b8f0a744b0df4db33ec87b),
+      forms = file("softmax_forms", 0x7fa38c5ed1e70187c5df351dea3c6fd6023a395c68f650cdd348d929fe57dd38))
+  all_pv_scale = by_layer(file("pv_scale", 0xd5000514802d5c82328c71acf0412c33ec778107c4da353c8bdac109326a13d0))
+  inner = RMSNorm(eps = 1000, target_norm = 19105, shift = 30, out = clamped(bits = 12, saturating_bits = 6, flag = signed),
+      code = code9x3, residual_gain = none)
+  attention = Attention(heads = 4, kv_heads = 2, head_dim = 128, qkv = coded, first_kv = int(23), pos = rope,
+      q_scale = all_q_scale, k_scale = all_k_scale, q_shift = 21, k_shift = 21, v_shift = 3, q_spectral_bound = all_q_spectral_bound,
+      k_spectral_bound = all_k_spectral_bound, v = clamped(bits = 15, saturating_bits = 6, flag = signed), softmax = table, pv_scale = all_pv_scale,
+      pv_shift = 40, out = Linear(weights = int(9)), out_scale = 1, norm = inner)
+  all_gate_scale = by_layer(file("gate_scale", 0xb18abf7bd5a82ba25ef25b1e2f88bd94d9ced4bd9ebd09a14782dd1646540af0))
+  all_act = by_layer(file("act", 0x3ef68ad358e034975808d2079688dc69461408ed6dd4e962c0681af2aa73d697))
+  all_down_scale = by_layer(file("down_scale", 0xa458fbe1244c7a2cffe695150eb4e13c8bc57a6de03eb3b0292b3e3124a79d92))
+  outer = RMSNorm(eps = 1000, target_norm = 29467, shift = 34, out = clamped(bits = 13, saturating_bits = 3, flag = signed),
+      code = code10x2, residual_gain = 36439)
+  mlp = MLP(hidden = 512, gated, gate_up = coded, gate_scale = all_gate_scale,
+      act = piecewise(steps = [[2, 13], [1, 14], [2, 14], [1, 16]], curves = all_act), shift = 21,
+      down = Linear(weights = int(8)), down_scale = all_down_scale, residual_scale = 1, norm = outer)
+  attention2 = Attention(heads = 4, kv_heads = 2, head_dim = 128, qkv = coded, first_kv = int(23), pos = none,
+      q_scale = all_q_scale, k_scale = all_k_scale, q_shift = 12, k_shift = 12, v_shift = 3, q_spectral_bound = none,
+      k_spectral_bound = none, v = clamped(bits = 15, saturating_bits = 6, flag = signed), softmax = table, pv_scale = all_pv_scale,
+      pv_shift = 40, out = Linear(weights = int(9)), out_scale = 2, norm = inner)
+  table2 = bit_curve(shift = 29, offset = 268435456, out_bits = 10,
+      gates = file("gate_gates", 0x9f1dcb0f8bbd50afbde968447d905b1b83946d1db65957c4d281a18404d3a4f0),
+      forms = file("gate_forms", 0xf37f23a89e47ebc417aada16b3812806da0cd3441ebb7e0bf1cecee5f974c161))
+  all_expert_gate_scale = by_layer(file("expert_gate_scale", 0x3b2cb425e7013a17483a645f7a045a3bcbe0895d7740ddd6cec441d231565768))
+  all_expert_act = by_layer(file("expert_act", 0x34b89b3f71394a9219220fc3d5c83e1dc35fa1401b429ece3d09cf1c410d73e5))
+  all_expert_down_scale = by_layer(file("expert_down_scale", 0x4e0f28d97e539c4f2560f7bd49a6bed14214eb577a07bc9d404907e8a85ee307))
+  expert = MLP(hidden = 256, gated, gate_up = coded, gate_scale = all_expert_gate_scale,
+      act = piecewise(steps = [[2, 13], [1, 14], [2, 14], [1, 16]], curves = all_expert_act), shift = 21,
+      down = Linear(weights = int(8)), down_scale = all_expert_down_scale)
+  shared = MLP(hidden = 256, gated, gate_up = coded, gate_scale = all_gate_scale,
+      act = piecewise(steps = [[2, 13], [1, 14], [2, 14], [1, 16]], curves = all_act), shift = 21,
+      down = Linear(weights = int(8)), down_scale = all_down_scale)
+  moe = MoE(experts = 16, top_k = 1, weight = on_input, router = Linear(weights = int(15)), gate = table2,
+      expert = expert, shared = shared, residual_scale = 2, norm = outer)
+  first = RMSNorm(eps = 1000, target_norm = 29467, shift = 20, out = clamped(bits = 13, saturating_bits = 3, flag = signed),
+      code = code10x2, residual_gain = 728775799)
+  embedding = Embedding(weights = int(23), norm = first)
+  head = Head(proj = coded, scale = 1, shift = 5, mask_bits = 23)
+  layers = 2 * [[attention, mlp], [attention2, moe]]
+}

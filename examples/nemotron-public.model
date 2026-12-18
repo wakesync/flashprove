@@ -1,0 +1,27 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# Nemotron 3 Super (NVIDIA, 120B-A12B): a public architecture with private scales.
+# Each block ends in a residual sum and an RMSNorm, whose numbers are in the file of constants.
+# Left out: the least step of 0.001, which isn't proved, the layers that predict further tokens, and the 1e-20 in the router's divisor.
+model Nemotron {
+  numerics = int_hybrid
+  # Formats, shifts, and which numbers are private. ./fp full puts them in.
+  constants = file("nemotron-like.constants", 0x370e512cd0a8f3d4f9042feebfb0de1bba70747e67a4b691d335d23d3aba7c35)
+  scales = private
+  vocab = 131072
+  used_tokens = all
+  d_model = 4096
+  context = 1024
+  private ssm_eps
+
+  M = Mamba2(heads = 128, groups = 8, head_dim = 64, state = 128, conv = 4, precision = high, norm_eps = ssm_eps, scan = standard)
+  m = Mamba2(M, precision = low)
+  a = Attention(heads = 32, kv_heads = 2, head_dim = 128, pos = none, softmax = exp)
+  expert = MLP(hidden = 2688, act = relu2_routed, up = CodedLinear(bytes = 3, ref_row_norm = 845), down = PackedLinear)
+  E = MoE(experts = 512, top_k = 22, router = sigmoid, selection_bias, normalize = chosen, latent = 1024,
+          expert = expert, shared = MLP(hidden = 5376, act = relu2_shared, up = CodedLinear, down = Linear))
+  e = MoE(E, expert = MLP(expert, up = CodedLinear(bytes = 2, ref_row_norm = 979)))
+
+  # A Mamba2 block and the next are one layer.
+  layers = 3 * (3 * [[M, E]] + [[M, a], E]) + 4 * [[M, E]] + [[M, a], E] + 3 * [[M, E]] + [[m, e], [m, a], e]
+         + 2 * (4 * [[m, e]] + [[m, a], e]) + 3 * [[m, e]] + [[m, a], e] + 4 * [[m, e]]
+}

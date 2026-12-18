@@ -1,0 +1,7 @@
+protocol Chunks {
+  commitment = Commitment(field = prime128_binary128, code = reed_solomon, hash = blake2b, security = 128, proofs = 16000)
+  work = 24
+  batching = whole
+  keys = [Key(name = "to16K", length = 16384, slots = 8)]
+  shown = [batch_count, places, lengths, program, renewals]
+}

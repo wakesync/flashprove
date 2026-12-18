@@ -1,0 +1,27 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# Two families, for the class of FAR=2 TINY=1 tests/menu.py. See tiny.model.
+model Transformer {
+  used_tokens = private
+  private d_model <= 256 step 256
+  private depth <= 2
+  private experts = 16 | 8
+  frame ints
+  far = Attention(own_Attention, heads = 4, kv_heads = 4, temperature = log_position(scale = 0.1, floor = 128))
+  private angles = RoPE(rotation = private, amplitude = private, table = recurrence, period = 128)
+  turning = Attention(far, pos = angles, temperature = none, mask = chunked(128))
+  mlp = MLP(own_MLP, hidden = private <= 256 step 128)
+  moe = MoE(own_MoE, experts = experts, expert = MLP(own_expert, hidden = 128), shared = MLP(own_shared, hidden = private <= 256 step 128))
+  layers = depth * [[turning | far, mlp | moe]]
+}
+
+model Hybrid {
+  used_tokens = private
+  d_model = 256
+  frame super
+  m = Mamba2(own_Mamba2, heads = 4)
+  a = Attention(own_Attention, heads = 4, kv_heads = 1)
+  e = MoE(own_MoE, experts = 2, top_k = 1, expert = MLP(own_expert, hidden = 256), shared = MLP(own_shared, hidden = 256))
+  layers = [[m, a], [m, e]] | [[m, a]]
+}
+
+model Tiny = Transformer | Hybrid

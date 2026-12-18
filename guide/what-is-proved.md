@@ -1,320 +1,164 @@
 # What is proved, and of what
 
-- **Soundness** is proved, in Lean, for the verifier written in Lean: it accepts a proof of a false
-  claim with probability at most about 2^-124 per hash query (with a floor of about 2^-101), in the
-  random-oracle model, for [exact-match](terms.md) claims; under the [clipped-gap policy](terms.md)
-  that serving uses, Lean proves only that the reply meets that policy ([Known
-  limits](known-limits.md)). The C++ verifier and the CUDA prover are written to follow the same
-  protocol and are tested against it, not themselves proved.
-- **[Completeness](terms.md) and [zero knowledge](weight-hiding.md)** are proved in Lean for the
-  protocol, at [full size](terms.md), each up to a small stated error: first for the interactive
-  protocol (IOP), then for the compiled (non-interactive) prover and the same Lean verifier, in the
-  random-oracle model. The honest prover in these theorems is a Lean definition, not the CUDA
-  prover. Completeness covers well-formed requests on which the model has a result and the claimed
-  output is that result. Where the model has no result it says nothing. Zero knowledge holds against
-  an honest verifier in the IOP and, after compiling, against any verifier within a bound on its
-  hash queries and replies; the simulator's running time is not modelled. Both are at the
-  exact-match policy, with fresh random masks, for one commitment and one request per proof and,
-  after compiling, on one [leaf table](terms.md), not for batches. One bit per request is revealed
-  (served or refused: a request is refused if it is ill-formed, if the model has no result on it, or
-  if its result is other tokens), and it depends on the weights. A service that chooses to say
-  "failed" (that is not the shipped programs' own "failed":
-  [limits](../docs/limits.md#narrower-than-what-runs)) reveals one label of three in its place
-  (served, failed or other tokens). Neither says anything of what the public files themselves tell
-  of the weights, or of timing. In the code both are tested, not verified: every honest proof tried
-  was accepted, and in honest runs of [the released
-  programs](../docs/limits.md#what-was-run-on-these-programs) we have seen nothing beyond a declared
-  list ([how far these tests reach](weight-hiding.md#the-programs)).
-- So, for a prototype, we have **reasonably high trust** in what the system produces: soundness,
-  which matters most for a verifier, is machine-checked for the Lean verifier, and the C++ verifier
-  is tested against it. We expect, rather than know, that the programs hide the weights, within the
-  bounds told under [Weight hiding](weight-hiding.md); few attacks were sought, and no test on the
-  released programs hunts for a leak. Before you commit weights that must stay secret, read [Weight
-  hiding](weight-hiding.md).
+The theorems are about [the seven steps](../ARCHITECTURE.md#the-seven-steps), under keys whose schedules Lean has checked. Our listed files come from [a text](#the-verifier-as-a-text) with theorems of its own, and are tied to these only in their decisions, through runs. One joins all properties for one request a proof, and others add batches, bits and several sets of keys. They are built for this tree's format (lean/RUNS.md and readable/README.md say how far that was checked). A theorem is claimed only as far as Lean has passed this tree's keys and full-size proofs under them (below). [Passes in other formats](../HISTORY.md#leans-passes) claim nothing. Passes and counts of Lean's programs on this page are under this tree's keys (lean/RUNS.md; keeps read from logs), unless they name another. Of theorems, runs and tests only what names hidden-bf16 speaks of it; the limits hold for it too.
 
-This page gives the conditions and the limits for soundness and completeness; [Weight
-hiding](weight-hiding.md) does so for zero knowledge. The same in two pages, with one table: [the
-paper](../paper/paper.pdf), section 1.3 and Table 1. The theorem in exact terms:
-[lean/THEOREM.md](../lean/THEOREM.md).
+- **Soundness and binding** are proved in Lean for the verifier written in Lean. On a request whose text it is given, it accepts a score, or a bit of the batch's own safeguard, that is false for the committed weights and safeguard with probability at most about q/2^128 + 2^-119 after q hash queries (2^-119.4 on kept keys), in the random oracle model. At that bound the commitment opens to no other weights (that setup commits as Lean's committer does is only tested). A yes at step 5 alone shows a well-formed commitment (it fixes a member of the spec, of which later yeses speak, not that an opening exists) only if it is that of `klv commit`, behind one's own keep with the spec, `klv seal` and klq's yes (`soundOnDigests`; klr's in a set; not for judge models). check.py runs that step by [the Rust verifier](#the-rust-verifier), and calls klv there only for unlinked keys whose files are all kept or emit's, without judge or total programs. On a set's files that yes holds short of two bases with one digest.
+- **Completeness and zero knowledge** are proved in Lean for the protocol, of a prover that is a Lean definition, not the GPU prover: completeness with error 0, and zero knowledge up to 2^64 hash queries within about 2^-146 on one copy (2^-132 with links or a set of keys, over 2^22 batches and links; further over more of them, or in a group of sites). That hidden hides its model's shape is proved in part: among the members of its spec, at equal scores and bits, for provers on the same prover's plans, which no theorem shows the models' own programs to follow. Clients learn their requests' bits, which can read the weights and name the model. [Weight hiding](weight-hiding.md) has the terms.
+- **These theorems hold of keys only once their schedules have passed Lean's checks.** Keys made without Lean's programs have other digests than the listed ones, and get no verdict but with --unkept. A generator makes keys from spec and parameters, and these checks tie them to the spec's text. The single theorem holds for any fixed generator, which also writes the prover's plans, wherever keep, seal and klr with the parameters pass (`isPreprocessingArgument_derived`; claimed in part). Ours is only tested and must be fixed apart from the secrets, and no theorem says which specs pass. Another spec may be refused by name or fail them, and counts only by its own runs: in V, of specs that an AI system wrote from these pages alone, none of a first four reached a verdict, and of 73 more 14 were refused on the text (18 after mends), 3 by Lean and 55 kept (none for hiding; one didn't end), seven of these with members that setup refused; of six that were named ahead one went from text to accepted proofs. Behind mends, mostly refusals, four of four plain ones did, less blind, in a narrower language, with no last line PASSED, on made-up weights (RESULTS.md).
+- **The programs** around [the Rust verifier](#the-rust-verifier) (check.py, the browser page, the planner, both provers and their tools) are tested, not proved, and faults of the planner have let these tools accept false proofs of made-up functions. A client has Lean's own yes only if it [runs Lean's verifier](../run/README.md#the-verifier-key), on kept keys or files from the text, and by default the second, also a twin's, are taken on trust from our list (run/lean.sums); their bound holds if their maker wrote them so and checked their records. The verifier key's digest must come from the client's own indexing or from a party other than the provider: without Lean or on taken files its author can make any yes, and with BLAKE2b so can the author of schedules that Lean has kept ([Premises](#soundness)).
+- **A true score isn't an exact reply.** Only a score of 0 says that every token is the committed function's own. Any other says at most that the reply is near it, which a good 4-bit server often is ([What a score tells](scores.md)). vLLM's replies needn't score 0, and no writer of exact replies is included, except [a much slower one](../writer/README.md).
 
-FlashProve has two verifiers. The C++ verifier, `cp_verify`, is the program that users run. The Lean
-verifier, `verify`, is written in Lean, a proof assistant, so that theorems about it can be checked
-by machine ([the terms](../lean/TERMS.md)).
+[lean-spec/](../lean-spec/README.md) has the statements, on definitions of their own (readable/ has [the page to audit first](#the-verifier-as-a-text), on the listed keys' protocols), [lean-spec/CLAIMS.md](../lean-spec/CLAIMS.md) says which spec has which, and the steps back from other formats, both folders' README.md how to check them, and [spec/SECURITY.md](../spec/SECURITY.md) has the argument on paper. This page's claims and figures are those of the theorems in [lean/](../lean/README.md) and their two-party forms, which no theorem shows to be equivalent to the statements (two compare notions). The statements are claimed only key by key, as lean/RUNS.md lists ("Runs of spec-check"). On fixed files they have 2^-119.4 too, with inputs picked after queries 2^-119 a request (2^-115 where the keys are given; with BLAKE2b neither holds for picked schedules: [Premises](#soundness)). For sites under one root they have 2^-119 a check and 2^-118 a twin if all are told ahead, else 2^-116, with further terms for collisions, and a query counts twice (not under published roots or labels; a late site's weights aren't extracted and count only behind an accepted twin, and bits under a safeguard named late are only consistent). They leave out restored states and the oracle proof's own soundness; twins and long bf16 as served are claimed only as far as runs are listed, groups of sites in part, on plans, and specs with a judge (2^-114) and published roots are built only.
+
+## By spec
+
+The theorems speak of batches on eight GPUs, with requests of up to 1,024 tokens unless a row says otherwise. A row is claimed only as far as its last column says, and completeness and zero knowledge only for a commitment that serves one key or set alone, where all 42 scores are listed; shorter lists have soundness alone. No listed run of fastest, hidden-bf16 (but one site) or bf16, and none of hidden on Nemotron but two served sites, stood on such a commitment, so there these two rest on plans alone. A yes there leaves the sixth statement in part for sets (below). Each client also gets an opening of its bits, which both columns count.
+
+| | Soundness and binding | Completeness | Zero knowledge | Lean has passed keys and full-size proofs |
+|-|-|-|-|-|
+| Fastest | theorem | theorem | theorem, for the weights | yes |
+| Hidden, a class of models in shared slots | theorem | theorem | theorem, for the weights; built to hide the shape | yes, on Maverick and Nemotron, with one request a slot |
+| bf16, sizes within public bounds that Lean keeps | theorem | theorem | theorem, for the weights within one public bounded shape; beside a long site as for several sets | yes, on Maverick |
+| hidden-bf16, four kinds of blocks within public bounds, also by a set up to 8K | theorem | theorem | theorem, for the weights, of a prover that skips nothing (in a set about 2^-132; the key shows); built to hide the kinds (finds of blind tests, on V's keys, stay open; under these, at 8K, a small one didn't tell them apart); twins aren't claimed | yes, on Maverick and Nemotron; no theorem gives two shapes |
+| Fastest and bf16 up to 8K tokens, with attention to every earlier token, by a set of keys | theorem | theorem | theorem, within about 2^-132; the key shows | yes; past 1K in shared slots with one request a slot |
+| Hidden up to 8K tokens, a class of its own (one family may have a hidden window of 1,024 or more) | theorem | theorem | theorem, within about 2^-132; built to hide the shape; the key shows | yes, on Maverick and Nemotron |
+| Hidden from 8K to 128K tokens, a third class, of two families | theorem; apart from keys, wider bars on faint keys past the first 8K and on Mamba's tables at all rows, none on its finer bits | theorem | theorem, within about 2^-132; built to hide the shape, one of two (not cleared: guide/weight-hiding.md); key and chunks show | yes, on Maverick and Nemotron |
+| Requests that share slots | theorem | theorem | theorem; all see where each request begins | keys in all three specs; several requests in a slot in fastest and bf16 at 1K alone |
+| Links to later copies of a commitment | theorem | theorem | theorem, for as many links as Lean's checker prints; links show | soundness alone (shared commitments, or roots): onto a fresh copy fastest, once; onto the same copy fastest and bf16 at 1K, and one key of each hidden set on Nemotron |
+| Further settings of a safeguard | theorem | in part | in part | in part: unlisted keys in all three specs, one or two batches each, some served |
+| Further probes, windows, more patterns | theorem; in bf16 without further probes | in part | in part | in part: the same keys |
+| Further settings on longer requests (past 8K one probe on single rows, no means) | theorem | in part | in part | in part: one unlisted set of fastest, at 16K and 32K, by hand and served |
+| Twin and root | theorem for twins named with the root (several sets cost the sum); later twins (on taken files for each set and safeguard named ahead, else by runs alone) have true scores and bits alone, for sites whose files are fixed and whose safeguards are told with the root, and a published root many proofs and the rule alone | in part | in part, for sites and twins on a list fixed ahead | soundness under secret roots, one twin each: fastest, four short sets of bf16 (long in part) and hidden on Nemotron; none claimed under a published root |
+| Fastest from 8K to 256K tokens, on a second site under the same commitments | theorem; marked bits agree with those of short keys | theorem | theorem, within about 2^-132 on a commitment of its own, else as several sets; the key shows | yes, by hand, and served at 16K |
+| Longer requests in bf16 | in part: fewer bits without work (Bits); one probe on single rows; no bound on the rounding of scores | in part: for what leaves, if the total program serves refused batches | in part: within about 2^-132 on a commitment of its own, else as several sets; the key shows, and which of two programs ran, a bit a try; two premises have no program, and no real run is an instance | in part: each of the eight programs, by hand, on the short keys' commitment; one served call at 16K |
+| Classifiers (not in hidden, hidden-bf16 or long bf16; not offered past 8K, at bf16's listed bounds past 4K) | theorem | theorem; on long requests in part | the same | in part: one stand-in prompt, fastest up to 8K and bf16 up to 4K |
+| A judge model (in fastest, beside one key of 1,024 tokens in whole slots), pieces of a text | theorems of each alone, and one that joins a judge's bit to the flag, at a larger error; its bit is revealed, and its key proves up to its own length; that all checks get one request and key is the caller's to keep; over pieces the reader joins them | in part | in part: of the judge alone; a key that names a judge only in the unclaimed form; in one view with its sites built, not claimed | in part: one judge, without links (111 of 344 texts had no room, and read as hits), one text in pieces; the joined flag: no |
+| A request's revealed bits, under all keys with safeguards | theorem, in one game with the score | theorem | theorem, for a simulator that is told them; whom the service answers isn't in the game; judges' as in their row | with the rows above; without texts beside the check of the texts on the same files |
+| The public indexes of batch and commit programs, and the check of their records; sum-checks on them without masks; pads on answers | theorem | theorem | theorem, for one sample a first table and one a copy; only the audit wants pads, and binary roots have none | with the rows above |
+| A stage's samples of uncommitted syndromes, rests, the signs that each batch commits | theorem, by Lean's own count; the count on paper has steps of our own, which need the distance 3e (spec/SECURITY.md, 4.4); only audit and klv test the form | theorem | theorem, for signs that stay over all batches and links; not that a real prover's cancel in unmasked lines | with the rows above |
+| Several sets or sites on one commitment, also a safeguard's | theorem | in part | in part | soundness in all eight sets of fastest, those of paired bf16 (long in part) and the two named alone, and in hidden-bf16's two, short of a collision; the others on plans alone |
+| Public values, and ranges and budgets of private ones; the tie of keys to a spec | theorem, for keys kept with their spec | theorem: each member's function can be committed, behind klq or klr, for one key or set (on shared commitments and under roots the model alone) | theorem, among members, which aren't counted, at equal scores and bits, on total programs and the same prover's plans | the tie with the rows above, not under a root or over several sets; public values in a class in part (a served batch each on Nemotron's shape and Maverick's numbers) |
+| A twin for a site that has served at the usual count, second table records, second tries of a commit proof or link | as above | argued | argued | no |
+| Keys without a spec or without bits (bounds on logits, public questions, nested chats; --toy or --unkept alone), a link without a batch | no theorem | no theorem | no theorem | no |
+
+**What has run** ([lean/RUNS.md](../lean/RUNS.md); in part on a build ahead of small mends, with another mark). Lean's programs kept all listed keys (hidden-bf16's too) with their specs and index records, and passed them for hiding (in all forms of bf16 not the plan that real batches follow); unlisted keys and their proofs are those made for V. klv accepted the batches, commit proofs and links of the GPU prover as the last column says, and rejected altered files, requests, bits and openings. Under listed keys most batches were made by hand, on timing inputs, whose true scores often don't pass a client's bar, in fastest and bf16 on the published commitments, which hide nothing, and with stand-in safeguards. The others were served or came from ./fp, on few sites, also with stand-ins and published or throw-away PRF keys. All replies scored 0 in one served run of 16, in fastest. In V all did in nine runs of 8 to 16 replies (none in long bf16), and none in fastest at 64K and 128K. Runs that other pages name and lean/RUNS.md doesn't list aren't claimed. Keys with a policy, further probes, a judge or pieces aren't listed.
+
+lean/KL/FinalTop.lean has the single theorem and soundness, and lean-spec/Proofs/Services completeness and zero knowledge (names TwoParty; their simulator is shown to exist, not named, in four forms after the provider's tables), for the verifier under a key, which klv runs (terms: [lean/CARDS.md](../lean/CARDS.md)).
+
+- **The index.** Whoever made its tree, and with files and record brought after any queries, a yes under a key is true of the proof's files (`KL.Final.OnRequests.soundnessForAnyFiles`, 2^-119 a check; with BLAKE2b only under schedules whose author you trust, since they define the index's rows). A key has three records, of the batch and of both commit programs, and `klv seal` is proved to make that verifier's tests of them, for steps that pass its test of form. That it takes the indexer's records is proved on terms, for whole files, and else shown by runs. Completeness and hiding want the indexer's records, and no check shows that a key has these. It doesn't read the trees: a wrong tree passes, and fails at a proof's columns.
+- **Sets of keys.** Behind Lean's comparison of its keys (for listed sets our run, on kept files; a script marks emit's as compared) a set is sound at one key's error, short of a collision among its indexes' digests, and with --hiding complete and hiding; else each key stands alone. Several sets (or lone keys) on one commitment, fixed ahead, are sound together, on kept files at about one set's error (up to 16 sets, bits too), else for one proof at the sum, unless two of these files collide under BLAKE2b, and if on each side all have an index or none. The other two hold for them in part, on [terms](weight-hiding.md#the-protocol) that the service doesn't keep. One copy under several safeguards has a theorem that isn't claimed, whose check setup's --same-copy doesn't call.
+- **Attention.** Here a key is one of attention. In ten bits faint keys are dropped and the divisor is rounded. Behind a test of the public curves that klv doesn't run (`kld near`), from 1K to 8K a row's weights add up to exp's within a third and 1/8 of the top weight, dropped keys hold at most 3/16 of it (4% at 8K by count), and the divisor's whole multiplier is 16 or more; in hidden's class for 8K this holds among the keys that a layer sees. Past 8K, in integers, every key's product with the query is exact. The first 8K keep the 3/16, and where segments are joined, as the indexer forces, later keys without weight may hold 13% of what the others hold (7% under the listed settings), and 1/16 of the top weight more at 256K (lemmas, which no final theorem joins; in hidden past 8K 29% and 1/16, by count alone; past 1K the statements tie such bounds to the members of Maverick's family in hidden, behind the same test). No key bounds this. The listed models of fastest and hidden passed that test once (in hidden it reads the fixed tables alone). The tables of turns under bf16's listed keys equal one that the spec names, and in hidden each pair turns by one hidden angle or is 0 (both proved; CARDS.md has what stays free). Crafted weights can still narrow a layer or blank a stretch of positions.
+- **The single theorem** (`KL.Final.Top.isPreprocessingArgument`) has the seven steps and links, for one key or set (several sets in part), behind Lean's keep with spec and parameters, `klv seal` and check of hiding. Completeness has error 0, soundness and binding about the bound below, and zero knowledge 25 (t + 2^18)^2 / 2^181 (2^-132.2 at 2^22 requests and links). A proof holds one request at a listed score, at places by a public law that no program is tied to; only right requests are asked. A cheater gets one proof and names the heads of both commit proofs first, while the programs take digests alone; for them soundness is `soundOnDigests`, or the theorem below. These figures want commitments that serve these keys alone. A form for several sets on one commitment has the group's larger distance, and in it the prover picks set, spec and safeguard. Only its games on digests extract a key's own safeguard, and they want keep, seal and klr on all sets' keys, and klr beside. Completeness and hiding there speak of a provider's own commitment under secret PRF keys, so for the published ones only soundness holds. Forms with fillers, a drawn slot, PRF keys, a root (sets begun together, and one check of all keys that no program runs) or first programs (up to one bit a request; not whole or lost batches) hold in part. No real run is an instance of the theorem. Claimed are soundness, by the games on digests, and the other two in part. A spec without a decoding rule and the mark of pieces gets no keys. Of the parameters work, prices, circuits and matrices are hashed but not compared with the programs, the number of proofs only by klr, linked is in no key's text, and errors are counted on the schedules. No size or time of a check is stated. It leaves out batches of several clients, requests without texts, refusals and judges. `isCommitAndProveArgument`, the sixth statement, has both commitments for its key and no indexer of its own, and holds on one copy; with links, further settings or sets it holds in part.
+- **The spec.** klv keeps keys only with their spec, but for toys (a test without a theorem). It reads the text and the files that this names, and derives the rules. Then weights and private values are a member of the spec, public values are the text's, and spec, member and request fix logits, listed scores and bits (but for a judge and a flag that reads it), for this version of the language (named by a tag, by no digest), the same under all keys of the spec that have room for the request, short of a collision (`soundnessOverTheSpec`, `theSpecsRelation`). That holds on one's own keep, not behind a root, nor in the games for several sets, nor on files that the provider picks; on taken files the tie is their maker's word. Behind klq's or klr's yes each member's function can be committed by Lean's prover (`everyMemberIsCommitted`). A class's budgets count pages of proofs, some by its longest key, and keys lie on eight cards alone. What is committed runs as the member does; outside bf16 the statements add that it keeps the member's written form (not across roots), in bf16 that it keeps sizes, depth or family isn't stated, and only its commit proof shows a converted model to be a member. Lean's definitions (lean/KL/Eval*) say what a spec means. The reader in Python, the pages of [spec/semantics](../spec/semantics/README.md) and reference/ are compared with them on toys and single layers, and the provers with reference/ on toys and, in earlier forms, at full size on about two dozen texts, equal but for the ending of a few cut replies. None of this is proved, and proofs aren't about a source with reals. All weights in the format hold a member, zeros too. No word says that a table is near a real function, but those for positions: a curve of activations needn't be SiLU, and in integers a linear map on coded inputs may add a constant (in fastest within bars, through which crafted weights can still pass a bias). bf16's listed keys hold one width, epsilon and grouping of heads. For classifiers the tie is claimed in part, and for judges it isn't. In long bf16 the spec names the layers that see all tokens, any or none (each fourth under listed keys), but idle heads, zero gains or the weights can still mute them. Runs that agree on what the key's text lists as shown, which no commitment names, look alike, in part (`TwoParty.OneSetup.listsAreComplete`), as CARDS.md reads these words.
+- **Pinned values.** A class's programs also serve specs that make some of its values public, which equalities in the commit proof then force where they are live (`KL.Eval.framed`). No such key is listed, not all pass Lean's check of hiding, and few have run.
+
+## Where the forms differ
+
+All forms are built with commitments, commit proofs, links, twin and root, a probe and patterns. Beyond that they aren't even. Bars were read on builds of other formats, whose functions up to 8K this tree is built to keep. Equal scores tie format IV to them (and about 3,000 of these V's keys to IV; run/RATES.md): fastest on 863 lines in whole places (623 at 1K, 152 at 2K, 64 at 4K, 24 at 8K), bf16 on 297 lines under paired keys in whole places (201 at 1K, 48 at 2K, 32 at 4K, 16 at 8K), hidden on 2,352 lines of Maverick and Nemotron (1,112 in each class at 1K, 96 at 4K, 32 at 8K); a quarter of these have no bound (run/RATES.md).
+
+| | One commitment with | Proofs show | Bars on scores | Exact writer (runs of earlier keys) | Shared slots | Classifier, judge |
+|-|-|-|-|-|-|-|
+| Fastest up to 8K | all lengths to 256K | shape, settings | yes; past 1K from few texts | yes | yes | both (a judge at 1K alone) |
+| Fastest to 256K | the same | the same | from few texts | 12 replies at 16K, one at 256K | no | none |
+| Hidden, 1K | its own | a class of 56 models by sizes, as counted in other formats | read on two of them | Nemotron; Maverick in I | always | none |
+| Hidden to 8K | its own, 1K to 8K | a class of 40, counted so too | read on two of them, once, mostly without proofs | 16 replies a model | always | none |
+| Hidden to 128K | its own, 8K to 128K | a class of about two public models; chunks | read on two of them, from few seen texts | 8 replies a model | no | none |
+| bf16 up to 8K | long bf16 (paired); bf16-alone and bf16-8K-alone have their own | bounds, base of angles, head size; paired: order of layers | as in fastest | yes | yes | classifier to 4K |
+| bf16 to 128K | the paired keys, as another function | as paired, and which program ran | from few texts | no | no | none |
+| hidden-bf16 up to 8K | its own | the kinds on offer, bounds, base of angles, head size, Mamba's sizes, latent row | on Nemotron from one read a range, of seen replies | 16 replies a model | no | none |
+
+Several probes and means are built in fastest and hidden alone, up to 8K, and in sets of keys were kept in fastest alone.
 
 ## Soundness
 
-**The bound.** The Lean verifier accepts a proof of a false claim with probability at most about
-q/2^124 + 2^-101 after q hash queries (about 124 bits per query; not "128 bits"). "False" means
-false at the weights that a fixed extractor (not shown to be computable) reads off the commitment
-and the committer's hash queries, which need not be the provider's. The bound is on the chance of a
-false accept, not on the chance that a given accept is false, and it weakens as queries grow, saying
-nothing from about 2^124 queries on. Lean's kernel has checked the proof. Its conditions:
+The theorems and counts of this section are of kept keys; files that clients take have [the text's](#the-verifier-as-a-text). The premises on the hash hold for both.
 
-- **Exact match.** The theorem is for the acceptance policy under which the claimed output must be
-  the model's exactly: every output token is the model's top choice. For any other policy a second
-  theorem, *the theorem under a policy*, says only that an accepted output meets that policy ([Known
-  limits](known-limits.md)).
-- **The random-oracle model** for the hash, with a second, fixed hash function, built on BLAKE2b's
-  compression function, assumed independent of it, against classical adversaries.
-- **Configuration files fixed before the hash function is drawn:** the three public files
-  (parameter, layout and scale file). A provider that tunes them to the real hash function is
-  outside the statement.
-- **One proof format and model size:** full size, not the small examples'. "Admissible
-  configuration" means the full-size layout and proof format, with eight parameter-file numbers free
-  within stated ranges and any scale file that Lean's reader accepts; outside it nothing is claimed
-  and the Lean verifier refuses.
-- **One proof.** N proofs handed in at once under one commitment, or N members of a batch, cost N
-  times that error, taken at the whole list's hash queries; for proofs checked one after another, or
-  members checked in separate sessions, no bound is stated.
+`KL.Final.Top.soundness`: one extractor reads weights from the commitment and the committer's hash queries. For every committer and prover with q queries in all, and any index records, the verifier accepts a reply that is outside its claimed score at these weights, or accepts when there are no such weights, with probability at most
 
-Three further theorems bound the error of every round by 1/2^128, at public files in scope where `verify`'s own tests on them pass; they bound single rounds, not the chance of a forgery. Proof of work is counted: without its 20 to 32 bits, the rounds that sample query positions have errors of about 2^-96 to 2^-110 (added up by a program, no theorem). Neither figure, 124 bits per query or 128 bits per round, is claimed for the C++ programs.
+    q/2^128 + 47/2^125 + 0.6/2^125 + 16 (q + 2^49 + 1)(q + 2^49 + 2)/2^256 + 2^-250.
 
-**The proved verifier runs.** The executable form of `verify` computes `verify`'s own decision, and
-is proved sound in the same sense, at the same bound (for hash functions with 32-byte answers, as
-the real one). One command, [`lean-verify`](../tools/lean-verify/README.md), runs it on the prover's
-proof files. lean/ also holds Lean text that writes cp_verify's checks again, following its source
-(`lean/OnBytes/`); it is not `verify`, the soundness theorem on `verify` is not about it, and
-`lean-verify` is the command to use.
+Binding has the same bound. It is about 2^-64 at 2^64 queries, and says nothing from about 2^126 on. For n checks under one commitment, against a prover that sees every decision, 47/2^125 becomes 47n/2^125, and 2^49 becomes 2^49 n. In all bounds a check is one request on one proof, also within a batch: 30 requests have 114.5 bits, and 344 have 111. The count of a batch already pays for all its slots, so this is loose (argued), but no top theorem uses that. These are the terms without queries, not the chance of one forged proof: q counts the work too, in the mean at least 2^30 hashes a batch (long bf16 about 2^34, total programs 2^39), by count, so behind one try the theorem leaves at most 97.6 bits (94, 89), 96 at 128K, 94 at 256K, and fewer with the hashes of trees and commit proofs. Honest work counts too, and all else that the provider hashes, on any key or commitment. So the bound for many proofs loses a bit for each doubling of its batches: by count at most about 78 bits at 2^20 batches in fastest, 69 at the number that one commitment is made for (65 at 256K, 66 in long bf16, 61 for total programs), and less beyond, since no verifier counts them. This bounds the chance of any false yes after that much hashing; it is no attack, and each hash still counts 2^-128. A request's revealed bits are part of the same statement, at the same bound. Nothing is said of requests that aren't shown. Without texts bits are right only for a request whose own check passes at the same number of the same proof, or of one with the same name, for one key or set; klv's printed digest of files shows the same proof (behind the client's own keep); else their holders compare the batch's name, which check.py prints and klv doesn't, so that isn't claimed. Every yes of `klv pair` on files under their digest, or on files that it kept, with their index records, in one's own run, is proved to be that of the theorem's verifier with BLAKE2b for the oracle (`program_isTheVerifier`), for each request on its receipt, bits and opening alone. Its exit code says nothing of the bits' values. Files without an index are refused (no theorem), no check sees that all slots were shown, and judges, their policies, several sets and files that the prover picks have no form without texts. A kept file from someone else passes any proof.
 
-**What the proof rests on.** No conjecture on codes is assumed: the coding theory it needs is proved
-inside the library, in files adapted from other formalizations, whose match to the published
-statements has not been independently compared. (The C++ programs' printed bounds do take a theorem
-on codes as given: [Known limits](known-limits.md).) `verify` and the definitions beneath the
-statements are definitions: the kernel checks proofs, not what a definition means, so a reader of
-the statements must read those definitions. An independent proof checker (a second kernel) reads
-text that our own exporter writes, no run shows it refusing a wrong proof, and for four theorems
-(three about the commitment), in a pass over Lean files that differ from this repository's, it gave
-no verdict; wider passes, also over Lean files that differ from this repository's, ended without a
-verdict for many more, most for memory or time, and refused nothing
-([lean/GAPS.md](../lean/GAPS.md), 18 (b)). The independent checker has accepted the soundness
-theorem on `verify` (`sound_of_verify_at`), with every declaration beneath it, and nothing that does
-not lie beneath it, in a pass on that theorem's export alone: the exporter wrote that export out of
-a copy of the compiled files of this repository's build (that the compiled files it read were that
-build's is known from a report alone; Lean's own files were not compared with a list of checksums);
-the results on completeness, zero knowledge and weight hiding stated here
-([lean/LIMITS.md](../lean/LIMITS.md), L62 to L65, L88, L90 to L92, and what L93 tells beside the six
-lines), and four other theorems, of L89 (`soundAsIOPAtTheProtocol`, `probabilityInScope`,
-`probabilityInScope79` and `sound_of_verify_at_through_the_IOP`), are not among what the checker
-accepted in that pass, and for them there is Lean's own kernel alone
-(the pinned version of Lean is older than published fixes of soundness bugs:
-[lean/LIMITS.md](../lean/LIMITS.md), L45; [lean/CHECK-RESULTS.md](../lean/CHECK-RESULTS.md); what
-such a pass is worth, and why a reader cannot repeat it: [lean/CHECKING.md](../lean/CHECKING.md),
-"The independent checker"). Of the six lines ([lean/LIMITS.md](../lean/LIMITS.md), L93) the
-independent checker has accepted `sound`, `repliesFit` and `refusedHandsOutNoProof` by name, over a
-build of this repository's files; over such a build the three on binding, completeness and zero
-knowledge have been checked by Lean's kernel alone. That the compiled files that these passes read
-were that build's is known from a report alone; Lean's own files were not compared with a list of
-checksums.
+**Bits.** All figures of soundness count proof of work, of up to 23 bits a round (24 in commit proofs and links, 25 in shared slots, 26 past 8K, 28 in long bf16), but for those under the table. Under a root a query counts twice, and the twin's error adds once, both for each site; with later twins a check counts twice for each site (16 sites: 114.4 bits, 113.4 for a twin and one proof).
 
-**The commitment.** The provider publishes a commitment ID, which, by the protocol, binds it to one
-set of weights: a commitment, whoever made it, and the committer's hash queries settle, at the given
-public files, one set of weights, or none, before any proof is made. That the committed weights are
-the ones put in, and that a commitment cannot be opened to other weights, is proved of a committer
-written in Lean, which models one part of `cp_commit`, at files where `verify`'s tests on the public
-files pass, at errors of about 2^-89 and (t + 2^23)/2^124 after t hash queries. It is not proved of
-`cp_commit`, the C++ committing program (the two were compared in values at small size only). Of the
-compiled system (the same verifier, `verify`, with the committer that the compiler yields from the
-Lean provers) Lean proves soundness with binding (`SoundAndBinding`, the final statement's field
-`binding`; `finalSoundAndBinding_value`): nobody opens that committer's commitment to other weights
-than the ones the extractor reads off it, except with probability about q/2^124 + 2^-100 after q
-hash queries; and within that committer's own budget of 2^48 hash queries the extractor gives back
-the committed weights, except with probability about 2^-155 (`finalExtracts_value`). To open is to
-name the weights and one number. These read no prover, and no theorem ties that committer to
-`cp_commit`. No theorem ties a commitment to one set of public files or one policy. Neither kind of
-binding says that a commitment holds any weights: where the extractor gives none, any accept counts
-as false.
+| | Bits | Source |
+|-|-|-|
+| One round | 128 | Lean checks it on each key; the planner's audit [has read more](../HISTORY.md#leans-passes) than Lean |
+| All rounds of a check of one request, at no queries | 119.4, about 119 with files that the prover picks (no bound for these with BLAKE2b: Premises) | the theorem's, for all keys that klv keeps; on listed keys klv prints 120.2 to 121.2 (total programs 122.7) |
+| All rounds, by the planner's audit | 120.0 to 120.9 | a program, whose target is 119.5 |
+| The same for long bf16 requests | 119.9 to 120.2 | a program ([its page](../functions/far/FUNCTION.md)) |
+| All listed parity-check matrices | 125.7 | proved, from certificates that klv checks |
 
-**The library's six top-level statements** (`lean/VerifiableInference/Statements.lean`: `Sound`,
-`SoundAndBinding`, `SoundOpened`, `Complete`, `ZeroKnowledge`, `CompleteSoundZeroKnowledge`). Of the
-Lean verifier's own system Lean has only `Sound`, restricted to the files that ask for exact match.
-Of the compiled system (the same verifier, `verify`, with the honest committer and prover that the
-compiler yields) Lean proves the final statement's six fields (`FinalStatementOneBit`,
-`lean/Johnson/Face/FinalStatementOneBit.lean`; `theFinalStatementOneBitHolds`; these and the six
-with the label shown: `theFinalStatementBothHold`), at all public files in use (in scope, readable,
-at the exact-match policy, and passing the verifier's first test). Two of these fields are top
-statements as written, `Sound` and `SoundAndBinding`; completeness and zero knowledge are proved in
-other forms, for the reasons that follow. As written, `Complete` asks an accepted proof at every
-request whose output is the model's own, the empty output and requests that cannot be served among
-them. Of a system that meets the goal of lean/Ladder.lean on soundness under a policy, which counts
-an accepted empty output as a forgery, it holds at no small error (read; no theorem says it). So
-what is proved is the form on served requests: the requests that can be served whose claimed output
-is the model's own (`finalComplete_iff_completeOn`). That is a fault of the statement, not of the
-protocol. As written, the unrestricted `ZeroKnowledge` is expected to fail (lean/GAPS.md, 39); what
-is proved, of the compiled system, is a form of it at every request, with one bit per request
-revealed, and as a corollary a form at well-formed requests with one label of three shown ([Weight
-hiding](weight-hiding.md)).
+The audit also reports all rounds without the work, which has no target, and check.py prints it rounded down, as the key's maker notes it. It counts 99.4 to 99.5 in fastest (98.7 to 99.3 past 8K), 99.4 to 99.6 in hidden (98.7 to 99.4 past 8K) and 100.2 to 100.4 in bf16, and in long bf16 97.5 to 97.8; judges aren't counted. The parameters name the work ahead of a batch's queries (23 bits, 24 in long bf16). Unlisted keys may take 20 to 28 by the planner (Lean keeps up to 55), and each further bit lowers this count by one (about 94 at 28). A theorem holds at the numbers that `klv count` prints (99.4 to 100.3, with hidden-bf16; from 98.7 past 8K; from 97.7 in long bf16), plus a term for each query (about 90 bits for one try, 86 in long bf16; counted once), for files fixed ahead and one key or set. The lemmas on binary roots and ranges have forms of our own; under the published one on roots the count would fall by about 8 bits, to about 91.5 in fastest (counted). 0.16.0 prints 92.4 with the files that it checks once; by our count a further reply of a full batch has 102.2 there, more than here, and one that bears its batch 97.2.
+
+**Premises.**
+- BLAKE2b is a random oracle, against classical adversaries. A real hash is no oracle (ePrint 2025/118, 2026/1838), so this step is heuristic, and fails where what is checked can compute the hash. Lean's check bounds no depth of arithmetic, so whoever writes a key's schedules can have them compute a coming challenge and then pass any proof, under an honest spec and honest weights (argued; the kernel of moves took the step that opens the checks, without a hash and not through keep). Schedules, or the planner that writes them, have to be audited for such Fiat-Shamir breaks, like the verifier's source code; keep and plan/audit/ don't do this. Short of that their author is trusted: the code that writes a key's files (plan/, functions/, statement/, kit.py, Lean's klb, klo, klt and emit) stays trusted, and so, audited or not, does the maker of our lists (plan/pinned.py, written.txt, compiled.txt, client/src/road/labelled.txt, run/lean.sums, proved/programs.sums) unless you plan, keep and lower the key yourself. So does the verifiers' own code, Lean's too: no transcript hashes it, so a constant written in after computing challenges would keep all theorems, and only reading excludes it. The sampler's noise uses the hash as a fixed function, on inputs kept apart. The theorems take no conjecture on codes, and use Lean's three standard axioms alone. Our check scripts are no fence against the author of the Lean files. Bodies of partial definitions lie outside the theorems. The checks of lean/ and readable/ give such bodies to the kernel and refuse most rules on others' syntax, but not new notation, elaborators, instances or shadowing names, which can replace a statement or change what is compiled, and only a search for spellings, which a macro can get round, keeps commands that change compiled code to a few named files (all only read; the second check reads the pages' theorems again without their proofs, but boxes still load theirs). proved/README.md has that folder's gaps.
+    - *A provider's reach.* Under listed keys a provider's weights, words, layout and filler requests steer at most 4 tables in series that aren't committed ahead of a challenge, against at least 57 compressions of BLAKE2b from these tables' inputs to it (outside long bf16), and 19 from any committed value (4 and 57 counted on fresh plans of V, not on the listed schedules or the text, by a tool that isn't included: 7 of 22 sets, one of them at two of five lengths, and 4 more in part, without the commit programs of classes and safeguards; keys planned from a provider's own texts aren't counted). No theorem or check holds this, and the gap suffices only by an assumption on BLAKE2b. Values that the prover sends lie 3 compressions ahead of a challenge; that no table reads them, but for the pick of one member a root, is the planner's habit, which nothing checks.
+    - *The listed files.* Under V's keys, and with like counts under the new ones (with circuits, added definitions and, under an earlier mark, the plans of proved/), AI systems scanned the schedules of all 22 listed sets (61 batch programs; 27 commit proofs, links, twins and roots), their circuits (late ones too) and the 122 listed plans of proved/, by counters that aren't included, and found none that computes the hash by its own arithmetic (the noise calls it as a fixed step); that is no proof and no check. The prover's plans and programs were counted (in V, on equal lines; long bf16's again) for doors to secrets ([terms](weight-hiding.md#the-protocol)); depth gives no margin there.
+    - *Depth.* A compression has 96 pairs of addition and XOR in series. Counting each level of products and each change of representation as a step (a schedule needs one or two for each of the 96, by plain evaluation: no lower bound, and ties of indexes aren't counted), checked values lie at most 6 steps from a message, and 28 to about 100 from anything else that the prover picks, which by this scan lies at least 19 compressions ahead, a margin of about 18 times; in long bf16 up to 174 once a running AND of flags is counted as a tree (549 as written; another counter gave 232 on small keys), by fixed clamps that mix no entries, a margin of about 10 times (3 as written, 8 by the other counter). This charges a table's entry 2 steps for each 64 unknown bits (argued); with each of its constraints as a step the depth is 66 in fastest, but 1,600 in bf16 and 3,200 in hidden, which leaves no margin. By a later reading, bf16's checks split terms that hold messages into digits or bits, and in hidden the committed words are factors of the checks' weights, with no tested bound on their degree: both are places for such an audit. These depths are the schedules'; for the text's verifier those past 6 rest on conforms alone.
+    - *Made again.* Under the new keys 19 sets were planned again with equal files (most ahead of their labels; long bf16 behind a mend; two by the whole call, a third compared by pin and key alone, the others on circuits compiled ahead), the three hidden sets past 1K but for their headers, cut short behind their batch programs; 67 of 73 index records were made twice, equal; clients' files were written by the last build once, equal to earlier builds' but for marks (readable/RUNS.md), and all 61 keys were kept again, alike. For V all 22 sets were planned again with equal files (one list in another order), all 73 indexes were committed again with equal records (most by a test build; a repeat, which doesn't show that they are those of the theorems' indexer), and all 61 programs and their twins were kept, sealed and lowered again with equal results, on handed schedules and index records, by a new build of Lean's programs with equal bytes (ahead of changes to comments; lower's differ, and the planning took handed ones); all were our runs, fastest's with its file of fitted numbers. lean/ was read for planted constants in V alone.
+- The public files (schedules, circuits, layout), and an honest provider's secrets, are fixed before the hash function (files made by someone who can compute BLAKE2b meet this only by the heuristic), and klv compares the files with their digest. In one form of the single theorem (`isPreprocessingArgument_picked`) the adversary picks spec and parameters, and in zero knowledge the secrets, after its queries, with our digests at 2^-118 (2^-114.4 for a set, 2^-114 for several; under a root 2^-112, and a query counts twice) and twice the term for collisions (2.5 times for several, five under a root). It is after the definitions in Chiesa and Yogev's book, but completeness is a mean over the hash function, the simulator reads the picker's queries (or sets answers: `hidesBySetting`), planner, rules, copies and names of matrices stay fixed ahead, keys have the indexer's records, and for several sets and roots nothing ties it to klv, so no client rests on it, and it isn't claimed. Under `soundnessForAnyFiles` the prover picks the files for each proof, so with a random oracle a digest from the provider gives a true score under its files and its list of scores. With BLAKE2b it doesn't (above), so give klv no such digest. Completeness and zero knowledge hold there only for commit keys and first bytes made in the game, and not for roots or judges.
+- The commitments and the spec (in paired bf16 with the variant that it proves), a judge's model too, are announced ahead, the same to all. Only the spec's digest (`oneDigest_oneSpec`), or a key's text, tells short from long bf16 and names judge and flag. klv's test of it is proved for calls with the spec, on one's own keep, and the Rust verifier's theorems don't cover it; check.py and the page compare it by unproved code. All yeses then speak of the weights and safeguard to which the commitments open. In Lean a safeguard commitment names no weights. A judge's two commitments are in no text. The others fix the model, the constraints with the list of scores (but for a judge and a flag that reads it) and the commitment's parameters as written, but no matrix, batch or length: the verifier key's digest does, and for klv alone that of the schedules. Read its spec. A root names no part of a spec, so a linked client's strong words rest on the key alone. Under keys that klv hasn't kept a commitment may not fix the layout.
+- With `--lean needed` on your own build and keep, each score and its proof's bits (not judges' or their policy's) have klv's yes, but stops and the places shown still come from the verifier key, and names of bits from its spec, by unproved code. So never take check.py's trusted digests from the provider.
+- The parity-check matrices are hashed from public names, once for all users. The 0.6/2^125, an error of the setup that a key or set pays once (twice a site under a root, and again for each summed set), is the chance that a listed one lacks one of its two distances, and BLAKE2b's actual ones aren't shown to have them. Whoever makes the list of names can try further ones, so it must be honest and not the prover; klv's keep tests the list; on taken files and programs their maker closes it. We made the released list ourselves.
+- The client compares prompt, seed, temperature and length with its own. Otherwise the provider picks them.
+- The client holds the build, or the sum of lean/, which fixes the language's tables, noise, defaults and scores (spec/LANGUAGES.md, 5).
+- The extractor's running time isn't bounded.
+- Functions, score and bits are definitions, and Lean doesn't check that these say what is meant.
 
 ## Completeness
 
-In one line: proved in Lean for the protocol, on served requests, at the exact-match policy, first
-for the interactive protocol and then for the compiled prover and verifier; where the model has no
-result it says nothing; in the code, tested.
+`TwoParty.OneSetup.serves`: for every hash function and all random choices, for all weights and safeguards in the format, each well-formed request of an admitted batch gets its first valid score and a proof that is accepted at it, if the key lists that score and the temperature (listed keys have all 42 scores). With whole slots, batches with an ill-formed request are outside it (the statements add a prover that tests requests and refuses them, with their batch unless they are left out, which shows one bit each time, uncounted, that can follow weights and others' requests; no theorem says that the service acts so). For most functions "in the format" means that the commit proof's constraints can be met, so real weights count once that proof has passed (argued). It holds for as many batches as one copy serves, and with links for as many copies as Lean's checker prints. Under several keys it says nothing of a prover's own tables that miss the promises of the prover's plans. The GPU prover takes fewer weights than the formats admit, and in bf16 may lack the memory or the time (spec/LIMITS.md, "Machines"). The function's own reply is valid at a score of 0, but nothing says that ordinary inference gets a good score, and the weakest score bounds nothing.
 
-**In Lean.** The honest committer and all three honest provers are written in Lean, as definitions,
-not programs. *After compiling* (`FinalComplete`, the final statement's field `complete`,
-`lean/Johnson/Face/FinalStatement.lean`; proved by `finalAtT1_filled_withRoom`,
-`lean/AtFullSide/E2E/TheCompiledStepFilled.lean`, inside `theFinalStatementOneBitHolds`,
-`lean/AtFullSide/Face/TheFinalStatementOneBitHolds.lean`): under a random hash function, at all
-public files in use (in scope, readable, at the exact-match policy, and passing the verifier's first
-test), for all weights and every [served request](terms.md), the Lean committer commits, the Lean
-prover proves, and `verify` rejects that proof under that commitment with probability at most 2^-40.
-The probability is over the hash function and the committer's and the prover's coins, and the 2^-40
-covers the compiled prover's own failures too, such as a search for proof of work that gives up.
-*Before hashing* (`complete_in_scope`, `lean/AtFullSide/Honest/CompleteAtTheFiles.lean`): at all
-public files in scope that pass the verifier's first test, on served requests, the honest provers'
-run fails with probability at most 2^-41, over the provers' coins and the challenges that pass the
-proof of work; that form of completeness for an interactive protocol is this library's own
-definition. **What it does not say.** Where the model has no result on the request, or another
-result than the claimed output, it says nothing. It is in the random-oracle model: at BLAKE2b no
-theorem shows that `verify` accepts a proof, and acceptance there is seen in runs
-([lean/GAPS.md](../lean/GAPS.md), 52). It is at the exact-match policy and for one request per proof
-and, after compiling, on one [leaf table](terms.md), not for batches. That some request is served is
-shown at made-up weights (`complete_in_scope_with_a_served_request`); no theorem says which requests
-a real model serves. It says nothing of the CUDA prover.
+## Against FlashProve 0.16.0
 
-**At weights that meet a condition.** Beside the six lines (the six theorems of
-`lean/AtFullSide/Face/TheSixLines.lean`: [which six](../docs/limits.md#what-the-lean-proofs-cover))
-there is a further theorem ([lean/LIMITS.md](../lean/LIMITS.md), L93), which is not a field of the
-final statement (`theHonestPart_complete_where_some_worst_case_check_passes`,
-`lean/AtFullSide/E2E/CompleteWhereSomeWorstCaseCheckPasses.lean`): at public files in use and at
-weights that pass the first of the Lean library's two worst-case checks, or the least-bound check
-with numbers that hold, for every prompt that is not empty and whose tokens are in the vocabulary,
-and every output length of at least 1 that fits (at most 1,025 tokens together), there is exactly
-one output of that length that is the model's own, and the honest proof for that prompt and that
-output is accepted except with probability at most 2^-40. At weights that pass the first worst-case
-check, or the least-bound check with numbers that hold, the model has a result on every well-formed
-request (`modelNeverFails_of_passesSomeWorstCaseCheck`,
-`lean/VerifiableInference/Bounds/SomeWorstCaseCheck.lean`). The theorem covers no request that the
-final statement's field `complete` does not already cover: it does not make completeness hold where
-the model has no result; it names weights at which that case does not arise. It is not `Complete`
-either: it takes a hypothesis on the weights.
+These aren't the same six statements. lean/KL/FinalRequestPublished.lean states 0.16.0's six in a copy of its definitions (some comments reworded; not compared with its public repository), at a score of 0, for whole slots, one copy without links and one request a proof, behind klq's yes. Hidden's shared slots don't meet these terms, and past 8K they aren't claimed of it.
 
-These are the Lean library's own checks; neither is `cp_commit`'s worst-case check: no theorem
-relates either to a check that any program makes. Of that premise: its first arm is this library's
-own decidable test on settings, tables and weights; its second is a statement that numbers exist
-that hold together ("numbers that hold": each stretch bound that the least-bound check reads is at
-least 0, and no vector of whole numbers gets longer by more than that factor when it is multiplied
-with its matrix; which matrices, and what they are made from: `LeastBoundNumbers.Hold`,
-`lean/IntegerModel/Bounds/LeastBoundCheck.lean`), and that with them a second test, the least-bound
-check, passes: a statement, not a test. No theorem says that the second arm holds of any weights of
-which the first does not: the premise contains the first check (whatever passes it meets the
-premise), and no theorem says that it is wider. The weights that are shown by name to pass the first
-check are made up. As it is written the first check can be evaluated at small sizes; at the full
-sizes it cannot in practice (the head of `lean/IntegerModel/Bounds/Check.lean`); the least-bound
-check, as its definitions stand, is costly to evaluate (the head of
-`lean/IntegerModel/Bounds/LeastBoundCheck.lean`). No theorem says whether a real model's weights
-meet that premise, and nothing in a commitment, in a proof or in what a verifier does shows that the
-committed weights meet it ([lean/LIMITS.md](../lean/LIMITS.md), L93).
+| FlashProve 0.16.0 | Here |
+|-|-|
+| 1, 2. Sound; sound and binding | Hold, of the reply alone, at its errors and at the one above. Its q/2^124 + 2^-101 (2^-100 for binding) charges its verifier's own queries, so the smaller one shows no stronger protocol. At other scores they aren't given. |
+| 3. Complete on requests that can be served | Holds on this system's well-formed requests at listed scores, at error 0. On 0.16.0's it is false, since the safeguard's question takes rows. |
+| 4. Zero knowledge within 2^-154 for 688,127 proofs | 0.16.0's client got no such bits. Holds as published only where klq prints that the bits read no weights (with secret patterns the simulator reads the safeguard, which must not follow the weights), as it does for fastest-quiet, which reveals only whether a request is a piece, on those requests, for a simulator that reads the prover's plans and a commitment that serves this key alone (not beside another site; no run is an instance), within about 2^-146 for over 19,000 proofs (Lean's checker prints the number) and 2^-154 for 800; under all other keys only if the simulator is also told the bits. |
+| 5. A refused request gets no proof | Holds on the same requests; on 0.16.0's it is false if the vocabulary is larger |
+| 6. The replies fit the masks' and the queries' budget | Not met. A copy serves 16,000 or 17,000 batches, not 688,127 proofs, and committing and one proof take under 2^53 hash calls (2^56 at larger sizes), not 2^48. |
 
-**In runs.** The Lean files and the parser's sources in this repository differ from those of most of
-the calls told in this paragraph; 42 of the 364, those of the reference run
-([lean/THEOREM.md](../lean/THEOREM.md), "What has been run"), have been repeated over this
-repository's Lean files; the command and the parser were held by checksums before and after the
-calls; every file of the command and of the parser outside `lean/` that the traced calls beside them
-opened has this repository's checksum (none of the run's own calls was traced:
-[lean/GAPS.md](../lean/GAPS.md), 14, "Which programs (k)"); that the command and the parser read the
-files of the run's own tree, its compiled Lean files among them, and no others is not shown; the
-Lean verifier's other calls told in this paragraph, but for the 41 on proofs of the timed runs told
-below, were not made over this repository's Lean files. Every honest full-size proof from one prover
-built from [other sources](../docs/glossary.md#other-sources) that was put to the Lean verifier in a
-call that ran to its end was accepted (evaluated, not proved; which prover made a proof: as
-reported): 363 at exact match, chosen by a rule fixed beforehand out of the 723 that it made on
-synthetic weights (not the 723 of the timed runs), and one under a clipped-gap policy, where an
-accept says less, each after its makers' own `cp_verify` had accepted it. All of it was at
-essentially two configurations, on synthetic weights, most requests of one shape. Of the timed runs'
-proofs only 41 (that they are of these runs: as reported), all on synthetic weights, have been put
-to the Lean verifier, over this repository's Lean files; it accepted each
-([lean/CHECK-RESULTS.md](../lean/CHECK-RESULTS.md)). The proofs from the runs on real weights were
-checked by `cp_verify` alone; none has been put to the Lean verifier, so no proof that the released
-`cp_prove` made on such weights has been put to it either. At the public files of exact-match runs†
-on other programs (taken from the same source folder, fixed before the runs; not compared byte for
-byte here) the scope test passed by one evaluation and the Lean verifier's sixteen [tests on the
-public files](../docs/glossary.md#tests-on-the-public-files) were not evaluated, and the files of
-the runs† under the other policy were not put to the test, so whether the Lean verifier would accept
-those proofs is not known ([lean/GAPS.md](../lean/GAPS.md), 57). The runs matter because a verifier
-that rejects everything is sound too, with error 0 (`rejectAll_sound`,
-lean/VerifiableInference/Checks.lean), and completeness is proved in the random-oracle model alone:
-at BLAKE2b no theorem shows that `verify` accepts a proof. A guard, an extra check inside `verify`,
-can cost completeness (a refusal), never soundness.
+Counted alike, with proof of work, both have 128 bits a round and 119.4 a request (a pass here mostly takes 30, so 114.5 by the theorem; 0.16.0's by its programs' count; ours on kept keys; 119 on the files that a client by default takes on trust); without it all keys here lie under the 102.2 of 0.16.0's further replies (Bits). 0.16.0 also proves its premises for one stored setup, while here only compiled runs show that a key has the form that can be run. Its protocol and prover are written in Lean; ours too for listed keys, but with up to 1.3 million stored choices and a prover that can't be run, and else are read from files and plans, which no client can check, at up to 2^49 hashes a check against 2^23. So its checks are fixed code, which by reading no file can add to, while here the author of choices or schedules stays trusted under the real hash (Premises). Its parity-check matrices aren't fixed for all users. Here every well-formed reply is proved at its score, which is told, if the key lists it.
 
 ## The programs
 
-The C++ verifier and the CUDA prover are written to follow the same protocol and are tested against
-it. They are known to differ from the protocol as Lean describes it at listed points
-([lean/GAPS.md](../lean/GAPS.md)); whether any of the differences matters has not been shown either
-way. On the released programs `examples/maverick/run.sh` has gone once through all the stages of
-`run.sh all`, at full size, on a real model's public weight files: the run reported that the five
-values in `examples/maverick/expected.txt` came out the same, byte for byte, and that `cp_verify`
-ended with `YES`; its build stage was skipped, its download stage fetched nothing, and the tools
-that its stage `needs` asks for were installed beforehand, so building, downloading and installing
-the tools were not exercised ([what was run on these programs, and what was
-not](../docs/limits.md#what-was-run-on-these-programs)). In the timed runs on the public weights at
-the default setting all 1,851 proofs were accepted by `cp_verify` (1,845 in the runs behind the
-figures; six more, one on each of six further commitments), and all 249 altered copies and calls in
-these runs were refused; in the timed sessions under a clipped-gap policy and their control all 720
-proofs were accepted, 360 of them within that policy's limits, not by exact match; the released
-verifier refused the 57 kept lying proof files that were put to it (full size, synthetic weights,
-one commitment: row LIM-63.1); 228 kept calls, at small size, on synthetic weights, on altered
-stored tables were accepted: each table, by separate programs' counts of the changed columns
-(BLAKE2b-256 taken as collision-free), not machine-checked, still lies far inside the distance at
-which it decodes to the honest weights alone, so that the accepted claim is the honest run's own
-(row SO-15.7). The Lean files and the parser's sources in this repository differ from those of most
-of the Lean verifier's calls told in this paragraph; of these, 109 calls of the reference run have
-been made again over this repository's Lean files; the command and the parser were held by checksums
-before and after the calls; every file of the command and of the parser outside `lean/` that the
-traced calls beside them opened has this repository's checksum (none of the run's own calls was
-traced: [lean/GAPS.md](../lean/GAPS.md), 14, "Which programs (k)"); that the command and the parser
-read the files of the run's own tree, its compiled Lean files among them, and no others is not
-shown; the Lean verifier's other calls told in this paragraph, but for the 41 on proofs of the timed
-runs told under "In runs." above, were not made over this repository's Lean files. On every proof
-file that both verifiers have judged they agreed; where no common file could be made (four altered
-copies† of one honest proof), they disagreed on three (the claim true, the C++ verifier the
-stricter). Nothing is proved of the C++ verifier that the examples and most users run, of the CUDA
-prover, or of the committer, and no theorem says that they run the protocol the Lean verifier
-checks: that rests on tests. BLAKE2b is treated as a random oracle; its implementation and the
-ChaCha20 stream are ordinary code tested against published vectors and against each other, and the
-GPU kernels are tested in part and mostly at small sizes ([SUITE.md](../SUITE.md)); none of it is
-verified; compilers and hardware are trusted. The programs and the proofs have had no independent
-security audit. What the tests tried, and how far they go: [Known limits](known-limits.md).
+No theorem says that these programs, the audit, check.py or the service run the protocol that Lean checks. Only klv's runs and tests tie them to it.
 
-## Look first at four things
+- The CPU prover's messages were compared with those of the prover's plans only on small models (long bf16 in part). The GPU prover isn't part of that comparison; it wrote the CPU's bytes on toys and single lines, and a test build with IV's kernels on cuts of listed programs, with made-up weights. On real weights, under earlier keys, it wrote those of a faster copy, which isn't included and was first mended against it, on one or two whole batches a model in fastest, hidden and hidden-bf16 and on their commit proofs, but for one kind of advice in hidden's on Maverick (spec/LIMITS.md).
+- Without Lean's keep only an honest proof's yes shows that a batch reads the index as the listed matrices. Hostile tests found over a hundred faults in the planner under which made-up functions got programs that passed its audit and accepted false proofs. About ten known ones are open, each round of tests still found new ones, others are likely left, and only a yes on kept keys (klv's, or the Rust verifier's on its terms) or on emit's files (on readable/'s terms) excludes them, on [the premises](#soundness). A search with gaps found none that harms listed keys, in another format (spec/LIMITS.md, "The argument").
+- In IV none of 330 timed full-size batches up to 8K was rejected (120, 90 and 120 in fastest, bf16 and hidden; replies not the model's; mostly under the published PRF key; by a Rust verifier that this tree lacks), which bounds a spec's rate only under about 3% (95% confidence). On other kernels and builds [honest proofs were refused](../HISTORY.md#refusals-faults-and-hangs).
 
-Before you rely on an accept by the Lean verifier:
+A run of klv also trusts Lean's compiler and runtime, and klv's reading of files and arguments. [lean/GAPS.md](../lean/GAPS.md) and [spec/LIMITS.md](../spec/LIMITS.md) have the full lists.
 
-1. **The policy.** The Lean verifier does not itself test that the policy is exact match. Check that
-   the parameter file's (`policy.txt`) lines `C`, `theta`, `cap` read 256, 256, 0: of its [seven
-   policy lines](../docs/glossary.md) these decide the kind.
-2. **The public files.** Hold the right public files as you hold the commitment, and read the scale
-   file, which can switch off model blocks ([Known limits](known-limits.md)). No file shows that
-   they were fixed before the provider could tune them to the hash function: that you grant.
-3. **The output's length.** Any prefix of the model's output counts as correct, so a reply cut short
-   passes too (the empty one is barred only by the theorem under a policy). Check the output's
-   length yourself.
-4. **The claim.** `lean-verify` turns your three files into commitment ID, prompt and output with
-   short functions that no theorem covers; a fault there would give an accept about a different
-   claim than yours (the command prints the claim it judged). The proof's bytes, by contrast, need
-   no trust: the theorem holds for every proof string. A run also trusts Lean's compiler, evaluator
-   and runtime, the helper library and the C compiler that builds it, the file that drives the run,
-   and some constants of Lean's own library and the packages, none of this library's, whose compiled
-   code is not the kernel-checked definition.
+## The Rust verifier
 
-## How to check it
+Lean proves that whenever the core of [the verifier that clients run](../proved/README.md), as Charon and Aeneas translate it, accepts a batch with its commit proofs and links, under programs lowered from a key that klv has kept and sealed, the Lean verifier of the soundness theorems accepts each request with its bits (`FV.verify_sound`; without texts under one key or set, also under a root (`FV.accepted_under_root`), on the terms above). So its yes means what klv's means, in the random oracle model: a true score, which the prover names among those that the key lists, and the bits that the safeguards reveal on this request. Trusted are the translation, which no proof checks, with its models of Rust's library (where it fails and the program returns, the theorems say nothing), the compilers and build flags (64-bit words, overflow checks), the command line and page (with the tool that rewrites its file for a 32-bit memory), the functions and unsafe heap of proved/fast in the fast builds (vectors and threads; the default, also in the page), the schedules' author (Premises), and whoever ran keep or emit, seal and the lowering, by default the maker of our list: false programs pass any proof, as do false heads of commit proofs from elsewhere. That honest proofs pass is only tested, though check.py counts a refusal as a no. Nothing bounds the time that forged files take. Twins under a root have a theorem of their own, which wants its own runs and isn't claimed under a listed published root. A commit proof that it accepts alone, `klv commit` accepts at the printed commitment (`FV.commit_agrees`; not a judge's, and sound on the terms of step 5 above); a twin counts beside a batch. Judges of 1,024 rows in whole slots of a lone key have one too (`FV.judge_sound`), built and not claimed. Not covered: the comparison of length keys and sets, other judges, a policy's bit on judges, pieces, groups, a link alone, batches' names, where requests begin in shared slots, requests without texts under several sets (under a root the game doesn't show the provider the outcomes of checks without texts), the tie to key and spec. Its page says what a hostile author of this code could still do.
 
-A build alone does not fail on an unfinished proof or on a new axiom: the final checks do.
-lean/CHECKING.md has the set-up, the commands and what machine they were run on;
-`python3 -B scripts/check.py`, typed in `lean/`, rebuilds the library, replays it in Lean's kernel
-and audits its axioms. The library's full check builds the third library, ShapeLines/, too, and
-replays its modules and the side library's by another call of the same function of Lean's, at a
-larger stack, not by `leanchecker` ([lean/CHECKING.md](../lean/CHECKING.md)); the theorems on
-completeness and zero knowledge rest on that third library; a whole run takes some hours (in one run
-4 hours 26 minutes by the clock, on one machine, held to 84 cores, with the scratch copy in memory;
-`LEAN_NUM_THREADS=72`, `--jobs 48 --wide-jobs 24`), and that run, over the Lean library in `lean/`
-without one file that was added afterwards and checked on its own (row L25), passed all its steps
-(what its last line says, and what the check does not cover:
-[lean/CHECK-RESULTS.md](../lean/CHECK-RESULTS.md)). To check the theorem by name:
-[lean/THEOREM.md](../lean/THEOREM.md#how-to-check-it). The statements:
-[lean/AUDIT.md](../lean/AUDIT.md). The gaps between Lean and the C++ programs:
-[lean/GAPS.md](../lean/GAPS.md).
+It holds only of the sources and the lean/ whose sums its page names, and is claimed only for the keys and builds in that page's table of runs, and where a check's last line says that it gave the yes. check.py also asks it in the cases that the page lists as not run, and the line names it there too. The listed programs are lowered from files that emit wrote (run/lean.sums, for sets by their parts), so for them the theorems end at the text's verifier (below; batches, commit proofs and twins), and those on kept keys are claimed only as lean/RUNS.md says. All else on this page speaks of Lean's.
 
-† Not on the released programs: [which kinds of result these
-are](../docs/limits.md#on-other-programs).
+## The verifier as a text
+
+[readable/](../readable/README.md) writes the verifier of the listed keys out in Lean. Its program emit compiles the circuits, gives the labels, and writes the files that our lists name for klv and, lowered, for the Rust verifier. An audit can read the text in place of the verifier's schedules, with its choices (110,000 to 205,000 numbers a key in fastest, up to 1.3 million in others, taken from the planner by a tool that isn't included), the spec's constants, bounds, code lengths, work, layout, index roots, the compiler of circuits, and a class's words, which can add rules. None has, the scans above only searched it for constants, and its list of what an author can still do is a reading by AI systems, close on fastest alone, and adds no margin; the lists stay trusted, and [limit 2](known-limits.md) stays.
+
+For all 22 sets the text is proved by itself, behind doors in lean/ that replace or drop checks, that of shapes among them (members aren't counted), and take any map for the parser of keys; files are read with shut doors (its README). No theorem shows that a key's circuits pass: without emit's yes on a key the theorems may speak of a form that nobody runs. No keep has checked emit's files, which hold no count of errors, and emit skips the tests of errors, sizes and hiding, which rest on the check below. All else on this page is about files kept from schedules.
+- **Proved,** with a random oracle, no run as a premise, and circuit files and ends of labels that are fixed ahead, the same for all and not picked by the provider: binding and soundness (the page's knowledge soundness: extractors without a bound on time, whose result isn't said to open the commitment), with one model, up to its variant, under sets on one commitment (2^-128 a hash, twice under a root, plus 2^-119 a checked request, counting work, and terms for collisions and the setup); completeness and zero knowledge, but for long bf16's first programs, under the indexer's keys, within bounds on batches, links and hashes (hiding in fastest at 2^64 hashes: about 2^-132 at 2^22 steps, 2^-119 at the bound). On one commitment these two hold, for other provers, which may depend on the weights, at larger errors (2^-127 and 2^-126 there, up to 2^64 hashes, down to 2^-111.8), only for all sets of a group at once, with 26 links and no twins, or for up to 16 under one root with a twin each, each with its own commit proof and copy (not --same-copy). Nothing ties models across groups. Long and short bf16 are two functions, on which crafted weights are two models, and nothing here ties them under a root. The published commitments hide nothing, nor does a theorem hide safeguard or requests under those to weights, and no run is an instance. A text that doesn't expand rejects all, which the check's long runs in the kernel exclude, in a theorem without a card. Theorems on tables keep their runs.
+- **The prover** is one that the proof picks; that it is the text's, up to names, choices (not shown to be the key's), and any tables, wires and signs that serve (in bf16 also the keys of long masks), stands off the page and in part on reading. It can't be run as defined, and nothing compares the real one with it. Real bf16 provers follow the plan of a second attempt, which isn't shown to hide, and skip padding. Members of a class run programs or private lists of their own, so hidden keys stay built to hide, and the blind tests' finds (on V's keys) and limit 9 stand. In hidden one made-up model a block is shown. In hidden-bf16 no theorem gives two shapes, no member with Mamba2 or latent experts is shown, and lean/RUNS.md claims no twin for its keys. Long bf16's first programs are complete and hide only on batches that meet a condition, which no real batch is shown to meet (real ones refused many on long chats of many turns, and refusals went on with a moved window; spec/LIMITS.md), and each try tells a bit, which a client can steer; on the commitment that they share only the theorems on linked provers could cover them, whose provers may refuse all but narrow batches.
+- **[The statements](../readable/spec/STATEMENTS.html)** are in a notion for batches, from an earlier form of which lemmas lead one way, without renewals and binding, to a form for one request and one fixed protocol, not lean-spec/'s. They are proved from earlier forms, and in places narrower (its README); bf16To128K names long bf16's slow programs alone. Some are weaker than lean-spec/'s, some have no form here, such as all on files picked after queries, and neither page covers a kept key beside these on one commitment. On emit's files klv decides batches as the text's verifier, short of a collision, and it and the Rust verifier accept no more, under keys that are tied to their string only where something is accepted; that is empty unless emit, seal and lower pass.
+- **Steps back from [V](../HISTORY.md).** A client's default yes rests on these statements: 2^-119 a request, an extractor for each set, no theorem that ties a site to a published root (unclaimed before), no bits without work. At a linked site clients pin the root alone; commitments to weights that come with the proofs are covered at twice the error for each set and safeguard, named ahead (twins count as proofs), and unproved code gives twin and batch the same one. A root's label names no form, settings or version, under your own keys too. The rest of this page reaches it only through our runs on the schedules (spec-check, conforms, for twins extra-check; spec-check on three sets by a build ahead of small mends; all listed keys passed, but for twins beside long bf16's first ones), behind which klv is proved to decide alike on both, under some index keys (spec, layout, equal circuits and ends by the runs alone); that ties decisions alone, and carries neither completeness nor hiding. klv, klo and lower take emit's files under the mark of kept ones, and only a note tells them apart, which is its giver's word (none in a set's shared file); no theorem has both kinds on one commitment. Files of your own emit count as taken on trust until the check below has passed in one call (build --checked, which leaves out proved/check.sh). verifier/ and the road hold a labelled program to its proof by a list, not a hash. Some lemmas of lean/ gained premises, which files meet, keep takes more circuits and klq more classes, under the same theorems, and that the other checks are V's is read and compared, not proved. So each default yes also trusts that emit's compiled code is what is proved, which an author of readable/ can get round, and klv has branches that skip some tens of tests behind a door, which by AI readings (mostly of V's copy) and runs on toys no file opens. No keys at full size can be planned with klv alone.
+- **Still the author's.** Labels of proofs hash the expanded programs with their circuits (by definitions that are in part partial; only emit tests that they read back), but not the verifiers' code, matrices and a commitment's point follow no program, and each label ends in 32 free bytes, which only the lists fix. Commit programs and circuits were written after the published commitments' points were known. Batches and twins also read samples of commit proofs and links, which hash no such program, so its author could fit one to a proof made earlier (argued; not searched for). Spec, parameters, constants, choices, layouts and words are terms that unproved commands, in part compiled, read off files; only spec and constants have their digests proved, without the spec's check. A circuit that fails or isn't the compiler's gives a form too slow to run (in classes another protocol), which only a run of emit or conforms excludes.
+- **Checked.** readable/check.sh has never passed from nothing in one call, which overruns memory at the default THREADS. It passed in 127 parts on 45 machines (by earlier scripts, on two earlier states of the sources; 16 replayed in a second call, which trusted the build; 21 other starts were lost or ended, none for a failed proof; a replay was killed for memory, and two earlier rounds were dropped, one behind a failed trial: readable/RUNS.md), behind which a last call replayed 417 files and trusts them for the rest (one call would take about 1,800 thread-hours and 1 TB or more, by an estimate). A second kernel passed in 1,584 parts, most on earlier builds that write out the same text, joined by a script that isn't included. The check doesn't replay lean/ and proved/, so all three checks are wanted, trusts that a part's compiled files come from its sources, and holds the Lean on the page's cards to the files, against slips, not the words. The runs of emit, conform and conforms, which refused 140 of 140 changed inputs, many at tests of bytes, lie outside it (readable/RUNS.md). Of 15 controls on advice eight were refused, six gave no answer, and one got a yes and changes no step.
+
+## What a yes doesn't say
+
+- **Which model.** Only a voucher can say whose weights are committed, and no proof how near the function is to the released model. Weights with flat logits pass any greedy reply at a score above 0. A sampled reply within its bar keeps up to about one bit of freedom a token, two at 64 tokens, and the weights decide which texts pass (proved for one reply at temperature 1, under a fresh seed, as a mean under ideal noise).
+- **That the score is good.** In one reply within its bar the tokens are proved near the function's choice after the reply so far, and 3 in 44 of them may be arbitrary. So one arbitrary token early on can turn the rest, also with honest weights. A group's pass by klv, on scores that klv accepted, bounds the mean clipped gap of the picked replies by 0.223 nat a token (in part: seven served groups under unlisted keys and 18 under listed ones; in V 87 served groups of 30 to 232, pooled over lengths, past 1K by bars set on short texts, past 16K in part with few replies a length, where check.py passed 16K at most, and once nothing, many on few sites; no verdict on groups under 30). So about 8% of their tokens may be arbitrary, and replies of up to three tokens wholly. It may hold replies over the bar, says nothing at temperature 0 unless someone vouches for the weights, and doesn't show that the model was run.
+- **That the reply is whole, or a GPU's.** A reply that was cut short can score 0. In bf16 sums are exact, and roundings aren't a GPU's.
+- **That the settings are sound.** They are part of the function, public in fastest and private in hidden, and poor ones can make a yes say little.
+- **One function at all lengths.** Fastest has one up to 256K tokens, and bf16 up to 8K. Nothing ties hidden's three classes, which have other functions and commitments. Long bf16 is another function, a second variant of the paired keys' model, on their commitment; nothing ties these to bf16-alone and bf16-8K-alone. That shows the same committed numbers, not the same replies, and crafted weights can act as two models.
+- **Which text, when, or for whom.** Proofs speak of token numbers, not of tokenizer, chat template, person or time. Only a fresh seed ties a proof to your request: under a used one an old proof passes again.
+- **These bytes.** Non-malleability isn't claimed: verifiers take another passing last nonce, so anyone can make a second valid file with another digest and batch's name. Stored rows may differ from the weights that they decode to.
+- **What a safeguard detects.** Bits show only that the committed safeguard ran on the text, and the model's weights can mute its probes and questions. They mean what the spec's constraints say, and a commitment names its block, but for a judge. Unproved code holds the names of bits to that text.

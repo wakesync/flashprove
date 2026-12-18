@@ -1,0 +1,2349 @@
+<!doctype html>
+<!-- Copyright 2026 Anthropic PBC. SPDX-License-Identifier: Apache-2.0. Design adapted from veil-formal-verification, Copyright 2026 Succinct Labs, Apache-2.0; modified by Anthropic PBC. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>FlashProve 2: the guarantee on the proved verifier in Rust</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --ground: #f6f6f4; --paper: #fff; --code: #f8f8f7; --ink: #1a1a1a; --soft: #5f6266; --faint: #9a9da1; --line: #e0e0dd;
+  --blue: #0065a0; --amber: #9c6400; --green: #007a58; --plum: #8d3b80; --rust: #bf5400; --kind: var(--soft);
+  --sans: system-ui, sans-serif; --serif: Georgia, serif; --mono: ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --ground: #141517; --paper: #1b1c1f; --code: #17181a; --ink: #e8e8e6; --soft: #a2a5aa; --faint: #6d7075; --line: #2e3034;
+  --blue: #7cc0ee; --amber: #ecb84f; --green: #5fd0a9; --plum: #e19ad4; --rust: #f5a064;
+} }
+.definition { --kind: var(--green); } .theorem { --kind: var(--blue); } .assumption { --kind: var(--rust); } .requirement { --kind: var(--plum); }
+[hidden], .fold:has(> summary > [hidden]) { display: none !important; }
+html { scroll-padding-top: 52px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 14px / 1.45 var(--sans); }
+body:has(nav) { padding-left: 290px; }
+main { max-width: 1280px; margin: 0 auto; padding: 20px 28px 60vh; }
+a { color: var(--blue); text-decoration: none; } a:hover { text-decoration: underline; }
+summary { cursor: pointer; color: var(--soft); }
+button { font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--faint); border-radius: 5px; padding: 2px 9px; cursor: pointer; }
+h1, h2, h3, h4 { font: 400 24px / 1.3 var(--serif); color: var(--ink); margin: 36px 0 10px; }
+h1 { font-size: 31px; margin-top: 8px; } h2 { border-bottom: 2px solid var(--line); } h3 { font-size: 19px; margin-top: 26px; } h4 { font-size: 17px; }
+.banner { margin: 0 0 20px; padding: 8px 14px; background: color-mix(in srgb, var(--amber) 11%, var(--paper)); }
+.fold { margin: 12px 0; } .fold > summary > * { display: inline; border: 0; }
+
+nav { position: fixed; z-index: 3; inset: 0 auto 0 0; width: 289px; display: flex; flex-direction: column; background: var(--ground); border-right: 1px solid var(--line); font-size: 13px; }
+nav input { margin: 12px; padding: 5px 8px; font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--faint); border-radius: 5px; }
+nav a { display: block; padding: 2px 4px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+nav a span { display: inline-block; min-width: 36px; padding-right: 4px; color: var(--kind); font-variant-numeric: tabular-nums; }
+nav a.current { background: color-mix(in srgb, var(--blue) 14%, transparent); }
+nav b, nav small { display: block; margin: 6px 0; } nav small { color: var(--soft); }
+.list { flex: 1; overflow: auto; padding: 0 10px 12px; }
+.list summary { display: flex; align-items: baseline; } .list summary::-webkit-details-marker { display: none; }
+.list summary::before { content: "▸"; flex: 0 0 18px; text-align: center; } .list [open] > summary::before { content: "▾"; } .list details > summary:only-child::before { content: ""; }
+.list details > a { margin-left: 26px; } .list .h1, .list .h2 { font-weight: 600; margin-top: 5px; white-space: normal; } .list .h3, .list .h4 { margin-left: 8px; }
+.about { flex: none; max-height: 42%; overflow: auto; padding: 4px 14px 12px; background: var(--paper); border-top: 1px solid var(--line); } .about summary { margin-top: 4px; }
+.band { position: sticky; z-index: 2; top: 0; padding: 7px 12px; background: var(--paper); border: 1px solid var(--blue); }
+.menu { display: none; position: fixed; z-index: 4; right: 12px; bottom: 12px; padding: 8px 14px; }
+
+.card { margin: 16px 0; padding: 8px 16px 10px; background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--kind); }
+.card.current { border-color: var(--kind); }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; padding: 3px 0; }
+.kind, .label { font: 400 13px var(--serif); letter-spacing: .07em; text-transform: uppercase; color: var(--kind); }
+.label { font-size: 11.5px; color: var(--soft); }
+.title { font: italic 16.5px var(--serif); } .sorry { font: italic 13.5px var(--serif); color: var(--soft); }
+.program-name { margin: 2px 0 6px; font: 13.5px / 1.5 var(--mono); font-variant-ligatures: none; color: var(--soft); overflow-wrap: anywhere; } .program-name b { font-size: 18px; font-weight: 700; color: var(--ink); }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; align-items: baseline; margin: 4px 0 6px; font-size: 15px; overflow-wrap: anywhere; } .facts dt { color: var(--soft); font-style: italic; } .facts dd { margin: 0; } .facts .warns, .facts .warns + dd { color: var(--rust); }
+.quoted { margin: 0; font: italic 13.5px var(--serif); color: var(--soft); text-align: right; overflow-wrap: anywhere; } .quoted a { color: inherit; } .unchecked { color: var(--rust); }
+.meant { background: color-mix(in srgb, var(--amber) 18%, transparent); }
+.from { margin-left: auto; font-size: 12px; } .from a { color: var(--soft); }
+.row { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); gap: 6px 22px; padding: 5px 0; align-items: start; }
+.card .row + .row { border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.part:target { box-shadow: -8px 0 var(--paper), -11px 0 var(--amber); }
+.words { font: 16px / 1.55 var(--serif); overflow-wrap: break-word; } .words:only-child { grid-column: 1 / -1; max-width: 820px; }
+.words code, [data-f] { font: .84em var(--mono); font-variant-ligatures: none; }
+.gap { margin-top: .6em; } .item { padding-left: 1.5em; } .sub.item { margin-left: 1.5em; } .bullet { display: inline-block; width: 1.5em; margin-left: -1.5em; }
+.term { color: inherit; text-decoration: underline dotted var(--faint); text-underline-offset: 3px; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 6px 0; } td, th { border-bottom: 1px solid var(--line); padding: 2px 14px 2px 0; text-align: left; vertical-align: top; }
+math { font-family: "STIX Two Math", "Cambria Math", math; } .katex:has(> math[display]) { display: block; margin: .4em 0; padding: 3px 0; overflow: auto hidden; }
+.words .katex { font-size: 1.07em; } .words .katex-display { margin: .4em 0; padding: 3px 0; overflow: auto hidden; }
+.lean, .file .code { padding: 6px 10px; background: var(--code); }
+.code, .here, .file > summary { font: 13px / 20px var(--mono); font-variant-ligatures: none; overflow-wrap: anywhere; }
+.code p { --i: 0; margin: 0; min-height: 20px; white-space: pre-wrap; padding-left: calc((var(--i) + 4) * 1ch); text-indent: calc((var(--i) + 4) * -1ch); }
+.code summary { font: italic 13.5px / 20px var(--serif); } .force { opacity: .7; }
+.code i { font-style: normal; color: var(--plum); } .code em { font-style: normal; color: var(--green); } .code var { font-style: normal; color: var(--amber); } u { text-decoration: none; } .code .c { font: italic 14px / 20px var(--serif); color: var(--soft); }
+.careful { text-decoration: underline dotted var(--amber); text-underline-offset: 4px; cursor: help; }
+.file { margin: 4px 0 4px 18px; } .here { display: block; padding: 1px 10px; }
+footer { margin-top: 40px; max-width: 820px; color: var(--soft); }
+.licences { margin-top: 40px; } .licences pre { white-space: pre-wrap; font-size: 12px; }
+.preview { position: fixed; z-index: 5; box-sizing: border-box; width: max-content; max-width: min(640px, 94vw); overflow: auto; overscroll-behavior: contain; padding: 8px 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 24px #0004; }
+@media (min-width: 761px) { main .card .row > .lean:not(:only-child) { align-self: stretch; margin-block: -5px; } }
+.preview .row { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1100px) { body:has(nav) { padding-left: 0; } nav:not(.open) { display: none; } .menu { display: block; } }
+@media (max-width: 760px) { main { padding-inline: 12px; } .row { grid-template-columns: minmax(0, 1fr); } .row .words { overflow: auto hidden; } }
+@media print { nav, .menu { display: none; } body:has(nav), main { padding: 0; } }
+noscript, .plain { white-space: pre-wrap; }
+</style></head>
+<body><main>
+<noscript>FlashProve 2: the guarantee on the proved verifier in Rust
+A verifier for FlashProve 2, the program fv, is written in Rust, and its core is translated into Lean by Charon and Aeneas. Suppose that it accepts a batch of requests. Then each request that comes with its prompt and output passes the checks of STATEMENTS.html, which are proved sound if a random oracle takes the place of BLAKE2b (Theorem 1.1). FlashProve's verifier in Lean accepts it too (Theorem 1.5). Both theorems assume that the inputs of the Rust were prepared as prescribed from the files of a verifier description. The first also assumes that these files have passed a validity check for the model class. The translation, the untranslated code and the maker of the inputs are trusted, and the files have to be audited for Fiat–Shamir breaks. The bytecode that clients take by default is made from the protocols of the main specification (readable/spec/STATEMENTS.html), and the theorems of this page leave it out.
+
+Remark Outline 
+The Rust verifier runs verifier bytecode, three strings of bytes that a Lean function computes once from the files of a verifier description. The guarantee (Section 1) assumes that this preparation has succeeded (Section 2), and reads the Rust's arguments as those of the verifier in Lean (Section 3). A guarantee of the same kind holds for a same-weights proof, which shows that two commitments to weights agree on listed tensors (Section 4). It also holds for the judge bit of a judge model, a second model that serves as a safeguard (Section 5). The limits, and what has to be trusted, follow (Section 6), and a check of safeguard bits without prompt and output comes last (Section 7). Appendices quote what the first theorem takes from STATEMENTS.html (Appendix A), and some types and short definitions of the Lean library (Appendix B).
+
+
+Program 1 The Rust verifier 
+fv.verifier.verify : fv.files.Programs → fv.files.Committed → fv.files.Committed → fv.files.Batch → Aeneas.Std.Result Unit
+The Rust verifier takes verifier bytecode P (Definition 2.2), a batch B (Definition 3.2), and commitments with proof strings C and C' for the weights and the safeguard (Definition 3.1). It accepts by returning, and refuses by aborting. The theorems name six more functions of the same code.
+•The check of a commitment returns a string of bytes, the checked-commitment record, which can be cached for later batches.
+•The check of a batch takes two checked-commitment records in place of C and C'.
+•The output test decides whether a client should be satisfied with an accepted output (Remark: The Lean library's output rule).
+•The Rust same-weights check takes the same kinds of argument as the verifier.
+•The check of a commit proof is the first step of the check of a commitment.
+•The judge request function gives the request of a judge model for a token sequence, or none (Remark: Judge models and judge bits).
+What else is trusted, including the untranslated code of the binary, is listed in Section 6.
+
+ProvedTheorem 1.1: Requests with prompt and output that the Rust verifier accepts pass the checks of STATEMENTS.html
+Theorem 1.5: Acceptance in Rust implies acceptance in Lean
+Theorem 1.8: Acceptance in Rust with cached checked-commitment records implies acceptance in Lean
+Theorem 1.9: A checked-commitment record names its commitment
+Theorem 1.10: A commit proof that passes in Rust passes in the Lean verifier program
+Theorem 1.11: Acceptance in Rust implies acceptance by the cached batch check
+Theorem 1.12: The Rust output test implies the score threshold
+Theorem 1.13: The Rust output test agrees with the Lean library's output rule
+and 5 more
+
+PipelineRust translated by Aeneas
+
+Still trustedAeneas and its Lean models of Rust's types, the Rust compiler, and any code that is left out of the translation.
+
+In LeanAll 7 definitions
+fv.verifier.verify : fv.files.Programs → fv.files.Committed → fv.files.Committed → fv.files.Batch → Aeneas.Std.Result Unit
+fv.once.check : Aeneas.Std.Slice Aeneas.Std.U8 → fv.files.Committed → Aeneas.Std.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
+fv.batch.check : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice Aeneas.Std.U8 → fv.files.Batch → Aeneas.Std.Result (Aeneas.Std.Array Aeneas.Std.U8 32#usize)
+fv.reading.passes : fv.files.Client → fv.reading.Own → Aeneas.Std.Result Bool
+fv.twin.verify : fv.files.Programs → fv.files.Committed → fv.files.Committed → fv.files.Batch → Aeneas.Std.Result Unit
+fv.once_proof.first : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.U8 → Aeneas.Std.Array Aeneas.Std.U8 32#usize → Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 → Aeneas.Std.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
+fv.judge.asked : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32 → Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32 × Aeneas.Std.alloc.vec.Vec Aeneas.Std.U32))
+Its code is in FV.Gen, which an audit can skip.
+
+Program 2 The lowering functions 
+FV.lower : ByteArray → Except String FV.Programs
+FV.lowerTwin : ByteArray → Except String FV.Programs
+FV.lowerJudge : ByteArray → String → Option ℕ → Option ByteArray
+The lowering function, written in Lean, computes verifier bytecode (Definition 2.2) or fails. Its input is a key cache, a file that records the tests of the verifier description files (Remark: Indices and index commitments). The same-weights lowering function does the same for a same-weights proof. The judge lowering function gives five numbers, the judge settings, for a judge model (Remark: Judge models and judge bits).
+
+ProvedTheorem 1.1: Requests with prompt and output that the Rust verifier accepts pass the checks of STATEMENTS.html
+Theorem 1.5: Acceptance in Rust implies acceptance in Lean
+Theorem 1.8: Acceptance in Rust with cached checked-commitment records implies acceptance in Lean
+Theorem 1.10: A commit proof that passes in Rust passes in the Lean verifier program
+Theorem 1.11: Acceptance in Rust implies acceptance by the cached batch check
+Theorem 4.1: A same-weights proof that passes in Rust passes the checks of STATEMENTS.html
+Theorem 4.2: A same-weights proof that passes in Rust passes in Lean
+Theorem 4.4: A same-weights proof that passes in Rust passes the cached same-weights check
+and 2 more
+
+PipelineLean executable
+
+Still trustedLean's compiler and runtime, and the code that handles input and output.
+
+In LeanWhere its code is
+Its code is in FV.Lower, which an audit can skip.
+
+Program 3 The Lean verifier program and the same-weights verifier program 
+KL.Entry.keep
+These are functions that FlashProve's programs in Lean call. The first two are the description-caching function and the key-caching function, which are called through functions that add tests and pick the version. All the functions together do the following jobs.
+•They test verifier description files and index commitments once (Remark: Raw description files and their protocol setup, Remark: Indices and index commitments), and hash files.
+•They check a batch or a commit proof on the resulting cache, and test its cache note (Remark: The Lean verifier program).
+•They test the files of a judge model (Remark: Judge models and judge bits), and an output (Remark: The Lean library's output rule).
+•The last three do such jobs for same-weights proofs (Remark: The same-weights verifier program).
+Where they stand in hypotheses, what they do need not be read. Four theorems say that the Rust agrees with them. STATEMENTS.html says what the decisions of the Lean verifier program establish (“Without a collision, the caching verifier reproduces the verifier decisions or rejects”, “The exit code reports acceptance, and code 0 implies the score threshold”). That the programs make these calls is trusted (Remark: Trust assumptions).
+To read: only for the step from a random oracle to BLAKE2b (STATEMENTS.html, appendix D).
+
+ProvedTheorem 1.1: Requests with prompt and output that the Rust verifier accepts pass the checks of STATEMENTS.html
+Theorem 1.5: Acceptance in Rust implies acceptance in Lean
+Theorem 1.8: Acceptance in Rust with cached checked-commitment records implies acceptance in Lean
+Theorem 1.10: A commit proof that passes in Rust passes in the Lean verifier program
+Theorem 1.11: Acceptance in Rust implies acceptance by the cached batch check
+Theorem 1.13: The Rust output test agrees with the Lean library's output rule
+Theorem 4.1: A same-weights proof that passes in Rust passes the checks of STATEMENTS.html
+Theorem 4.2: A same-weights proof that passes in Rust passes in Lean
+and 3 more
+
+PipelineLean executable
+
+Still trustedLean's compiler and runtime, and the code that handles input and output.
+
+In LeanAn audit has to open the parts named above.
+All 14 definitions
+KL.Entry.keep : ByteArray → KL.Main.Sources → KL.Run.Proofs → List KL.Bridge.Named → List KL.Bridge.Named → Option String → String → String → Option ByteArray
+KL.Entry.sealingAll : String → ByteArray → ByteArray → ByteArray → Option ByteArray
+KL.Hash.blake : Bool → ByteArray → ByteArray
+KL.Main.pinOf : KL.Main.Sources → ByteArray
+KL.Entry.opening : Option String → Bool → VerifiableInference.Commitment → VerifiableInference.Commitment → KL.Klv.Shared → Option ByteArray × Option ByteArray → String → ByteArray → ByteArray → Option (KL.Klv.Kept × Option (FlashProve.Compiler.Link ℕ × FlashProve.Compiler.Link ℕ))
+KL.Klv.verifyKept : Bool → Option (KL.Klv.Kept × Option (FlashProve.Compiler.Link ℕ × FlashProve.Compiler.Link ℕ)) → ByteArray → Option ByteArray → List KL.Klv.Asked → List KL.Klv.Veiled → KL.Klv.Verdicts
+KL.Entry.fits : Option String → String → String → Bool
+KL.Entry.committing : Bool → Option String → Bool → VerifiableInference.Commitment → String → ByteArray → ByteArray → ByteArray → Bool
+KL.Entry.Judge.keep : ByteArray → KL.Main.Sources → KL.Run.Proofs → List KL.Bridge.Named → List KL.Bridge.Named → String → String → Option ByteArray
+KL.Entry.seen : KL.Entry.Own → KL.Klv.Client → Bool → KL.Reading.Request
+KL.Reading.reply : KL.Reading.Request → String × Bool
+KL.Bond.keepTold : Option String → String → KL.Run.Proofs → ByteArray → ByteArray → KL.Main.Sources → KL.Main.Sources → String → Option ByteArray
+KL.Bond.sealing : ByteArray → ByteArray → ByteArray → Option ByteArray
+KL.Bond.onKept : Bool → Bool → VerifiableInference.Commitment → VerifiableInference.Commitment → KL.Cards.Rooted.Files → ByteArray → ByteArray → Bool
+Its code is in KL.Entry, KL.OnceEntry, KL.Hash, KL.KlvPin, KL.RequestKlv, KL.OnceCommit, KL.JudgeEntry, KL.Reading and 1 more.
+
+Program 4 Parsers of files 
+KL.Klv.readKept : ByteArray → Option KL.Klv.Kept
+The first three functions parse a description cache or key cache, and read its cache note (Remark: The Lean verifier program, Remark: The same-weights verifier program). The others parse the files of a protocol description, here those of a same-weights proof (Remark: Reference commitments and same-weights proofs). The first theorem names none of them, and its form for same-weights proofs only the one for the cache note. The library-level theorems (Remark: Conventions) name what they return. So these functions have to be opened to read those theorems as more than agreement with the two Lean programs (Program 3).
+
+ProvedTheorem 1.10: A commit proof that passes in Rust passes in the Lean verifier program
+Theorem 1.11: Acceptance in Rust implies acceptance by the cached batch check
+Theorem 4.1: A same-weights proof that passes in Rust passes the checks of STATEMENTS.html
+Theorem 4.2: A same-weights proof that passes in Rust passes in Lean
+Theorem 4.3: A same-weights proof extends acceptance to the reference commitment
+
+PipelineLean executable
+
+Still trustedLean's compiler and runtime, and the code that handles input and output.
+
+In LeanAn audit has to open the parts named above.
+All 6 definitions
+KL.Klv.readKept : ByteArray → Option KL.Klv.Kept
+KL.Entry.noteOf : ByteArray → optParam ℕ 35 → String
+KL.Bond.farNoted : String → Bool
+KL.Main.papers : KL.Main.Sources → Except String (KL.Klv.Papers × Bool)
+KL.Main.laidOf : KL.Main.Sources → ByteArray × ByteArray
+KL.Bond.rootOf : KL.Klv.Papers → ByteArray → KL.Run.Proofs → KL.Bond.Root
+Its code is in KL.KeptText, KL.Entry, KL.BondMain, KL.Sheet, KL.KlvPin.
+
+Program 5 Protocol validity checkers 
+Statements.flashProveChecker : [intake : KL.Final.Intake] → Statements.ValidityChecker
+Statements.flashProveSameWeightsChecker : Statements.SameWeightsChecker Statements.flashProveChecker
+These are the first and the same-weights validity checker of the black box that STATEMENTS.html names validityChecker. Their verifier descriptions are those of Definition A.4. They have to be read only for the step from a random oracle to BLAKE2b.
+
+ProvedTheorem 1.1: Requests with prompt and output that the Rust verifier accepts pass the checks of STATEMENTS.html
+Theorem 4.1: A same-weights proof that passes in Rust passes the checks of STATEMENTS.html
+Theorem 7.1: Requests by slot that the Rust verifier accepts pass their check too
+
+PipelineLean executable
+
+Still trustedLean's compiler and runtime, and the code that handles input and output.
+
+In LeanAn audit has to open the parts named above.
+Where its code is
+Its code is in Statements.Code.FlashProveChecks, Statements.Code.FlashProveEqualityChecks, Statements.Code.DescriptionChecks, Statements.Code.StoredDescriptions.
+
+Program 6 Description-to-IOP translators 
+Statements.flashProveTranslator : [intake : KL.Final.Intake] → Statements.Translator Statements.flashProveChecker
+Statements.flashProveSameWeightsTranslator : Statements.SameWeightsTranslator Statements.flashProveSameWeightsChecker
+These map verifier and prover descriptions to interactive oracle proofs (IOPs), and are unrelated to the translation of the Rust. They are the first and the same-weights translator of the black box that STATEMENTS.html names translator. That page says how much of them an audit has to open.
+
+ProvedTheorem 1.1: Requests with prompt and output that the Rust verifier accepts pass the checks of STATEMENTS.html
+Theorem 4.1: A same-weights proof that passes in Rust passes the checks of STATEMENTS.html
+Theorem 7.1: Requests by slot that the Rust verifier accepts pass their check too
+
+PipelineNone: it's written in Lean and never run
+
+In LeanAn audit has to open the parts named above.
+Where its code is
+Its code is in Statements.Code.FlashProveInterpreter, Statements.Code.FlashProveEqualityInterpreter.
+
+Remark Conventions 
+The tools Charon and Aeneas translate the Rust into Lean. A translated function returns x, written = .ok x, if it ends with the value x and doesn't abort. The binary is the compiled Rust, either for a processor or as WebAssembly for a browser. Paths of its files are relative to FlashProve's folder proved.
+The Lean library is the library of FlashProve 2 with its programs in Lean and its own security theorems. A request there consists of the following:
+•a prompt, whose first number is the score number that the prover names, and an output;
+•safeguard bits, which the safeguard is claimed to reveal on this prompt and output, written as one number.
+The Lean verifier function is the verifier of the Lean library's theorems, with BLAKE2b for the hash function. The Lean verifier function by slot is its variant that takes a slot of the batch in place of prompt and output.
+STATEMENTS.html states what an accepted proof shows. It and CODE.html, which opens its programs, define the terms that this page doesn't define, such as score, slot, opening, link proof, batch layout and domain separator. This page has two kinds of theorems.
+•The three page-level theorems are stated on the definitions of STATEMENTS.html. They are the first theorem, its form for same-weights proofs (Theorem 4.1) and its form for requests by slot (Theorem 7.1).
+•All others are library-level theorems, stated on the definitions of the Lean library. Only these lie in the folder proved.
+The terms of this page match those of STATEMENTS.html as follows.
+•The Lean library is the implementation there. The Conventions of that page give the names of the programs in the repository.
+•A set of verifier description files is one length variant of a verifier description.
+•A commitment is a digest there, and a receipt is a slot string.
+•A point string (Remark: Indices and index commitments) is the evaluation point in an index commitment. An index key is an index commitment with the first half of its key tag. The published keys are read off the string of index commitments.
+•The prompt of a request to prove comes without the score.
+•The executable verifier makes the key cache (Remark: Indices and index commitments) and runs the cached batch check on it (Remark: The Lean verifier program) in one call.
+The word translation has another meaning there.
+
+
+1. The guarantee
+Theorem 1.1 Requests with prompt and output that the Rust verifier accepts pass the checks of STATEMENTS.html Theorems.lean
+given
+Take separated parameters (Definition A.1) for FlashProve's validity checker and translator (Program 5, Program 6) and a length variant i. Their verifier description (Definition A.4) has for i raw description files T with a string \sigma (Definition A.4).
+theorem rustAcceptsOnlyWhatPasses
+    (pp : SeparatedParameters flashProveChecker flashProveTranslator)
+    (i : Fin pp.shapes.variants) (version : String)
+    (kept sealed : ByteArray) (programs : fv.files.Programs)
+    (weights safeguard batch) :
+    let T := pp.description.raw (.ofNat _ i)
+
+prepared
+Suppose that, at any one version, the description-caching function turns T into a description cache (Remark: Raw description files and their protocol setup), that the key-caching function turns this cache and \sigma into a key cache (Remark: Indices and index commitments), and that the lowering function turns the key cache into the verifier bytecode P (Program 2).
+    KL.Entry.keep T.pin T.texts T.certificates T.oneTimeNames
+      T.batchNames T.statement T.tokens version = some kept →
+    KL.Entry.sealingAll version (KL.Hash.blake false kept) kept
+      T.indexCommitments = some sealed →
+    lower sealed = .ok ⟨file programs.weights,
+      file programs.safeguard, file programs.batch⟩ →
+
+accepts
+Suppose also that the Rust verifier (Program 1) accepts (P, C, C', B), or that it does so in steps: with P, its checks of C and C' return two checked-commitment records, and its check of B with these accepts.
+    (fv.verifier.verify programs weights safeguard batch = .ok () ∨
+      ∃ head head' last,
+        fv.once.check programs.weights.deref weights = .ok head ∧
+        fv.once.check programs.safeguard.deref safeguard =
+          .ok head' ∧
+        fv.batch.check programs.batch.deref head.deref
+          head'.deref batch = .ok last) →
+
+then
+Then (C, C', B) passes the checks at i (Definition 1.2). Also, B has a client entry or a request by slot (Section 7).
+    PassesChecks pp i weights safeguard batch ∧
+      (batch.veiled.val = [] → batch.clients.val ≠ []) := by
+proof
+  exact @Proved.rustAcceptsOnlyWhatPasses pp i version kept sealed programs weights safeguard batch
+
+
+Definition 1.2 Passing the checks of STATEMENTS.html Checks.lean
+given
+Take separated parameters (Definition A.1) and the number i of a length variant. Let C and C' be commitments with proof strings (Definition 3.1), and let B be a batch (Definition 3.2).
+def PassesChecks {K T} (pp : SeparatedParameters K T) (i : ℕ)
+    (weights safeguard : Committed) (batch : fv.files.Batch) :
+    Prop :=
+
+passes
+We say that (C, C', B) passes the checks at i if the full request check with BLAKE2b (Definition A.2) decides yes on the requests of all client entries of B (Definition 1.3). It runs on the proof-string tuple of (C, C', B) (Definition 1.4), under the commitment of C and the published domain separators (Definition A.1), at the batch layout of B. If B has none, the empty string may stand for it (Definition 3.2).
+  ∃ layout ∈ [batch.layout.map file, some batch.places],
+    pp.published.translated.answer i (layout.map L)
+        weights.commitment (stringsOf weights safeguard batch)
+        (requestsOf batch) =
+      (requestsOf batch).map fun _ =&gt; true
+
+
+Definition 1.3 The requests of a batch Checks.lean
+Each client entry of a batch (Definition 3.2) defines a request to prove (Definition A.2), with a receipt and an opening. The score is the first number of the entry's prompt, or 0 if there is none, and the prompt is the rest.
+def requestsOf (batch : fv.files.Batch) :
+    List (ProofRequest × Bytes × Bytes) :=
+  batch.clients.val.map fun c =&gt;
+    let ⟨words, output, bits⟩ := c.request
+    ({ score := words.headD 0, prompt := words.tail, output, bits },
+      L (file c.receipt), L (file c.opening))
+
+
+Definition 1.4 The proof-string tuple in the Rust's arguments Checks.lean
+Let C and C' be commitments with proof strings (Definition 3.1), and let B be a batch (Definition 3.2). The shared proof strings (Definition 3.2), the link proofs and the commitment of C' form a proof-string tuple (Definition A.2).
+def stringsOf (weights safeguard : Committed) (batch : fv.files.Batch) :
+    ProofStrings :=
+  let files := batch.shared weights safeguard
+  let link (c : Committed) := c.link.map fun v =&gt; L (file v)
+  { weights := { commitString := L files.weights, copy := L files.names
+                 link := link weights }
+    safeguard := { commitString := L files.guardWeights
+                   copy := L files.guardNames
+                   link := link safeguard }
+    safeguardCommitment := safeguard.commitment
+    batch := L files.batch, slotString := [] }
+
+
+Remark Consequences of the checks 
+With a random oracle in place of BLAKE2b, STATEMENTS.html proves that, except with small probability, a request which passes these checks is valid for the model class and for secrets that the commitments fix (“Binding and soundness: commitments bind, and accepted requests are satisfied”). This needs both commitments named ahead. It also needs domain separators that pass their check, as the published ones do with BLAKE2b (“Generated and published keys pass”). It leaves out judge bits (Remark: Judge models and judge bits). The step to BLAKE2b is a heuristic, and no theorem on security covers an execution under the published keys. The limits of that page apply, and the client has to compare model class, protocol parameters and commitments with the expected ones. Its executable verifier gives the same decisions (“The executable verifier runs the checks of the IOP”).
+The page-level theorems. Separated parameters have passed a validity check for their model class. The tests of the two caching functions (Remark: Raw description files and their protocol setup, Remark: Indices and index commitments) are only a part of this check. The validity-check program runs it, and RUNS.md lists the program runs. The first theorem says nothing of a batch without client entries. The three page-level theorems are claimed only for verifier and same-weights descriptions whose check RUNS.md lists, and as far as it says. The validity-check program refuses files without a class definition.
+The library-level theorems don't need this check, hold without a printed class definition too (Remark: Raw description files and their protocol setup), and tie no model class. They are claimed only once check.sh has passed on the checksum of ../lean that the README names, for the keys and builds of its table, as far as a pass on these sources is listed there. They end at definitions of the Lean library that this page describes in words only and no card lists, so these have to be opened. Their names are in Remark: Limits.
+
+
+Theorem 1.5 Acceptance in Rust implies acceptance in Lean Top.lean
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+/-- **The guarantee.** Suppose that &quot;klv keep&quot; has accepted a plan's files, that &quot;klv seal&quot; has accepted the seals of its indexes and written the
+file sealed, and that lower has made the programs from that. Then the plan's files are a setup of the form that KL's theorems ask for, the seals
+have a tag, and whatever the Rust verifier accepts under these programs, the Lean verifier accepts there.
+The two commands make further tests, so their success gives the first two premises (Sound/Note.lean), but for a judge's files, whose plans Lower marks. -/
+
+given
+Suppose that the description-caching function turns the raw description files T into a description cache (Remark: Raw description files and their protocol setup), that the key-caching function turns this cache and the string \sigma into a key cache (Remark: Indices and index commitments), and that the lowering function turns the key cache into the verifier bytecode P (Program 2).
+theorem verify_sound
+    (keeps : KL.Entry.keep pin texts certificates oneTimeNames
+      batchNames statement tokens build = some kept)
+    (takes : KL.Entry.sealingAll build'
+      (KL.Hash.blake false kept) kept seals = some sealed)
+    (lowers : lower sealed = .ok ⟨file programs.weights,
+      file programs.safeguard, file programs.batch⟩) :
+
+setup
+Then T parses to a protocol setup S, the string \sigma has a key tag t at S, and S is in indexed form (Remark: Indices and index commitments).
+    ∃ (setup : Setup) (tag : Tag),
+      (setup.Read pin texts statement tokens ∧
+        setup.Beside certificates oneTimeNames batchNames ∧
+        setup.OnceTags (L seals) tag) ∧
+      setup.FormedOnce ∧
+
+then
+Moreover, let C and C' be commitments with proof strings, and let B be a batch. If the Rust verifier (Program 1) accepts (P, C, C', B), then (C, C', B) is accepted in Lean at (S, \sigma, t) (Definition 1.6).
+      ∀ weights safeguard batch,
+        fv.verifier.verify programs weights safeguard batch =
+          .ok () →
+        LeanAccepts setup seals tag weights safeguard batch :=
+proof
+  let ⟨setup, tag, read, formed, h⟩ := Guarantee.sound keeps takes lowers
+  ⟨setup, tag, read, formed, fun _ _ _ yes =&gt; let ⟨_, _, _, a, b, c⟩ := Guarantee.verify_steps yes; h _ _ _ _ _ _ a b c⟩
+
+
+Definition 1.6 Acceptance in Lean Top.lean
+/-- There is a request, and the Lean verifier accepts each, with its bits, under both commitments.
+Of one that is given without its texts, it accepts the bits at its slot. -/
+
+given
+Let S be a protocol setup (Remark: Raw description files and their protocol setup), \sigma a string of bytes and t a key tag (Remark: Indices and index commitments). Let C and C' be commitments with proof strings (Definition 3.1) for the weights and the safeguard, and let B be a batch (Definition 3.2). We say that (C, C', B) is accepted in Lean at (S, \sigma, t) if the following conditions hold.
+def LeanAccepts (setup : Setup) (seals : ByteArray) (tag : Tag)
+    (weights safeguard : Committed) (batch : Batch) : Prop :=
+
+some
+B has a client entry or a request by slot.
+  (batch.clients.val ≠ [] ∨ batch.veiled.val ≠ []) ∧
+
+places
+The bytes for the batch layout of B stand for a batch layout p of S. Let \pi(f) be the resulting proof for a receipt f (Definition 1.7).
+  ∃ places ∈ setup.readPlaces batch.places,
+    let ids := (weights.commitment, safeguard.commitment);
+    let proof :=
+      proofOf setup places seals tag weights safeguard batch
+
+clients
+Under the commitments of C and C', the Lean verifier function at S (Remark: Conventions) accepts the request of each client entry of B, given \pi of the entry's receipt and the entry's opening.
+    (∀ c ∈ batch.clients.val,
+      verifies setup ids c.request (proof (file c.receipt))
+        (L (file c.opening)) = true) ∧
+
+veiled
+Under the same commitments, the Lean verifier function by slot at S accepts the slot and the safeguard bits of each request by slot of B, given \pi of the empty string and this request's opening.
+    ∀ x ∈ batch.veiled.val,
+      verifiesCommitted setup ids x.slot.val x.bits.val
+        (proof .empty) (L (file x.opening)) = true
+
+
+Definition 1.7 The proof for a receipt Top.lean
+Let S be a protocol setup (Remark: Raw description files and their protocol setup), p a batch layout of S, \sigma a string of bytes and t a key tag (Remark: Indices and index commitments). Let C and C' be commitments with proof strings (Definition 3.1), and let B be a batch (Definition 3.2). For a string of bytes f, the proof \pi(f) consists of the following:
+•p, t and \sigma;
+•the shared proof strings (Definition 3.2), the commitment of C', and f as the receipt;
+•the link proofs of C and C'.
+docstring
+/-- The files that a request is checked on, under these seals of the indexes. -/
+def proofOf (setup : Setup) (places : setup.Places)
+    (seals : ByteArray) (tag : Tag)
+    (weights safeguard : Committed) (batch : Batch)
+    (receipt : ByteArray) : setup.KeyedProof :=
+  ((places, tag), L seals,
+    (batch.shared weights safeguard).files
+      safeguard.commitment receipt,
+    KL.Final.Links.files
+      (weights.link.map file, safeguard.link.map file))
+
+
+Remark Soundness 
+For every protocol setup in indexed form (Remark: Indices and index commitments), the Lean library proves its verifier sound, with a random oracle for the hash function. This is for one proof, with the protocol setup fixed and the commitments told ahead. Except with small probability, an accepted request then has all of the following:
+•a score that the protocol setup permits;
+•an output that is valid at this score for the committed weights;
+•the safeguard bits that these weights and the committed safeguard give.
+That it stays sound with BLAKE2b is the Fiat–Shamir heuristic, which needs an audit of the files (Remark: Trust assumptions). Soundness refers to the models and the safeguard that the protocol setup allows, which the client has to compare with the intended ones. In this theorem, the string \sigma and the key tag t of Definition 1.6 are part of the proof, so the prover may choose them.
+Safeguard bits that are accepted by slot are proved right only for a prompt and output that pass the check of a client at that slot of the same proof, apart from the receipt, with a score and a temperature that the protocol setup allows. At a slot with no such prompt and output, the prover picks the safeguard bits.
+
+
+Theorem 1.8 Acceptance in Rust with cached checked-commitment records implies acceptance in Lean Top.lean
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+/-- The same for a caller who checks a provider's one-time proofs once, and keeps the two heads for its batches. Nothing is claimed of last, the batch's name. -/
+
+given
+Suppose that the description-caching function turns the raw description files T into a description cache (Remark: Raw description files and their protocol setup), that the key-caching function turns this cache and the string \sigma into a key cache (Remark: Indices and index commitments), and that the lowering function turns the key cache into the verifier bytecode P (Program 2).
+theorem steps_sound
+    (keeps : KL.Entry.keep pin texts certificates oneTimeNames
+      batchNames statement tokens build = some kept)
+    (takes : KL.Entry.sealingAll build'
+      (KL.Hash.blake false kept) kept seals = some sealed)
+    (lowers : lower sealed = .ok ⟨file programs.weights,
+      file programs.safeguard, file programs.batch⟩) :
+
+setup
+Then T parses to a protocol setup S, the string \sigma has a key tag t at S, and S is in indexed form (Remark: Indices and index commitments).
+    ∃ (setup : Setup) (tag : Tag),
+      (setup.Read pin texts statement tokens ∧
+        setup.Beside certificates oneTimeNames batchNames ∧
+        setup.OnceTags (L seals) tag) ∧
+      setup.FormedOnce ∧
+
+then
+Moreover, let C and C' be commitments with proof strings, and let B be a batch. Suppose that, with P, the Rust verifier's checks of C and C' return two checked-commitment records, and its check of B with these accepts and returns any value (Program 1). Then (C, C', B) is accepted in Lean at (S, \sigma, t) (Definition 1.6).
+      ∀ weights safeguard head head' batch last,
+        fv.once.check programs.weights.deref weights =
+          .ok head →
+        fv.once.check programs.safeguard.deref safeguard =
+          .ok head' →
+        fv.batch.check programs.batch.deref head.deref
+          head'.deref batch = .ok last →
+        LeanAccepts setup seals tag weights safeguard batch :=
+proof
+  Guarantee.sound keeps takes lowers
+
+
+Theorem 1.9 A checked-commitment record names its commitment Top.lean
+If the check of C with some string of bytecode returns the checked-commitment record h (Program 1), then h begins with the commitment identifier of C (Definition 3.1).
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+docstring
+/-- A head begins with its commitment's id, which is how &quot;fv check&quot; matches kept heads to the ids that it is given. -/
+theorem head_id {program given head}
+    (h : fv.once.check program given = .ok head) :
+    given.id.val &lt;+: head.val :=
+proof
+  Once.id_spec _ _ _ h
+
+
+Theorem 1.10 A commit proof that passes in Rust passes in the Lean verifier program Top.lean
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+/-- A one-time proof that &quot;fv commit&quot; accepts alone, &quot;klv commit&quot; accepts, at the id that the call is given or prints, if the plan is no judge's. Nothing is claimed of a link alone. -/
+
+given
+Suppose that the lowering function turns a file F into the verifier bytecode P (Program 2), and that the cache note of F matches a version b and a printed class definition s or none (Remark: The Lean verifier program). Let C be a commitment with proof strings (Definition 3.1) for the weights or the safeguard. Let the Rust check of its commit proof accept with the string of P for this secret.
+theorem commit_agrees {x : Committed} {front}
+    (lowers : lower sealed = .ok ⟨file programs.weights,
+      file programs.safeguard, file programs.batch⟩)
+    (noted : KL.Entry.fits statement build
+      (KL.Entry.noteOf sealed) = true)
+    (guard : Bool)
+    (yes : fv.once_proof.first (if guard then programs.safeguard
+      else programs.weights).deref 0#u8 x.id x.proof = .ok front) :
+
+then
+Then the Lean verifier program's check of commit proofs (Program 3) accepts when it is given F with its hash, b, s, the commitment of C and this proof.
+    KL.Entry.committing guard statement false x.commitment build
+      (KL.Hash.blake false sealed) sealed (file x.proof) = true :=
+proof
+  Guarantee.commits lowers noted guard x yes
+
+
+Remark The Lean verifier program 
+The Lean library has its own executable verifier, the Lean verifier program. The cached batch check is the function that its command pair runs on a key cache (Remark: Indices and index commitments), without logging. The function opening in its Lean is unrelated to a client's opening. That the command runs this function is seen by reading the program's command-line code.
+The cached batch check decides yes or no for each client entry and each request by slot. It accepts (Definition B.2) if there is at least one of these and every decision is yes. Some verifier description files take no bytes for the batch layout, and the check then has to be given none. The others take a string, which has to be empty if their setting for the number of slots in a slot track (spans) is 0.
+A key cache ends with a cache note, which names a version and, by its hash, the printed class definition (Remark: Raw description files and their protocol setup), if there is one. A cache note matches a version b and a printed class definition s or none if it names b and, if s is given, s. The command pair takes its own version for b.
+The next theorem alone says nothing about soundness, since its file need not be a key cache.
+
+
+Theorem 1.11 Acceptance in Rust implies acceptance by the cached batch check Top.lean
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+open KL.Entry KL.Klv in
+/-- **The same for the program klv.** Whatever the Rust verifier accepts, the function that &quot;klv pair&quot; runs on the sealed file (KL/Main.lean)
+accepts, if the file's note is of klv's build and fits the statement that klv is given. -/
+
+given
+Suppose that the lowering function turns a file F into the verifier bytecode P (Program 2), that the cache note of F matches a version b and a printed class definition s or none (Remark: The Lean verifier program), and that the Rust verifier (Program 1) accepts (P, C, C', B).
+theorem klv_agrees {weights safeguard batch}
+    (lowers : lower sealed = .ok ⟨file programs.weights,
+      file programs.safeguard, file programs.batch⟩)
+    (noted : fits statement build (noteOf sealed) = true)
+    (yes : fv.verifier.verify programs weights safeguard batch =
+      .ok ()) :
+
+parsed
+Then F can be parsed as a description cache or key cache (Program 4).
+    ∃ content ∈ readKept sealed,
+
+then
+Moreover, the cached batch check accepts (Remark: The Lean verifier program) when it is given F with its hash, b, s, C, C' and B.
+      let asked := batch.clients.val.map (·.asked);
+      let veiled := batch.veiled.val.map (·.asked)
+      AllYes asked veiled (verifyKept false
+        (opening statement false weights.commitment
+          safeguard.commitment (batch.shared weights safeguard)
+          (weights.link.map file, safeguard.link.map file)
+          build (KL.Hash.blake false sealed) sealed)
+        (file batch.proof)
+
+places
+If B has no batch layout, the check is given the empty string for it if the number of slots in a slot track is set to 0 in F, and none otherwise.
+        (batch.layout.map file &lt;|&gt;
+          if content.papers.spans = 0 then some .empty else none)
+        asked veiled) :=
+proof
+  Guarantee.agrees lowers noted yes
+
+
+Remark The client's score threshold 
+Let G be the bound that a request's score puts on the sum of \min(\text{logit gap}, 2816) over an output of m tokens. The request passes the score threshold (Definition B.2) if \lfloor G / 4 \rfloor \le 16 (m + 128), and also \lfloor G / 4 \rfloor \le 24 m if m &lt; 64.
+The binary's command-line code, which is trusted (Remark: Trust assumptions), gives a batch the exit code 0 only if the batch is accepted, it has no request by slot, and the Rust output test returns true on every client entry.
+
+
+Theorem 1.12 The Rust output test implies the score threshold Top.lean
+If the Rust output test (Program 1) returns true on a client entry (Definition 3.3) and some reduced client record (Definition 3.5), then the entry's request passes the score threshold (Remark: The client's score threshold).
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+docstring
+/-- **Exit code 0.** &quot;fv verify&quot; and &quot;fv check&quot; give it only if the verifier accepts and every reply passes this test; if one doesn't, or a request has no texts, they give 2.
+A reply that passes has a score under klv's bar. KL.Entry.Bar.mean says what that means. -/
+theorem passes_bar {client own}
+    (passes : fv.reading.passes client own = .ok true) :
+    KL.Entry.Bar (KL.Ends.request
+      client.request.prompt client.request.reply) :=
+proof
+  Reading.passes_bar client own _ passes rfl
+
+
+Remark The Lean library's output rule 
+A client record (Definition B.2) is what the client knows of a request. It includes the following:
+•the temperature and the tokens of the prompt;
+•a termination note, a string that says how the output ends;
+•a token limit, which is the largest number of tokens that the client asked for, or none;
+•a truth value, the incomplete mark (cut), with which the client can mark the output as incomplete, so that it doesn't pass;
+•a number or none, the too-long mark (beyond). A number marks the request, or the longest one that the protocol setup allows, as too long, so that the output passes only if G = 0 (Remark: The client's score threshold).
+The output rule of the Lean library decides whether an output passes. It takes a client entry, its client record, and whether the entry was accepted. The command pair of the Lean verifier program gives the exit code 0 only if every output passes the output rule.
+
+
+Theorem 1.13 The Rust output test agrees with the Lean library's output rule Top.lean
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+/-- The Rust's test of a reply is klv's rule (KL.Reading.reply, as in KL.Entry.exit_zero), on a line of the client's that says the same. -/
+
+given
+Let x be a client entry (Definition 3.3), and let \ell be a client record (Remark: The Lean library's output rule) that has the temperature and the tokens of the prompt of x. Let d be a reduced client record that agrees with \ell (Definition 1.14).
+theorem passes_eq {client : Client} {own answer}
+    {line : KL.Entry.Own}
+    (told : Reading.Told own line.ending line.limit line.cut
+      line.beyond)
+    (temperature : line.temperature =
+      client.request.prompt.getD 9 0)
+    (prompt : line.prompt = client.request.prompt.drop 10)
+
+then
+If the Rust output test (Program 1) returns a value on (x, d), then this value is true if and only if the output of x passes the output rule with \ell, taking x as accepted (Remark: The Lean library's output rule).
+    (answers : fv.reading.passes client own = .ok answer) :
+    answer = (KL.Reading.reply
+      (KL.Entry.seen line client.asked.client true)).2 :=
+proof
+  Reading.passes_spec client _ told temperature prompt _ answers
+
+
+Definition 1.14 Agreement with a client record Given.lean
+A reduced client record (Definition 3.5) agrees with a client record (Remark: The Lean library's output rule) if the following conditions hold.
+•Its ending type is the one for which the termination note of the client record stands (Definition 3.5).
+•Its token limit and its incomplete mark are those of the client record.
+•Its too-long mark is true if and only if the too-long mark of the client record is a number.
+docstring
+/-- What the Rust is told of a request. -/
+structure Told (own : reading.Own) (ending : String)
+    (limit : Option ℕ) (cut : Bool) (beyond : Option ℕ) :
+    Prop where
+  ending : own.ending = endingOf ending
+  limit : own.limit.map (·.val) = limit
+  cut : own.cut = cut
+  beyond : own.beyond = beyond.isSome
+
+
+2. The hypotheses
+Remark Raw description files and their protocol setup 
+Raw description files T consist of the following:
+•one set of verifier description files, unparsed, and the hash that these should have;
+•possibly a printed class definition, a string in the Lean library's own form, which a validity check ties to the model class;
+•a tokenizer file;
+•test hints, which help the Lean library's tests of verifier description files.
+A protocol setup, which the Lean library defines, is one parsed set, with test hints and any further settings, that passes the tests. We say that T parses to the protocol setup S if both of the following conditions hold, and that it does so up to test hints if the first holds.
+•The files have the right hash, and the Lean library's parser gives the set and the settings of S and finds no fault on the way.
+•The test hints of S are those of T.
+The description-caching function of the Lean library tests T. If T passes, it gives a file, the description cache, which is marked with a version.
+
+
+Remark Indices and index commitments 
+A protocol setup S describes commit IOPs for the weights and the safeguard, and an IOP for batches. Each may have an index, which is a public matrix, determined by S, whose rows are read as polynomials. A proof opens a few columns of the rows' Reed–Solomon encoding in a hash tree.
+•An index commitment consists of a claimed root of this tree, a point string of 32 bytes that stands for two points, and claimed evaluations of the rows at these points.
+•A key tag is a string of 64 bytes. The key tag of an index commitment at S consists of a hash of the index commitment and of the name that S gives the index, followed by the point string.
+•A string of bytes \sigma is read as the index commitment for batches, followed by a key tag and an index commitment for each other index of S. We say that \sigma has the key tag t at S if t is the key tag of its first index commitment.
+•S is in indexed form if it satisfies the hypothesis on protocol setups of the Lean library's soundness theorems (Remark: Soundness). In particular, its IOP for batches then has an index.
+The key-caching function of the Lean library takes a version, a description cache with its hash, and \sigma. It tests, among other things, that the point string of each index commitment is derived by hashing from its root, and that the claimed evaluations are correct evaluations. It doesn't recompute the roots. If all tests pass, it gives a file, the key cache. The Lean verifier function repeats these tests of the index commitments with each proof, and the Rust verifier doesn't.
+
+
+Theorem 2.1 The protocol setup and the key tag are unique Top.lean
+For raw description files T and a string \sigma, there is at most one pair (S, t) such that T parses to the protocol setup S (Remark: Raw description files and their protocol setup) and \sigma has the key tag t at S (Remark: Indices and index commitments).
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+docstring
+/-- There is only one such setup, and one such tag. -/
+theorem setup_unique {a b : Setup} {s t : Tag}
+    (ha : a.Read pin texts statement tokens ∧
+      a.Beside certificates oneTimeNames batchNames ∧
+      a.OnceTags (L seals) s)
+    (hb : b.Read pin texts statement tokens ∧
+      b.Beside certificates oneTimeNames batchNames ∧
+      b.OnceTags (L seals) t) :
+    a = b ∧ s = t := by
+proof
+  obtain rfl := Kept.unique ha.1 hb.1 ha.2.1 hb.2.1
+  exact ⟨rfl, Subtype.ext (Eq.trans ha.2.2 (Eq.symm hb.2.2))⟩
+
+
+Definition 2.2 Verifier bytecode quoted-text
+quoted from FV/Lower.lean
+Verifier bytecode consists of three strings of bytes, one each for the weights, the safeguard and batches.
+structure Programs where
+  (weights safeguard batch : ByteArray)
+
+quoted from FV/Gen/Types.lean
+The Rust verifier takes verifier bytecode as Rust vectors of the same bytes (Definition 3.6).
+docstring
+/-- [fv::files::Programs]
+    Source: 'src/files.rs', lines 39:0-43:1
+    Visibility: public -/
+structure files.Programs where
+  weights : alloc.vec.Vec Std.U8
+  safeguard : alloc.vec.Vec Std.U8
+  batch : alloc.vec.Vec Std.U8
+
+
+3. The Rust verifier's arguments
+The types of this section are translated from the Rust. The other definitions are written by hand, and relate the Rust's arguments to those of the Lean library. Definition 1.2 builds on them.
+
+
+Definition 3.1 Commitments with proof strings quoted-text Given.lean
+quoted from FV/Gen/Types.lean
+A commitment with proof strings consists of a commitment identifier of 32 bytes, a commit string (proof), a link proof or none, and a working-copy string (names). The last three are strings of bytes.
+docstring
+/-- [fv::files::Committed]
+    Source: 'src/files.rs', lines 6:0-11:1
+    Visibility: public -/
+structure files.Committed where
+  id : Array Std.U8 32#usize
+  proof : alloc.vec.Vec Std.U8
+  link : Option (alloc.vec.Vec Std.U8)
+  names : alloc.vec.Vec Std.U8
+
+Its commitment consists of the 256 bits of the commitment identifier, the lowest bit of the first byte first.
+docstring
+/-- The 256 bits of the id, lowest first, as klv reads them (KL/Main.lean). -/
+def Committed.commitment (c : Committed) :
+    VerifiableInference.Commitment := fun i =&gt;
+  (FlashProve.Compiler.number
+    (c.id.val.map fun x =&gt; (⟨x.bv⟩ : UInt8))).testBit i
+
+
+Definition 3.2 Batches quoted-text Given.lean
+quoted from FV/Gen/Types.lean
+A batch B consists of a batch string (proof), a batch layout as bytes or none, a list of client entries (Definition 3.3), and a list of requests by slot (Definition 3.4).
+docstring
+/-- [fv::files::Batch]
+    Source: 'src/files.rs', lines 31:0-36:1
+    Visibility: public -/
+structure files.Batch where
+  proof : alloc.vec.Vec Std.U8
+  layout : Option (alloc.vec.Vec Std.U8)
+  clients : alloc.vec.Vec files.Client
+  veiled : alloc.vec.Vec files.Veiled
+
+A missing batch layout is read as the empty string.
+docstring
+/-- Where each request begins, if requests share slots. -/
+def Batch.places (b : Batch) : ByteArray :=
+  (b.layout.map file).getD .empty
+
+Given commitments with proof strings for the weights and the safeguard (Definition 3.1), the shared proof strings are their commit strings and working-copy strings, and the batch string of B.
+docstring
+/-- The files that all clients of the batch share. -/
+def Batch.shared (b : Batch) (weights safeguard : Committed) :
+    KL.Klv.Shared where
+  weights := file weights.proof
+  names := file weights.names
+  guardWeights := file safeguard.proof
+  guardNames := file safeguard.names
+  batch := file b.proof
+
+
+Definition 3.3 Client entries quoted-text Given.lean
+quoted from FV/Gen/Types.lean
+A client entry consists of the following:
+•a prompt and an output, which are lists of numbers below 2^{32};
+•the safeguard bits, as one machine word;
+•two strings of bytes, the receipt and the opening, which are meant to tie prompt, output and safeguard bits to a slot of the batch.
+A prompt lists the score number, eight digits of the seed, the temperature, and then its tokens.
+docstring
+/-- [fv::files::Client]
+    Source: 'src/files.rs', lines 15:0-21:1
+    Visibility: public -/
+structure files.Client where
+  prompt : alloc.vec.Vec Std.U32
+  output : alloc.vec.Vec Std.U32
+  bits : Std.Usize
+  receipt : alloc.vec.Vec Std.U8
+  opening : alloc.vec.Vec Std.U8
+
+Its request consists of its prompt, output and safeguard bits.
+docstring
+/-- Prompt, reply and bits. -/
+def Client.request (c : Client) : KL.OnRequest.Request :=
+  ⟨c.prompt.val.map (·.val), c.output.val.map (·.val),
+    c.bits.val⟩
+
+The cached batch check (Remark: The Lean verifier program) takes the same five components.
+docstring
+/-- The same with receipt and opening, as klv takes them. -/
+def Client.asked (c : Client) : KL.Klv.Asked :=
+  ⟨(c.request.prompt, c.request.reply, file c.receipt),
+    c.request.bits, file c.opening⟩
+
+
+Definition 3.4 Requests by slot in Rust quoted-text Given.lean
+quoted from FV/Gen/Types.lean
+A request by slot has no prompt and no output. It consists of a slot and safeguard bits, each a machine word, and an opening.
+docstring
+/-- [fv::files::Veiled]
+    Source: 'src/files.rs', lines 24:0-28:1
+    Visibility: public -/
+structure files.Veiled where
+  slot : Std.Usize
+  bits : Std.Usize
+  opening : alloc.vec.Vec Std.U8
+
+The cached batch check (Remark: The Lean verifier program) takes the same three components.
+def Veiled.asked (x : Veiled) : KL.Klv.Veiled :=
+  ⟨x.slot.val, x.bits.val, file x.opening⟩
+
+
+Definition 3.5 Reduced client records quoted-text Given.lean
+quoted from FV/Gen/Types.lean
+A reduced client record consists of an ending type, a token limit below 2^{64} or none, and two truth values, the incomplete mark and the too-long mark (Remark: The Lean library's output rule).
+docstring
+/-- [fv::reading::Own]
+    Source: 'src/reading.rs', lines 18:0-25:1
+    Visibility: public -/
+structure reading.Own where
+  ending : reading.Ending
+  limit : Option Std.U64
+  cut : Bool
+  beyond : Bool
+
+quoted from FV/Gen/Types.lean
+An ending type is one of four values: finished, closed, open and wrong. Informally, the output ends with a token that stops it, with one that closes a section of it, with neither, or as no honest output does.
+docstring
+/-- [fv::reading::Ending]
+    Source: 'src/reading.rs', lines 9:0-14:1
+    Visibility: public -/
+@[discriminant isize]
+inductive reading.Ending where
+| Finished : reading.Ending
+| Closed : reading.Ending
+| Open : reading.Ending
+| Wrong : reading.Ending
+
+The strings &quot;finished&quot; and &quot;closed&quot; stand for the ending types of these names, the empty string for wrong, and all other strings for open.
+def endingOf (s : String) : reading.Ending :=
+  if s = &quot;&quot; then .Wrong
+  else if s = &quot;finished&quot; then .Finished
+  else if s = &quot;closed&quot; then .Closed
+  else .Open
+
+
+Definition 3.6 Strings of bytes Given.lean
+A Rust vector of bytes is read as the Lean array of the same bytes.
+docstring
+/-- Rust's bytes as Lean's. -/
+def FV.file (v : Vec U8) : ByteArray :=
+  (v.val.map fun x =&gt; (⟨x.bv⟩ : UInt8)).toByteArray
+
+
+4. Same-weights proofs
+Remark Reference commitments and same-weights proofs 
+A provider with several protocol setups has a commitment to weights for each. It can tell its clients one reference commitment c_0, which commits to tensors, and give a same-weights proof for each protocol setup. This is a proof that the weights under the commitment c of this protocol setup have those tensors. It has the form of a batch with one client entry, in which c_0 takes the place of the safeguard's commitment.
+Raw same-weights description files T_0 are the unparsed files that describe the protocol of such a proof, the hash that these should have, and test hints. The Lean library reads them as a parsed same-weights description. We call it full-model if it isn't marked as a description of tensors alone.
+•A full-model description that passes the Lean library's tests lists all tensors, while another may leave some out.
+•It also names the model's function, except for the long-sequence setting. This setting says whether the model is the exact (bf16) transformer for long sequences, which is a model variant of the model class on STATEMENTS.html.
+Let S be a protocol setup and \tau a string of bytes. Same-weights proof strings (Definition 4.5) pass in Lean at (S, T_0, \tau) for c_0 and c with the result code k if the following conditions hold.
+•Some raw description files parse to S up to test hints (Remark: Raw description files and their protocol setup).
+•T_0 has the right hash and gives a parsed same-weights description R, which passes the Lean library's tests beside S.
+•With BLAKE2b, the Lean library's same-weights check function for S and R accepts c_0, c and the proof strings, under a key tag and an index commitment (Remark: Indices and index commitments). The index commitment is \tau without its first 64 bytes. The key tag consists of these 64 bytes if the IOP for the weights has an index.
+•k = 0 if and only if R is full-model.
+The binary's command-line code (Remark: Trust assumptions) gives the result code of a same-weights proof that passes as its exit code.
+
+
+Remark The same-weights verifier program 
+The Lean library has a same-weights verifier program. Its same-weights description-caching function and same-weights key-caching function play the roles of the two caching functions for batches (Remark: Raw description files and their protocol setup, Remark: Indices and index commitments). The first takes raw description files without their test hints, raw same-weights description files, and the beginning of a cache note, which is a string at the end of both caches. The entries of a cache note are separated by a comma and a space.
+The cached same-weights check is the function that the program's command kept runs on a key cache, for the weights and without logging.
+
+
+Theorem 4.1 A same-weights proof that passes in Rust passes the checks of STATEMENTS.html Theorems.lean
+given
+Take same-weights parameters (Definition A.3) for FlashProve's validity checkers and translators (Program 5, Program 6). They have raw description files T for length variant 0, and raw same-weights description files T_0 with a string \tau and the start of a cache note (Definition A.4).
+theorem rustAcceptsOnlySameWeightsProofsThatPass
+    (pp : SameWeightsParameters
+      (K := flashProveChecker) (L := flashProveSameWeightsChecker)
+      flashProveTranslator flashProveSameWeightsTranslator)
+    (kept sealed : ByteArray) (programs : fv.files.Programs)
+    (own root twin) :
+    let T := pp.description.raw 0
+    let T₀ := pp.sameWeights.raw
+
+prepared
+Suppose that the same-weights description-caching function turns T, T_0 and this start into a description cache, and that the same-weights key-caching function turns this cache and \tau into a key cache (Remark: The same-weights verifier program). Suppose that the same-weights lowering function turns the key cache into the verifier bytecode P (Program 2).
+    KL.Bond.keepTold T.statement T.tokens T₀.certificates T.pin T₀.pin
+      T.texts T₀.texts pp.sameWeights.note = some kept →
+    KL.Bond.sealing (KL.Hash.blake false kept) kept
+      T₀.indexCommitments = some sealed →
+    lowerTwin sealed = .ok ⟨file programs.weights,
+      file programs.safeguard, file programs.batch⟩ →
+
+accepts
+Suppose also that the Rust same-weights check (Program 1) accepts (P, C, C_0, B_0).
+    fv.twin.verify programs own root twin = .ok () →
+
+then
+Then B_0 has exactly one client entry, and its prompt is nonempty. Take the first number as the score, and the safeguard bits 0. On this request, the full request check with BLAKE2b (Definition A.2) decides yes, for the translated protocol of the parameters under the published separators (Definition A.3). It runs at length variant 0, without bytes for a batch layout, on the commitment of C and the proof-string tuple of (C, C_0, B_0) (Definition 1.4).
+    ∃ c score prompt, twin.clients.val = [c] ∧
+      c.request.prompt = score :: prompt ∧
+      pp.published.translatedComparison.answer 0 none own.commitment
+        (stringsOf own root twin)
+        [({ score, prompt, output := c.request.reply, bits := 0 },
+          L (file c.receipt), L (file c.opening))] = [true] ∧
+
+code
+The cache note of the key cache (Program 4) ends with a full stop and a space if and only if the tensor selection in the parameters is all tensors.
+      ((KL.Entry.noteOf sealed).endsWith &quot;. &quot; ↔ pp.compared = none) := by
+proof
+  exact @Proved.rustAcceptsOnlySameWeightsProofsThatPass pp kept sealed programs own root twin
+
+
+Remark Consequences of the checks of a same-weights proof 
+With a random oracle in place of BLAKE2b, STATEMENTS.html proves that, except with small probability, both commitments then fix tensors that are equal where they are compared (“Binding and soundness for same-weights proofs and reference commitments”). The published domain separators pass with BLAKE2b (“The executable verifier of same-weights proofs runs the checks of their IOP”). The conditions of Remark: Consequences of the checks apply. The validity check of the same-weights description has to pass too, which the extra-check program runs. The commitment of C_0 is the reference commitment, and the stated end of the cache note gives the result code 0 (Theorem 4.2).
+Another length variant is taken as a verifier description of its own, which passes its check (“Each length variant passes the validity check alone”). That this verifier description has the same raw description files is read in CODE.html (“One length variant as a description”), and the same-weights description has to pass against it.
+
+
+Theorem 4.2 A same-weights proof that passes in Rust passes in Lean TopTwin.lean
+variable {setup : Setup} {pin twinPin kept stamp sealed : ByteArray} {texts twinTexts : KL.Main.Sources} {certificates : KL.Run.Proofs}
+  {statement : Option String} {tokens note : String} {programs : fv.files.Programs} {own root : Committed} {twin : Batch}
+/-- **The guarantee for twins.** Take a setup that was read from a plan's texts, as verify_sound gives one. Suppose that &quot;klo keep&quot; has accepted
+a twin's texts beside them, under any statement, that &quot;klo seal&quot; has written the file sealed, and that lowerTwin has made the programs from that. Then a twin that the
+Rust passes has passed in the sense of KL/FinalRootOnceExit.lean, with the exit code that the note's end gives, and the note tells the setup's ending. -/
+
+given
+Let the raw description files T parse to a protocol setup S up to test hints (Remark: Raw description files and their protocol setup). Let T' be raw description files with the same verifier description files and the same hash for them as T. Suppose that the same-weights description-caching function turns T' and raw same-weights description files T_0 into a description cache, and that the same-weights key-caching function turns this cache and the string \tau into a key cache F (Remark: The same-weights verifier program). Suppose that the same-weights lowering function turns F into the verifier bytecode P (Program 2).
+theorem twin_sound {statement' tokens'}
+    (read : setup.Read pin texts statement tokens)
+    (keeps : KL.Bond.keepTold statement' tokens' certificates
+      pin twinPin texts twinTexts note = some kept)
+    (takes : KL.Bond.sealing (blake false kept) kept stamp =
+      some sealed)
+    (lowers : lowerTwin sealed = .ok ⟨file programs.weights,
+      file programs.safeguard, file programs.batch⟩)
+
+yes
+Suppose also that the Rust same-weights check (Program 1) accepts (P, C, C_0, B_0).
+    (yes : fv.twin.verify programs own root twin = .ok ()) :
+
+then
+Then B_0 has exactly one client entry x, and the same-weights proof strings of (C, C_0, B_0, x) (Definition 4.5) pass in Lean at (S, T_0, \tau) for the commitments of C_0 and C (Remark: Reference commitments and same-weights proofs). The result code is 0 if the cache note of F ends with a full stop and a space, and 2 otherwise.
+    ∃ client, twin.clients.val = [client] ∧
+      Once.TwinPassed setup twinPin twinTexts certificates
+        root.commitment own.commitment
+        (twinFiles own root twin client) stamp
+        (if (noteOf sealed).endsWith &quot;. &quot; then 0 else 2) ∧
+
+far
+Moreover, the third entry of this cache note is &quot;far&quot; if and only if the model of S is the exact (bf16) transformer for long sequences.
+      KL.Bond.farNoted (noteOf sealed) = setup.ending := by
+proof
+  obtain ⟨client, single, passes⟩ := klo_agrees lowers yes
+  have exits := (Once.twinExits setup twinPin twinTexts certificates root.commitment own.commitment (twinFiles own root twin client) stamp read false note).1
+    kept (Twin.other_words read keeps) sealed takes
+  simp only [passes, KL.Bond.exit, Bool.not_true, Bool.false_eq_true, if_false] at exits
+  exact ⟨client, single, exits.1 (by split &lt;;&gt; decide), exits.2⟩
+
+
+Remark Soundness under a reference commitment 
+Fix a protocol setup S and a parsed same-weights description R. The verifier function under c_0 takes a commitment c, same-weights proof strings with a key tag and an index commitment, a proof and an opening. It accepts a request if the same-weights check function accepts (Remark: Reference commitments and same-weights proofs), and the Lean verifier function accepts with c as the commitment to the weights.
+With a random oracle in place of BLAKE2b, the Lean library proves it sound in the following sense, for one proof, with the protocol setups fixed and the commitments told ahead. Except with small probability, the output and the safeguard bits of an accepted request are right for some weights that agree with c_0 on the tensors that R lists. If R isn't full-model, the prover may choose the other tensors. The theorem assumes that S is in indexed form, and a condition of the same kind on R, for which we say that R is in indexed form beside S.
+Under the same hypotheses, safeguard bits that are accepted by slot are right in this sense for any prompt and output that pass at their slot (Remark: Soundness). This needs that the same-weights check function accepts and that all three checks use the same c. In that theorem, the prover doesn't see the separate results of checks by slot.
+
+
+Theorem 4.3 A same-weights proof extends acceptance to the reference commitment TopTwin.lean
+variable {setup : Setup} {pin twinPin kept stamp sealed : ByteArray} {texts twinTexts : KL.Main.Sources} {certificates : KL.Run.Proofs}
+  {statement : Option String} {tokens note : String} {programs : fv.files.Programs} {own root : Committed} {twin : Batch}
+/-- **A twin and a batch together.** If the twin has passed and the batch is accepted under the same own commitment, then the root has the form that
+KL's theorems ask for, and under BLAKE2b the twin passes their test, whatever requests are given. With this very twin, the verifier of
+KL.Final.OnRequests.soundnessUnderRoot accepts each request that is given in full, with its bits. Of one without texts, the bits pass at its slot and the
+own commitment. With the twin's test, that is all of committedBitsUnderRoot's verifier but the check of the texts. -/
+
+given
+Let S be a protocol setup in indexed form (Remark: Indices and index commitments). Suppose that the same-weights proof strings X pass in Lean at (S, T_0, \tau) with the result code k, for the reference commitment c_0 and the commitment of C (Remark: Reference commitments and same-weights proofs). Suppose also that (C, C', B) is accepted in Lean at (S, \sigma, t) (Definition 1.6).
+theorem accepted_under_root
+    {told files code seals tag safeguard batch}
+    (formed : setup.FormedOnce)
+    (passed : Once.TwinPassed setup twinPin twinTexts
+      certificates told own.commitment files stamp code)
+    (accepts : LeanAccepts setup seals tag own safeguard batch) :
+
+exists
+Then there are a parsed same-weights description R, a key tag t_0 and a batch layout p with the following properties.
+•T_0 is parsed as R, and R is in indexed form beside S (Remark: Soundness under a reference commitment).
+•k = 0 if and only if R is full-model.
+•The bytes for the batch layout of B stand for p.
+•If the IOP for the weights has an index, then t_0 consists of the first 64 bytes of \tau.
+    ∃ (plan : KL.Bond.Root) (first : Tag) (places : _),
+      (KL.Main.papers twinTexts = .ok (plan.papers, true) ∧
+        plan = KL.Bond.rootOf plan.papers
+          (KL.Main.laidOf twinTexts).1 certificates) ∧
+      TwinFormed setup plan ∧
+      (code = 0 ↔ ¬plan.alone) ∧
+      setup.readPlaces batch.places = some places ∧
+      (setup.kernel.hasIndex false →
+        first.1 = (L stamp).take 64) ∧
+
+let
+Let Y consist of X, with t_0 as its key tag and \tau without its first 64 bytes as its index commitment. Let \pi(f) be as in Definition 1.7. Then the following also hold.
+      let given := (files.given false told own.commitment,
+        first, (L stamp).drop 64);
+      let proof :=
+        proofOf setup places seals tag own safeguard batch
+
+twin
+With BLAKE2b, the same-weights check function for S and R (Remark: Reference commitments and same-weights proofs) accepts c_0, the commitment of C, and Y.
+      (twinToOnce setup plan told own.commitment given).evaluate
+        FlashProve.blake2b = true ∧
+
+clients
+With the commitment of C', the verifier function under c_0 (Remark: Soundness under a reference commitment) accepts the request of each client entry of B, given the commitment of C, Y, \pi of the entry's receipt, and the entry's opening.
+      (∀ c ∈ batch.clients.val,
+        verifiesUnderRoot setup plan (told, safeguard.commitment)
+          c.request own.commitment given (proof (file c.receipt))
+          (L (file c.opening)) = true) ∧
+
+veiled
+Under the commitments of C and C', the Lean verifier function by slot at S accepts the slot and the safeguard bits of each request by slot of B, given \pi of the empty string and this request's opening.
+      ∀ x ∈ batch.veiled.val,
+        verifiesCommitted setup
+          (own.commitment, safeguard.commitment) x.slot.val
+          x.bits.val (proof .empty) (L (file x.opening)) =
+            true := by
+proof
+  obtain ⟨plan, ⟨-, read, same, unindexed, bare, -⟩, taken, ⟨first, tagged, yes⟩, named⟩ := passed
+  obtain ⟨-, places, placed, all, veiled⟩ := accepts
+  refine ⟨plan, first, places, ⟨read, same⟩, Proof.twinFormed formed taken ⟨bare, by rw [unindexed]⟩, named, placed, tagged, ?_, fun c listed =&gt; ?_, veiled⟩
+  · unfold twinToOnce; exact yes
+  rw [verifiesUnderRoot_eq, all c listed, Bool.and_true]; unfold twinToOnce; exact yes
+
+
+Theorem 4.4 A same-weights proof that passes in Rust passes the cached same-weights check TopTwin.lean
+variable {setup : Setup} {pin twinPin kept stamp sealed : ByteArray} {texts twinTexts : KL.Main.Sources} {certificates : KL.Run.Proofs}
+  {statement : Option String} {tokens note : String} {programs : fv.files.Programs} {own root : Committed} {twin : Batch}
+/-- Whatever twin the Rust passes, the function that &quot;klo kept&quot; runs on the sealed file (KL/BondMain.lean) passes. -/
+
+given
+Suppose that the same-weights lowering function turns a file F into the verifier bytecode P (Program 2), and that the Rust same-weights check (Program 1) accepts (P, C, C_0, B_0).
+theorem klo_agrees
+    (lowers : lowerTwin sealed = .ok ⟨file programs.weights,
+      file programs.safeguard, file programs.batch⟩)
+    (yes : fv.twin.verify programs own root twin = .ok ()) :
+
+then
+Then B_0 has exactly one client entry x, and the cached same-weights check (Remark: The same-weights verifier program) says yes when it is given the commitments of C_0 and C, the same-weights proof strings of (C, C_0, B_0, x) (Definition 4.5), and F with its hash.
+    ∃ client, twin.clients.val = [client] ∧
+      KL.Bond.onKept false false root.commitment own.commitment
+        (twinFiles own root twin client) (blake false sealed)
+        sealed = true :=
+proof
+  Twin.agrees lowers yes
+
+
+Definition 4.5 Same-weights proof strings TopTwin.lean
+Let C and C_0 be commitments with proof strings, B_0 a batch, and x a client entry (Definition 3.3). The same-weights proof strings of (C, C_0, B_0, x) are the shared proof strings (Definition 3.2), the link proofs of C and C_0, and the prompt, output, receipt and opening of x.
+docstring
+/-- The Rust's arguments as klo's. -/
+def twinFiles (own root : Committed) (twin : Batch)
+    (client : fv.files.Client) : KL.Cards.Rooted.Files :=
+  ⟨twin.shared own root,
+    (own.link.map file, root.link.map file),
+    client.asked.client, [file client.opening]⟩
+
+
+5. Judge models
+Remark Judge models and judge bits 
+A judge model has weights, and a safeguard that consists of a secret judge prompt and judge question, under two commitments and verifier description files of its own. It reads a token sequence, which is the prompt and output of a request to the served model, and gives a bit, the judge bit. The judge description-caching function of the Lean library plays the role of the description-caching function (Remark: Raw description files and their protocol setup) for its raw description files, which have a printed class definition and no tokenizer.
+•The Lean library reads these files as a parsed judge model J, with conditions of the kind of indexed form (Remark: Indices and index commitments). It has a verifier of commit proofs and one of requests.
+•Let s be the start token of the served model, or none, and replace s in a token sequence by the start token of J if both exist. J can read the token sequence if all its tokens are then tokens of J, and judge prompt, token sequence and judge question fit the maximum input length in the printed class definition.
+•Take a condition on requests with their safeguard bits, and a token sequence of at least two tokens. A bit is paired with the token sequence in two cases. Either J can't read it and the bit is 1, or J can read it and the bit is the lowest safeguard bit of J's request for it, which meets the condition.
+With a random oracle in place of BLAKE2b, the Lean library proves the following, except with small probability. A bit that is paired under acceptance by J is 1 if and only if J can't read the token sequence or doesn't give the expected token. This is for one proof, with J fixed and both commitments told ahead. No theorem joins the next one to STATEMENTS.html (“Binding and soundness for judge models, alone and beside a served model”).
+
+
+Theorem 5.1 The Rust's result for a judge model determines a paired bit TopJudge.lean
+/-- **The guarantee.** Suppose that &quot;klv keep&quot; has accepted a judge's files, &quot;klv seal&quot; its seals, and that programs and numbers are made from the file sealed and the statement.
+Then the files are a judge of the form that KL's theorems ask for, and the seals have a tag. If the one-time proofs pass and the Rust answers on a text, they pass in KL too, and
+the bit is paired with the text: it is 1 since the judge has no room, or else the lowest of a request with the answer's words that the Lean verifier accepts on the files given. -/
+
+given
+Suppose that the judge description-caching function turns the raw description files T of a judge model into a description cache (Remark: Judge models and judge bits), and that the key-caching function turns this cache and the string \sigma into a key cache (Remark: Indices and index commitments). Suppose that the lowering function turns the key cache into the verifier bytecode P, and that the judge lowering function turns it, the printed class definition and a start token s or none into judge settings N (Program 2).
+theorem judge_sound {pin texts certificates oneTimeNames batchNames
+    statement build build' kept seals sealed start terms}
+    {programs : fv.files.Programs}
+    (keeps : Entry.Judge.keep pin texts certificates oneTimeNames
+      batchNames statement build = some kept)
+    (takes : Entry.sealingAll build' (Hash.blake false kept) kept
+      seals = some sealed)
+    (lowers : lower sealed = .ok ⟨file programs.weights,
+      file programs.safeguard, file programs.batch⟩)
+    (own : lowerJudge sealed statement start = some (file terms)) :
+
+judge
+Then T has the right hash and is read as a parsed judge model J in indexed form, and the first index commitment of \sigma has a key tag t.
+    ∃ picked : Final.Once.BringsJudge, let judge := picked.1.judge
+      (L (pinOf texts) = L pin ∧ picked.1.texts = texts ∧
+        judge.statement = statement ∧
+        picked.1.requestVerifier = judge.requestVerifier) ∧
+      judge.FormedOnce ∧
+      ∃ tag : Tag,
+        (let own := (L seals).take judge.kernel.ownLength;
+          tag.1 = Klv.sealId judge.schedules.indexFrame own ++
+            (own.drop 32).take 32) ∧
+
+rust
+Moreover, let C and C' be commitments with proof strings, whose checks with P return two checked-commitment records (Program 1), and let B be a batch. Suppose that the judge request function returns a result on N and a token sequence.
+      ∀ weights safeguard head head' text answer
+        (batch : fv.files.Batch),
+        fv.once.check programs.weights.deref weights = .ok head →
+        fv.once.check programs.safeguard.deref safeguard =
+          .ok head' →
+        fv.judge.asked terms.deref text = .ok answer →
+        let ids := (weights.commitment, safeguard.commitment);
+        let tokens := text.val.map (·.val)
+        let files receipt :=
+          ((batch.shared weights safeguard).files ids.2 receipt,
+            Final.Links.files
+              (weights.link.map file, safeguard.link.map file))
+
+commit
+With BLAKE2b, the commit proofs of C and C' pass for J under \sigma.
+        (picked.1.onceHold ids
+          (picked.1.kernel.stampAt picked.1.kernel.ownLength ·
+            (L seals))
+          (files .empty)).evaluate FlashProve.blake2b = true ∧
+
+no room
+If the result is none, the bit 1 is paired with the token sequence, because J can't read it.
+        (answer = none →
+          judge.Paired start (fun _ _ _ =&gt; False) tokens true) ∧
+
+room
+Suppose that the check of B with the two checked-commitment records accepts, and that a client entry of B has the result as its prompt and output. Then the lowest of its safeguard bits is paired with the token sequence, under the following condition. The verifier of requests of J (Remark: Judge models and judge bits) accepts with BLAKE2b, given t, \sigma, the proof strings of C, C' and B, and the entry's receipt and opening.
+        ∀ last, fv.batch.check programs.batch.deref head.deref
+            head'.deref batch = .ok last →
+          ∀ c ∈ batch.clients.val,
+            answer = some (c.prompt, c.output) →
+            judge.Paired start (fun prompt reply reading =&gt;
+              (judge.requestVerifier.verify ids
+                ⟨prompt, reply, reading.2⟩
+                ((((), tag), L seals, files (file c.receipt)),
+                  L (file c.opening))).evaluate
+                FlashProve.blake2b = true)
+              tokens (c.bits.val.testBit 0) :=
+proof
+  Guarantee.judge keeps takes lowers own
+
+
+6. Limits and trust assumptions
+Remark Limits 
+The limits that the Lean library lists at the top of the file with its main theorems apply. So do the following.
+•Empty batches. The theorems that join this page to STATEMENTS.html say nothing of a batch without client entries.
+•Refusals. A refusal proves nothing. The Rust refuses every proof that is marked as a second proof attempt. Also, the three lowering functions (Program 2) may fail. That other honest proofs are accepted is only tested.
+•Scores. The prover picks the score among those that the protocol setup permits, so an accepted output may be arbitrary unless its request passes the score threshold (Remark: The client's score threshold).
+•Commitments. If the check of a commitment returns a checked-commitment record, then its commit proof passes (Theorem 1.10 is for the first step alone). This shows nothing about its other proof strings until a batch is accepted with this checked-commitment record (Theorem 1.8). Nothing is claimed of the value that the check of a batch returns.
+•Protocol setups without an index. The key-caching function fails unless the IOP for batches has an index, so the guarantee doesn't cover other protocol setups. The binary gets no verifier bytecode for a same-weights proof unless the IOP for the weights has an index.
+•Judge models. A judge bit takes a call of its own (Section 5). It concerns the token sequence alone, and counts only beside an accepted request with this token sequence. The binary doesn't compute a flag bit whose formula uses this bit. Only judge models in whole slots, without length variants, are covered. Under a model class with a judge model, the Lean verifier program refuses requests by slot, and the binary doesn't.
+•Several protocol setups or batches. Each theorem is about one batch at one protocol setup. Apart from the premise of the first and of its form for same-weights proofs, none covers the following features of the Lean library: its comparisons of several protocol setups, its flag bits over several judge models, its long token sequences in request segments, or its aggregate score test over many outputs.
+•Requests by slot. Nothing is claimed of the commitment that the binary prints for each. Nothing shows that a batch lists all of its slots.
+•Data files of the model class. Only the first theorem and its form for same-weights proofs have a premise (Remark: Consequences of the checks) that ties the printed class definition (Remark: Raw description files and their protocol setup) and the permitted scores to the data files from which they are made. It does so only inside the validity check. The command keep of the Lean verifier program needs those files, by a test in its untranslated code. It checks this tie for one length variant, beside a pass of the validity-check program with the option only=spec on the same source code, data files and protocol parameters (“For a model class that is parsed from its files, a key cache implies a valid verifier description with the same decisions, and valid verifier descriptions have key caches”). Without the option written=, it reads the key's own class definition and protocol parameters, which is seen by reading the program's command-line code.
+•Other verifiers. The theorems don't cover the provider's tool in ../verifier.
+Names in the Lean library.
+•The file with the main theorems: KL/FinalTop.lean.
+•Soundness: KL.Final.OnRequests.soundness and committedBits (Remark: Soundness), soundnessUnderRoot and committedBitsUnderRoot (Remark: Soundness under a reference commitment), KL.Final.Judge.soundnessOnRequests (Remark: Judge models and judge bits).
+•The definitions to be opened (Remark: Consequences of the checks): verifies, verifiesCommitted, Read, Beside, OnceTags, FormedOnce; for same-weights proofs TwinPassed, TwinFormed, twinToOnce, verifiesUnderRoot; for judge models BringsJudge, onceHold, requestVerifier, Paired.
+
+
+Remark Trust assumptions 
+To apply the theorems to an execution of the binary, one trusts Lean's kernel, what the Lean library's theorems assume, and the following. The preparing functions are the description-caching, key-caching and lowering functions (Remark: Raw description files and their protocol setup, Remark: Indices and index commitments, Program 2).
+•The translation means what the binary does. This rests on Charon, Aeneas with its models of Rust's library, the script that runs them (translate.sh), the Rust compiler, and the processor or browser. Aeneas is the public version, with its support library ported to this version of Lean (../third_party/aeneas/aeneas.patch). The public version of Charon, built from its sources with newer versions of some dependencies, gives the same translation. Charon reads the Rust with one version of the compiler, and the binaries are built with another. They have to be built for 64-bit words with the options in the file flags. Where the translation fails and the binary returns, the theorems say nothing. Charon and Aeneas aren't verified.
+•In all but the plain binaries, the untranslated code is right (fast/). The binaries for processors with AVX2, AVX-512 or Arm's AES instructions, and the WebAssembly, replace translated files by untranslated ones, which are trusted to compute the same. These are the vector types with their functions and two steps of the sampling noise (simd.rs, simd_clmul.rs), and a loop that shares its work among threads (par.rs). They also have their own memory allocator, in unsafe Rust (heap.rs). A fast binary is built by default.
+•The hypotheses of the guarantee hold once the three compiled preparing functions have succeeded. This rests on Lean's compiler and runtime, the code that calls the three, and Lake with its C compiler. The calling code is the commands keep and seal of the Lean verifier program, and the command-line code around the lowering function. Here and in the next two items, the same goes for their same-weights forms, with the same-weights verifier program in place of the Lean verifier program (Remark: The same-weights verifier program). It also goes for the judge description-caching function and the judge lowering function (Remark: Judge models and judge bits, Program 2). Also, the same-weights description-caching function has to be given the same verifier description files as the one for batches, which the binary tests by their hash.
+•Lean's unspecified constants can be taken to be what runs. Lean's logic leaves open the size of a machine word and the partial definitions that the preparing functions call, such as the Lean library's parsers. It also leaves open the four functions of src/kind.rs, which aren't translated (Remark: Compile-time switches). The theorems hold for all values of these, but an execution shows the hypotheses only for those that it uses.
+•The binary and the compiled preparing functions are built from the code that is proved.
+•For the first theorem, the validity check of the verifier description has passed (Remark: Consequences of the checks), on the files and index commitments that the two caching functions were given. For same-weights proofs, the same goes for both checks (Remark: Consequences of the checks of a same-weights proof). STATEMENTS.html says what is trusted of the validity-check program and of the class parser.
+•With BLAKE2b, the description files don't compute the hash. They, or the generator that writes them, have to be audited for such Fiat–Shamir breaks, or else their author is trusted. The validity checks don't do this. This holds also for same-weights proofs, judge models and caches that one has made oneself (STATEMENTS.html, appendix D).
+•The binary's command-line code is right (bin/main.rs). It reads the files, and matches cached checked-commitment records to the verifier bytecode and to the commitments (Theorem 1.9). It compares the digest that the user names (spec=), which is that of the key's class definition with the protocol parameters, with the cache note of the key cache. It puts together each client's prompt and reduced client record (Definition 3.5), takes the safeguard bits from the prover's file, prints, and sets the exit code. It calls five small translated functions that no theorem of this page covers: two hash functions, two reads of bytes and a loop. If the user names no commitment for a commit proof, it takes the proof's own and prints it. For a judge model, it finds its start token and name beside the served model's verifier bytecode, and matches receipts to requests. For a same-weights proof, it also matches that proof's verifier bytecode to the one for batches, and reads the cache note for the result code and the long-sequence setting (Theorem 4.2). A same-weights proof and a batch are checked in separate calls, and the caller has to give both the same verifier bytecode for batches and the same commitment to weights.
+•In a browser, the page is right and is served honestly. This covers its code (web/), which starts the workers that serve as threads, the step that rewrites the WebAssembly for 32-bit memory (web/narrow.rs), and Rust's library as build.sh builds it. So the page must not come from the prover.
+•Whoever supplies a description cache, a key cache, verifier bytecode or checked-commitment records has computed them honestly. So they must not come from the prover. By default, clients take the verifier bytecode that the list programs.sums names, which is lowered from files that no caching function checked, so that the main specification (readable/spec/STATEMENTS.html) covers it and this page does not. The maker of this list is trusted, and the code that fetches by it (door.py). False verifier bytecode or checked-commitment records can make any proof pass.
+•The code that calls the binary is right. Clients call it through ../check.py or a page, with the code in ../client, which writes the requests. A pass needs no second program. Clients may share a batch among several calls. That all calls read the same files, and any test across requests, then rests on them. Their further rules, on lengths, padding, seeds, prompts and outputs, have no theorem, and the binary alone has none of them.
+
+
+Remark Compile-time switches 
+Each function of src/kind.rs returns a truth value that the compiler fixes, and picks one of two translated forms of a computation.
+•narrow and pairs are cfg!(target_family = &quot;wasm&quot;).
+•carryless is !cfg!(any(target_feature = &quot;pclmulqdq&quot;, target_feature = &quot;aes&quot;)).
+•lanes is !cfg!(target_feature = &quot;avx2&quot;).
+
+
+7. Safeguard bits without prompt and output (optional)
+A batch may also list requests by slot (Definition 3.4), which come without prompt and output, for the check of Section 9 of STATEMENTS.html. Their safeguard bits count only beside a client's check at the slot (“Soundness survives access to the check without prompt and output”, “The check of prompt and output and the check of safeguard bits combine by the batch digest”), and no theorem covers a batch digest that a binary prints. What is said of the first theorem holds for the next one too. The rows on them in Definition 1.6 and Theorem 4.3, and the second list in Theorem 1.11, belong to this check, and say nothing if the list is empty.
+
+
+Theorem 7.1 Requests by slot that the Rust verifier accepts pass their check too Theorems.lean
+given
+Let the premises of Theorem 1.1 hold.
+theorem rustAcceptsOnlyBitsThatPass
+    (pp : SeparatedParameters flashProveChecker flashProveTranslator)
+    (i : Fin pp.shapes.variants) (version : String)
+    (kept sealed : ByteArray) (programs : fv.files.Programs)
+    (weights safeguard batch) :
+    let T := pp.description.raw (.ofNat _ i)
+    KL.Entry.keep T.pin T.texts T.certificates T.oneTimeNames
+      T.batchNames T.statement T.tokens version = some kept →
+    KL.Entry.sealingAll version (KL.Hash.blake false kept) kept
+      T.indexCommitments = some sealed →
+    lower sealed = .ok ⟨file programs.weights,
+      file programs.safeguard, file programs.batch⟩ →
+    (fv.verifier.verify programs weights safeguard batch = .ok () ∨
+      ∃ head head' last,
+        fv.once.check programs.weights.deref weights = .ok head ∧
+        fv.once.check programs.safeguard.deref safeguard =
+          .ok head' ∧
+        fv.batch.check programs.batch.deref head.deref
+          head'.deref batch = .ok last) →
+
+then
+Read each request by slot of B (Definition 3.4) as one of STATEMENTS.html (Definition 7.2). Then the checks of requests and of requests by slot (Definition 7.2) decide yes on all requests. They run as in Definition 1.2, both at the same batch layout.
+    let bySlot := batch.veiled.val.map fun x =&gt;
+      ⟨x.slot.val, x.bits.val, L (file x.opening)⟩
+    ∃ layout ∈ [batch.layout.map file, some batch.places],
+      pp.published.translated.answerWithSlots i (layout.map L)
+          weights.commitment (stringsOf weights safeguard batch)
+          (requestsOf batch) bySlot =
+        ((requestsOf batch).map fun _ =&gt; true,
+          bySlot.map fun _ =&gt; true) := by
+proof
+  exact @Proved.rustAcceptsOnlyBitsThatPass pp i version kept sealed programs weights safeguard batch
+
+
+Definition 7.2 Checks of requests and of requests by slot, with BLAKE2b quoted-text
+quoted from Statements/Slots.lean
+Beside the verifier decisions on requests, each request by slot gets the decision of the check without prompt and output.
+variable {D : Type}
+def KeyedIOP.answerWithSlots (I : KeyedIOP D) (i : ℕ)
+    (batchLayout : Option Bytes) (C : Commitment) (proof : ProofStrings)
+    (requests : List (ProofRequest × Bytes × Bytes))
+    (bySlot : List SlotRequest) : List Bool × List Bool :=
+  (I.answer i batchLayout C proof requests,
+    bySlot.map fun x =&gt; I.passes i batchLayout { proof with slotString := [] }
+      (I.iop.checkWithoutMessages C proof.safeguardCommitment x))
+
+quoted from Statements/SoundOnRequests.lean
+A request by slot has a slot, safeguard bits and an opening.
+structure SlotRequest where
+  (slot bits : ℕ)
+  opening : Bytes
+
+
+A. Quotations from STATEMENTS.html
+
+These are the definitions of STATEMENTS.html that the page-level theorems name. That page shows them with all that they use, but for the verifier and same-weights descriptions, which are on CODE.html.
+
+
+Definition A.1 Separated parameters quoted-text
+quoted from Statements/Code/Core.lean
+Separated parameters consist of a model class, protocol parameters, a verifier description that passes its validity check for both, and domain separators.
+variable {K : ValidityChecker} {T : Translator K} {D : Type}
+structure SeparatedParameters (K) (T : Translator K)
+    extends toPublicParameters : PublicParameters K where
+  separators : DomainSeparators
+
+quoted from Statements/Code/Core.lean
+See STATEMENTS.html.
+structure PublicParameters (K : ValidityChecker) where
+  spec : Spec
+  parameters : ProtocolParameters
+  description : K.VerifierDescription
+  passes : K.checkVerifierDescription spec parameters description
+
+quoted from Statements/Code/DescriptionTools.lean
+A validity checker has types of verifier and prover descriptions and of commit-proof data, three validity checks, a key-coverage check, and the domain separators that stand in a verifier description.
+variable {D : Type}
+structure ValidityChecker where
+  (VerifierDescription ProverDescription CommitPart : Type)
+  commitPart : VerifierDescription → SecretKind → CommitPart
+  checkVerifierDescription : Spec → ProtocolParameters →
+    VerifierDescription → Bool
+  coversKeys : Spec → ProtocolParameters →
+    VerifierDescription → Bool
+  checkProverDescription : VerifierDescription → ProverDescription →
+    Option ProofBound
+  checkShared : List (VerifierDescription × ProverDescription × ℕ) → Bool
+  publishedSeparators : VerifierDescription → DomainSeparators
+
+quoted from Statements/Code/DescriptionTools.lean
+A translator reads an IOP and provers off verifier and prover descriptions, and checks domain separators.
+variable {D : Type}
+structure Translator (K : ValidityChecker) where
+  translate : K.VerifierDescription → KeyedIOP K.ProverDescription
+  shapes : K.VerifierDescription → BatchShapes
+  read : TensorReaders
+  separators : K.VerifierDescription →
+    DeterministicAlgorithm DomainSeparators
+  checkSeparators : K.VerifierDescription → DomainSeparators → (variant : ℕ) →
+    DeterministicAlgorithm Bool
+  jointProvers : ∀ {last : ℕ} (member : Fin (last + 1) →
+      Descriptions K.VerifierDescription K.ProverDescription),
+    let P i := (translate (member i).verifier).iop
+    Set (∀ i, (P i).Secrets) → Set (JointProvers P)
+
+quoted from Statements/SpecRelation.lean
+They include the number of length variants.
+structure BatchShapes where
+  variants : ℕ
+  shape : (variant : ℕ) → BatchShape
+
+quoted from Statements/Code/Core.lean
+See STATEMENTS.html.
+abbrev SeparatedParameters.shapes (pp : SeparatedParameters K T) :
+    BatchShapes :=
+  T.shapes pp.description
+
+quoted from Statements/Code/Core.lean
+These have the domain separators that stand in the verifier description.
+def SeparatedParameters.published (pp : SeparatedParameters K T) :
+    SeparatedParameters K T :=
+  { pp with separators := K.publishedSeparators pp.description }
+
+quoted from Statements/Code/Core.lean
+The translator reads an IOP with its batch layouts and published keys off the verifier description, and they are taken under the domain separators.
+abbrev SeparatedParameters.translated (pp : SeparatedParameters K T) :
+    KeyedIOP K.ProverDescription :=
+  (T.translate pp.description).under pp.separators
+
+
+Definition A.2 The full request check with BLAKE2b quoted-text
+quoted from Statements/Core.lean
+If no batch layout is read, all requests are rejected. Otherwise each request gets the verifier decision of the full request check. It runs under the published keys, and with each client's own client string.
+variable {D : Type}
+def KeyedIOP.answer (I : KeyedIOP D) (i : ℕ)
+    (batchLayout : Option Bytes) (C : Commitment) (proof : ProofStrings)
+    (requests : List (ProofRequest × Bytes × Bytes)) : List Bool :=
+  requests.map fun (r, slotString, opening) =&gt;
+    I.passes i batchLayout { proof with slotString }
+      (I.iop.checkAll C proof.safeguardCommitment r · opening)
+
+quoted from Statements/Core.lean
+A check of a proof passes if a batch layout is read and the check accepts with BLAKE2b, under the published keys.
+def KeyedIOP.passes (I : KeyedIOP D) (i : ℕ)
+    (batchLayout : Option Bytes) (proof : ProofStrings)
+    (check : I.iop.Proof → Check Unit) : Bool :=
+  (I.batchLayout i batchLayout).any fun p =&gt;
+    (decides (check (p, I.key p, { proof with
+      weights.key := I.commitKey p (ofSafeguard := false)
+      safeguard.key := I.commitKey p (ofSafeguard := true) }))).evaluate
+        blake2bHash
+
+quoted from Statements/Compiler.lean
+A proof-string tuple consists of the strings of both commitments, the commitment to the safeguard, the batch string and the client string (slotString).
+structure ProofStrings where
+  (weights safeguard : SecretStrings)
+  safeguardCommitment : Commitment
+  (batch slotString : Bytes)
+
+quoted from Statements/Compiler.lean
+These are a commit string, a working-copy string, a link proof or none, and an index key.
+structure SecretStrings where
+  (commitString copy : Bytes)
+  link : Option Bytes
+  key : IndexKey := {}
+
+quoted from Statements/SoundOnRequests.lean
+A request to prove has a prompt, an output, a score and safeguard bits.
+structure ProofRequest where
+  (prompt output : List Token)
+  (score bits : ℕ)
+
+
+Definition A.3 Same-weights parameters quoted-text
+quoted from Statements/Code/Equality.lean
+These add to public parameters a same-weights description that passes its check, with its tensor selection (the choice of compared tensors), and domain separators.
+variable {K : ValidityChecker} {T : Translator K}
+variable {L : SameWeightsChecker K} {U : SameWeightsTranslator L}
+structure SameWeightsParameters (T : Translator K)
+    (U : SameWeightsTranslator L) extends SeparatedParameters K T where
+  sameWeights : L.Description
+  compared : Compared
+  sameWeightsPasses : L.check description sameWeights = some compared
+  referenceSeparators : ReferenceSeparators
+
+quoted from Statements/Code/Equality.lean
+These are the types and validity checks for the descriptions of same-weights proofs.
+structure SameWeightsChecker (K : ValidityChecker) where
+  (Description ProverDescription : Type)
+  check : K.VerifierDescription → Description → Option Compared
+  checkProver : K.VerifierDescription → K.ProverDescription →
+    Description → ProverDescription → Option ℕ
+  publishedSeparators : Description → ReferenceSeparators
+
+quoted from Statements/Code/Equality.lean
+A translator reads an IOP on weights and reference weights off a verifier description and a same-weights description.
+structure SameWeightsTranslator (L : SameWeightsChecker K) where
+  translate : K.VerifierDescription → L.Description →
+    KeyedIOP (K.ProverDescription × L.ProverDescription)
+  checkSeparators : K.VerifierDescription → DomainSeparators → L.Description →
+    ReferenceSeparators → DeterministicAlgorithm Bool
+
+quoted from Statements/Code/Equality.lean
+It is read off the verifier description and the same-weights description, under the domain separators.
+abbrev SameWeightsParameters.translatedComparison
+    (pp : SameWeightsParameters T U) :=
+  (U.translate pp.description pp.sameWeights).under pp.jointSeparators
+
+quoted from Statements/Code/Equality.lean
+They have the domain separators that stand in the verifier description and the same-weights description.
+def SameWeightsParameters.published (pp : SameWeightsParameters T U) :
+    SameWeightsParameters T U :=
+  { pp with
+    toSeparatedParameters := pp.toSeparatedParameters.published
+    referenceSeparators := L.publishedSeparators pp.sameWeights }
+
+
+Definition A.4 Verifier descriptions quoted-text
+quoted from Statements/Code/StoredDescriptions.lean
+A verifier description has a version and one or more length variants.
+structure VerifierDescription where
+  version : String
+  last : ℕ
+  raw : Fin (last + 1) → RawVerifierDescription
+  data : List String
+
+quoted from Statements/Code/Executable.lean
+It consists of raw description files (Remark: Raw description files and their protocol setup) and the string \sigma of index commitments (Remark: Indices and index commitments), which is the last entry.
+structure RawVerifierDescription where
+  texts : (name : String) → Option ByteArray
+  pin : ByteArray
+  statement : Option String
+  tokens : String
+  certificates : KL.Run.Proofs
+  (oneTimeNames batchNames : List KL.Bridge.Named)
+  indexCommitments : ByteArray
+
+quoted from Statements/Code/FlashProveEqualityChecks.lean
+A same-weights description has raw same-weights description files with the string \tau (Remark: Reference commitments and same-weights proofs), and the start of a cache note (Remark: The same-weights verifier program).
+structure SameWeightsDescription where
+  raw : RawVerifierDescription
+  note : String
+
+
+
+B. Quotations from the Lean library
+
+Definition B.1 Lists of bytes quoted-text
+quoted from Library/Quick/RunHash.lean
+This turns an array of bytes into a list.
+docstring
+/-- The bytes of an array. -/
+abbrev L (a : ByteArray) : Bytes := a.data.toList
+
+quoted from Library/Face/CompilerTrees.lean
+Bytes are read as digits in base 256, the lowest first.
+docstring
+/-- The number that bytes spell, the lowest first. -/
+def number (bytes : Bytes) : ℕ := bytes.foldr (fun byte rest =&gt; byte.toNat + 256 * rest) 0
+
+quoted from KL/Sheet.lean
+These are strings of bytes, given by name.
+docstring
+/-- The texts by their roles. -/
+abbrev Sources := String → Option ByteArray
+
+quoted from KL/RequestGame.lean
+A request has a prompt, an output and safeguard bits.
+docstring
+/-- The prompt's words are the score, eight for the seed, the temperature and the tokens. The bits are the values that the safeguards reveal. -/
+structure Request where
+  (prompt reply : List Token)
+  bits : ℕ
+
+quoted from KL/Klv.lean
+The last two are the safeguard's commit string and working-copy string.
+variable (T : Papers) (safe : Bool) (round total : ℚ≥0)
+variable (log : Bool)
+docstring
+/-- The files that all clients of a batch share. -/
+structure Shared where
+  (weights names batch guardWeights guardNames : ByteArray)
+
+
+Definition B.2 Client entries for the cached batch check quoted-text
+quoted from KL/RequestKlv.lean
+These are a prompt and an output with a receipt, safeguard bits and an opening.
+docstring
+/-- A request with prompt, reply and receipt, its bits, and what opens them. -/
+structure Asked where
+  (client : Client) (bits : ℕ) (opening : ByteArray)
+
+quoted from KL/Klv.lean
+These are a prompt, an output and a receipt.
+variable (T : Papers) (safe : Bool) (round total : ℚ≥0)
+variable (log : Bool)
+variable (rule : Bool) (R : Ready)
+abbrev Client := List Token × List Token × ByteArray
+
+quoted from KL/RequestKlv.lean
+These are a slot, safeguard bits and an opening.
+docstring
+/-- A request that is given by its commitment alone, which lies in a slot of the batch: the bits, and what opens them. -/
+structure Veiled where
+  (slot bits : ℕ) (opening : ByteArray)
+
+quoted from KL/RequestEntry.lean
+See Remark: The Lean verifier program.
+variable (all : List Asked) (veiled : List Veiled)
+def AllYes (s : Verdicts) : Prop := s = (all.map fun _ =&gt; true, veiled.map fun _ =&gt; true) ∧ (all.length ≠ 0 ∨ veiled.length ≠ 0)
+
+quoted from KL/RequestKlv.lean
+There is a list for the client entries, and one for the requests by slot.
+abbrev Verdicts := List Bool × List Bool
+
+quoted from KL/Entry.lean
+See Remark: The Lean library's output rule.
+docstring
+/-- A line of the client's own file. -/
+structure Own where
+  (number temperature : ℕ) (seed : ByteArray) (prompt reply : List ℕ)
+  /-- For the reading (KL/Reading): the client's limit, how the reply ends, and whether the program is too long for the bars. -/
+  limit : Option ℕ := none
+  ending : String := &quot;finished&quot;
+  (cut probe : Bool := false)
+  beyond : Option ℕ := none
+  /-- The scores among which the prover's is sought, a bit for each class. -/
+  listed : ℕ := 2 ^ 42 - 1
+
+quoted from KL/Entry.lean
+See Remark: The client's score threshold. The bound G is a multiple of 4.
+docstring
+/-- What a reply that passes has met (spec/ENDS.md, section 3). -/
+def Bar (r : Request) : Prop := r.G = 0 ∨ r.G / 4 ≤ 16 * (r.replyLength + 128) ∧ (64 ≤ r.replyLength ∨ r.G / 4 ≤ 24 * r.replyLength)
+
+
+
+The Lean files
+Each file is listed in order: the lines that no card shows, such as imports, and a link in place of each card. Other modules that these files import aren't on this page, apart from the cards that quote them. The page displays the files and doesn't check them.
+
+7 files
+
+FV/Given.lean (the file)
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+/- The Rust verifier's arguments (src/files.rs) as the Lean verifier's. With Top.lean, this is all of FV that the statement rests on. -/
+import FV.Gen.Funs
+import KL.RequestGame
+import KL.RequestKlv
+open Aeneas.Std (U8)
+open Aeneas.Std.alloc.vec (Vec)
+Definition 3.6: FV.file
+namespace fv.files
+open FV (file)
+Definition 3.1: Committed.commitment
+Definition 3.2: Batch.shared
+Definition 3.2: Batch.places
+Definition 3.3: Client.request
+Definition 3.3: Client.asked
+Definition 3.4: Veiled.asked
+end fv.files
+
+namespace FV.Reading
+open fv
+Definition 3.5: endingOf
+Definition 1.14: Told
+end FV.Reading
+
+FV/Top.lean (the file)
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+/- The guarantee: whenever the Rust verifier accepts, so does the Lean verifier, for each request with its bits.
+
+   Names under fv are the translation of src by Charon and Aeneas; &quot;= .ok x&quot; says that the Rust function returns x, without a panic.
+   Given.lean reads the Rust's arguments as Lean's. Names under KL are the Lean verifier's. &quot;verifies&quot; is the verifier of
+   KL.Final.OnRequests.soundness under BLAKE2b, which proves it sound at a Setup, for reply and bits, in the random oracle model.
+   The definition of FV.lower needn't be read: the theorem holds of whatever it writes.
+
+   What is not claimed
+   * A refusal proves nothing. That the Rust accepts honest proofs is only tested.
+   * An accepted reply has a score that its prover chose among the plan's. At the highest scores, if they are listed, any reply is valid. See passes_bar, at the end.
+   * &quot;fv hold&quot; alone claims nothing. Its one-time proofs count once a batch is accepted behind them (steps_sound).
+   * Judges that a statement names have bits and proofs of their own (TopJudge.lean). A policy's bit on them isn't checked.
+   * Bits without texts are right for texts whose own check passes at that slot of the same proof, and say nothing if there are none
+     (KL.Final.OnRequests.committedBits). No theorem speaks of the commitment that is printed for a slot, or of slots that aren't given.
+   * Nothing here ties the statement and the listed scores to the spec's files. &quot;klv keep&quot; does that if it is given them, and main prints their digests from its note.
+
+   What is trusted, beside Lean's kernel and what KL's theorems assume
+   * That the translation means what the binary does: Charon, Aeneas with its models of Rust's library, rustc (Charon reads by one nightly, build.sh builds by another), and
+     the processor or browser. The binary has to be built with the file flags. All of the crate (src, and ../third_party/*/proved_*.rs) is safe Rust, and all but its tests and kind.rs is translated.
+   * For all builds but the plain ones, fast/: that its files compute the same as those of src that they stand in for (par.rs on threads), and the heap.
+   * That the three premises hold when &quot;klv keep&quot;, &quot;klv seal&quot; and Exe/Lower.lean have run: Lean's compiler and runtime, and the C compiler that Lake calls.
+     check.sh checks that nothing in FV makes the compiled lower differ from the theorem's.
+   * That Lean's opaque constants may be read as what is run. The theorem holds whatever they are, but its premises are seen only on that
+     reading. They include the size of a word (32 or 64 bits), the functions of src/kind.rs, which say what the target lacks, and the partial defs under keep, seal and lower, such as KL's parsers.
+   * That klv, Lower and main are built from the sources that are proved. Each of the last two tests a checksum that the one before it wrote.
+   * bin/main.rs, which reads the files, compares spec= with the plan's note,
+     puts together each client's words, takes the bits from the prover's line, and prints them, with a slot's commitment.
+     It takes an empty ID from the proof, prints names and what the programs bind, and tells a refusal from its own fault.
+   * In a browser, the page (web, where narrow.rs rewrites the binary for a 32-bit memory), Rust's library as build.sh builds it, and whoever serves them. That must not be the prover.
+   * Whoever ran those programs, if the kept or sealed file, the programs or the heads come from somebody else. That must not be the prover. -/
+import FV.Given
+import FV.Lower
+import KL.FinalOnceEntry
+import KL.RequestEntry
+import FV.Proof.Guarantee
+import FV.Proof.OnceId
+import FV.Proof.Reading
+import KL.FinalRequest
+import KL.RequestCommitted
+namespace FV
+open KL.Final (Setup verifies verifiesCommitted)
+open KL (Tag)
+open Quick.Run (L)
+open fv.files (Committed Batch Client)
+Definition 1.7: proofOf
+Definition 1.6: LeanAccepts
+example := @KL.Final.OnRequests.soundness
+example := @KL.Final.OnRequests.committedBits
+
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+section
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+Theorem 1.5: verify_sound
+end
+section
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+Theorem 1.8: steps_sound
+end
+section
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+Theorem 1.11: klv_agrees
+end
+section
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+Theorem 1.10: commit_agrees
+end
+Theorem 1.9: head_id
+section
+variable {pin kept seals sealed : ByteArray} {texts : KL.Main.Sources} {certificates : KL.Run.Proofs} {oneTimeNames batchNames : List KL.Bridge.Named}
+  {statement : Option String} {tokens build build' : String} {programs : fv.files.Programs}
+Theorem 2.1: setup_unique
+end
+Theorem 1.13: passes_eq
+Theorem 1.12: passes_bar
+end FV
+
+FV/TopJudge.lean (the file)
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+/- The guarantee of &quot;main judge&quot; is that of &quot;klv judge&quot;.
+
+   Top.lean's lists of what is trusted and what isn't claimed hold here too. lowerJudge needn't be read.
+   KL has judges in whole slots. A bit speaks of the text alone. Lower compares the statement with the sealed file's note, and takes start from
+   KL.Entry.Judge.names on the served spec, as klv does. main puts together the judge's requests. The commitments must be told ahead. -/
+import FV.Lower
+import FV.Lower.Judge
+import FV.Given
+import KL.JudgeEntry
+import KL.OnceEntry
+import FV.Proof.JudgeGuarantee
+import KL.FinalRequestPolicy
+import KL.RequestJudge
+namespace FV
+open KL KL.Main
+open Quick.Run (L)
+
+example := @Final.OnRequests.judge_isTheVerifier
+example := @Final.Judge.soundnessOnRequests
+example := @Final.OnRequests.soundnessOfThePolicy
+example := @Final.Judge.paired_isBit
+Theorem 5.1: judge_sound
+end FV
+
+FV/TopTwin.lean (the file)
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+/- The guarantee for twins: whenever the Rust passes a twin, so does the Lean check. A twin shows that the weights under a plan's own commitment
+   have the rows of a root, which is the commitment that clients were told.
+
+   Top.lean's lists of what is trusted and what isn't claimed hold here too, with &quot;klo keep&quot;, &quot;klo seal&quot; and Exe/Lower.lean for the premises.
+   &quot;klo keep&quot; has to be given the texts that &quot;klv keep&quot; was, of which the pin is a digest.
+   Under a root, bits without texts are right for texts whose own check passes at that slot of the same proof, at the same own commitment. KL has this
+   for one key or set, and its game doesn't show the provider the outcomes of checks without texts.
+   The caller of fv.twin.verify has two duties, of which nothing is proved. main does them, but its caller picks the own commitment:
+   * to take the twin of the plan whose batches it checks, by the first of the pins in the twin's note, and under the same own commitment;
+   * to tell a root that names its function (klo's exit code 0) from one of rows alone (2), by the note's end.
+     A root of rows alone may leave tensors out. -/
+import FV.Lower.Twin
+import KL.FinalRootOnceExit
+import KL.FinalRequestRoot
+import FV.Top
+import FV.Proof.Twin
+import KL.FinalRequestRootExit
+namespace FV
+open KL.Final
+open KL (Tag)
+open KL.Entry (noteOf)
+open KL.Hash (blake)
+open Quick.Run (L)
+open fv.files (Committed Batch)
+Definition 4.5: twinFiles
+variable {setup : Setup} {pin twinPin kept stamp sealed : ByteArray} {texts twinTexts : KL.Main.Sources} {certificates : KL.Run.Proofs}
+  {statement : Option String} {tokens note : String} {programs : fv.files.Programs} {own root : Committed} {twin : Batch}
+Theorem 4.4: klo_agrees
+Theorem 4.2: twin_sound
+example := @OnRequests.soundnessUnderRoot
+example := @OnRequests.committedBitsUnderRoot
+Theorem 4.3: accepted_under_root
+end FV
+
+quoted-text (the quotes, each with what is in force in its own file; not compiled)
+section
+namespace FV
+Definition 2.2: Programs
+end FV
+end
+section
+set_option autoImplicit false
+namespace FlashProve
+namespace Compiler
+open VerifiableInference
+Definition B.1: number
+end Compiler
+end FlashProve
+end
+section
+namespace KL
+namespace Entry
+open KL.Klv KL.Main KL.Hash KL.Ends FlashProve FlashProve.Compiler VerifiableInference
+open Quick.Run (L)
+variable (all : List Asked) (veiled : List Veiled)
+Definition B.2: AllYes
+end Entry
+end KL
+end
+section
+namespace KL
+namespace Entry
+open KL.Klv KL.Main KL.Hash KL.Ends FlashProve FlashProve.Compiler VerifiableInference
+open Quick.Run (L)
+Definition B.2: Bar
+end Entry
+end KL
+end
+section
+namespace KL
+namespace Entry
+open KL.Klv KL.Main KL.Hash KL.Ends FlashProve FlashProve.Compiler VerifiableInference
+open Quick.Run (L)
+Definition B.2: Own
+end Entry
+end KL
+end
+section
+namespace KL
+namespace Klv
+open KL.File KL.Hash KL.Act HashCore.F128 FlashProve FlashProve.Compiler VerifiableInference
+open Quick.Run (L)
+Definition B.2: Asked
+end Klv
+end KL
+end
+section
+namespace KL
+namespace Klv
+open KL.Run KL.File KL.Hash KL.Word KL.Act KL.Ends HashCore.F128 FlashProve FlashProve.Compiler VerifiableInference
+open Quick.Run (L)
+open scoped NNRat
+variable (T : Papers) (safe : Bool) (round total : ℚ≥0)
+variable (log : Bool)
+variable (rule : Bool) (R : Ready)
+Definition B.2: Client
+end Klv
+end KL
+end
+section
+namespace KL
+namespace Klv
+open KL.Run KL.File KL.Hash KL.Word KL.Act KL.Ends HashCore.F128 FlashProve FlashProve.Compiler VerifiableInference
+open Quick.Run (L)
+open scoped NNRat
+variable (T : Papers) (safe : Bool) (round total : ℚ≥0)
+variable (log : Bool)
+Definition B.1: Shared
+end Klv
+end KL
+end
+section
+namespace KL
+namespace Klv
+open KL.File KL.Hash KL.Act HashCore.F128 FlashProve FlashProve.Compiler VerifiableInference
+open Quick.Run (L)
+Definition B.2: Veiled
+end Klv
+end KL
+end
+section
+namespace KL
+namespace Klv
+open KL.File KL.Hash KL.Act HashCore.F128 FlashProve FlashProve.Compiler VerifiableInference
+open Quick.Run (L)
+Definition B.2: Verdicts
+end Klv
+end KL
+end
+section
+namespace KL
+namespace Main
+open KL.Run KL.File KL.Hash KL.Act KL.Klv KL.Parse HashCore.F128 FlashProve FlashProve.Compiler VerifiableInference
+open Quick.Run (L)
+open scoped NNRat
+Definition B.1: Sources
+end Main
+end KL
+end
+section
+namespace KL
+namespace OnRequest
+open FlashProve VerifiableInference MeasureTheory
+open scoped ENNReal
+Definition B.1: Request
+end OnRequest
+end KL
+end
+section
+namespace Quick
+namespace Run
+open HashCore
+open _root_.Run.Blake2b (ChainingValue WorkVector IV ROUND compress load64Plain firstState incrementCounter setLastblock)
+Definition B.1: L
+end Run
+end Quick
+end
+section
+set_option autoImplicit false
+open scoped ENNReal Classical
+namespace Statements
+Definition A.1: BatchShapes
+end Statements
+end
+section
+set_option autoImplicit false
+open MeasureTheory
+open scoped ENNReal Classical
+namespace Statements
+Definition A.2: ProofRequest
+end Statements
+end
+section
+set_option autoImplicit false
+open MeasureTheory
+open scoped ENNReal Classical
+namespace Statements
+Definition A.2: ProofStrings
+end Statements
+end
+section
+set_option autoImplicit false
+open scoped ENNReal Classical
+namespace Statements
+variable {K : ValidityChecker} {T : Translator K} {D : Type}
+Definition A.1: PublicParameters
+end Statements
+end
+section
+set_option autoImplicit false
+open scoped ENNReal Classical
+namespace Statements
+Definition A.4: RawVerifierDescription
+end Statements
+end
+section
+set_option autoImplicit false
+open scoped ENNReal Classical
+namespace Statements
+variable {K : ValidityChecker} {T : Translator K}
+Definition A.3: SameWeightsChecker
+end Statements
+end
+section
+set_option autoImplicit false
+namespace Statements
+Definition A.4: SameWeightsDescription
+end Statements
+end
+section
+set_option autoImplicit false
+open scoped ENNReal Classical
+namespace Statements
+variable {K : ValidityChecker} {T : Translator K}
+variable {L : SameWeightsChecker K} {U : SameWeightsTranslator L}
+Definition A.3: SameWeightsParameters
+end Statements
+end
+section
+set_option autoImplicit false
+open scoped ENNReal Classical
+namespace Statements
+variable {K : ValidityChecker} {T : Translator K}
+variable {L : SameWeightsChecker K} {U : SameWeightsTranslator L}
+Definition A.3: SameWeightsParameters.published
+end Statements
+end
+section
+set_option autoImplicit false
+open scoped ENNReal Classical
+namespace Statements
+variable {K : ValidityChecker} {T : Translator K}
+variable {L : SameWeightsChecker K} {U : SameWeightsTranslator L}
+Definition A.3: SameWeightsParameters.translatedComparison
+end Statements
+end
+section
+set_option autoImplicit false
+open scoped ENNReal Classical
+namespace Statements
+variable {K : ValidityChecker} {T : Translator K}
+Definition A.3: SameWeightsTranslator
+end Statements
+end
+section
+set_option autoImplicit false
+open MeasureTheory
+open scoped ENNReal Classical
+namespace Statements
+Definition A.2: SecretStrings
+end Statements
+end
+section
+set_option autoImplicit false
+open scoped ENNReal Classical
+namespace Statements
+variable {K : ValidityChecker} {T : Translator K} {D : Type}
+Definition A.1: SeparatedParameters
+end Statements
+end
+section
+set_option autoImplicit false
+open scoped ENNReal Classical
+namespace Statements
+variable {K : ValidityChecker} {T : Translator K} {D : Type}
+Definition A.1: SeparatedParameters.published
+end Statements
+end
+section
+set_option autoImplicit false
+open scoped ENNReal Classical
+namespace Statements
+variable {K : ValidityChecker} {T : Translator K} {D : Type}
+Definition A.1: SeparatedParameters.shapes
+end Statements
+end
+section
+set_option autoImplicit false
+open scoped ENNReal Classical
+namespace Statements
+variable {K : ValidityChecker} {T : Translator K} {D : Type}
+Definition A.1: SeparatedParameters.translated
+end Statements
+end
+section
+set_option autoImplicit false
+open MeasureTheory
+open scoped ENNReal Classical
+namespace Statements
+Definition 7.2: SlotRequest
+end Statements
+end
+section
+set_option autoImplicit false
+open scoped ENNReal Classical
+namespace Statements
+variable {D : Type}
+Definition A.2: KeyedIOP.answer
+end Statements
+end
+section
+set_option autoImplicit false
+open scoped ENNReal Classical
+namespace Statements
+variable {D : Type}
+Definition 7.2: KeyedIOP.answerWithSlots
+end Statements
+end
+section
+set_option autoImplicit false
+open scoped ENNReal Classical
+namespace Statements
+variable {D : Type}
+Definition A.2: KeyedIOP.passes
+end Statements
+end
+section
+set_option autoImplicit false
+namespace Statements
+variable {D : Type}
+Definition A.1: Translator
+end Statements
+end
+section
+set_option autoImplicit false
+namespace Statements
+variable {D : Type}
+Definition A.1: ValidityChecker
+end Statements
+end
+section
+set_option autoImplicit false
+namespace Statements
+Definition A.4: VerifierDescription
+end Statements
+end
+section
+open Aeneas Aeneas.Std Result ControlFlow Error
+set_option linter.dupNamespace false
+set_option linter.hashCommand false
+set_option linter.unusedVariables false
+set_option linter.style.whitespace false
+set_option linter.style.setOption false
+set_option linter.style.longLine false
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 2048
+namespace fv
+Definition 3.2: files.Batch
+end fv
+end
+section
+open Aeneas Aeneas.Std Result ControlFlow Error
+set_option linter.dupNamespace false
+set_option linter.hashCommand false
+set_option linter.unusedVariables false
+set_option linter.style.whitespace false
+set_option linter.style.setOption false
+set_option linter.style.longLine false
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 2048
+namespace fv
+Definition 3.3: files.Client
+end fv
+end
+section
+open Aeneas Aeneas.Std Result ControlFlow Error
+set_option linter.dupNamespace false
+set_option linter.hashCommand false
+set_option linter.unusedVariables false
+set_option linter.style.whitespace false
+set_option linter.style.setOption false
+set_option linter.style.longLine false
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 2048
+namespace fv
+Definition 3.1: files.Committed
+end fv
+end
+section
+open Aeneas Aeneas.Std Result ControlFlow Error
+set_option linter.dupNamespace false
+set_option linter.hashCommand false
+set_option linter.unusedVariables false
+set_option linter.style.whitespace false
+set_option linter.style.setOption false
+set_option linter.style.longLine false
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 2048
+namespace fv
+Definition 2.2: files.Programs
+end fv
+end
+section
+open Aeneas Aeneas.Std Result ControlFlow Error
+set_option linter.dupNamespace false
+set_option linter.hashCommand false
+set_option linter.unusedVariables false
+set_option linter.style.whitespace false
+set_option linter.style.setOption false
+set_option linter.style.longLine false
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 2048
+namespace fv
+Definition 3.4: files.Veiled
+end fv
+end
+section
+open Aeneas Aeneas.Std Result ControlFlow Error
+set_option linter.dupNamespace false
+set_option linter.hashCommand false
+set_option linter.unusedVariables false
+set_option linter.style.whitespace false
+set_option linter.style.setOption false
+set_option linter.style.longLine false
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 2048
+namespace fv
+Definition 3.5: reading.Ending
+end fv
+end
+section
+open Aeneas Aeneas.Std Result ControlFlow Error
+set_option linter.dupNamespace false
+set_option linter.hashCommand false
+set_option linter.unusedVariables false
+set_option linter.style.whitespace false
+set_option linter.style.setOption false
+set_option linter.style.longLine false
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 2048
+namespace fv
+Definition 3.5: reading.Own
+end fv
+end
+
+RustSpec/Checks.lean (the file)
+import Statements.Code.Core
+import FV.Given
+set_option autoImplicit false
+namespace Statements
+open Quick.Run (L)
+open FV (file)
+open fv.files (Committed)
+Definition 1.4: stringsOf
+Definition 1.3: requestsOf
+Definition 1.2: PassesChecks
+end Statements
+
+RustSpec/Theorems.lean (the file)
+import RustSpec.Checks
+import Statements.Code.FlashProveEqualityInterpreter
+import Statements.Code.Slots
+import FV.Lower
+import FV.Lower.Twin
+import RustProofs.Front
+import RustProofs.Twin
+set_option autoImplicit false
+namespace Statements
+open FV (file lower lowerTwin)
+open Quick.Run (L)
+Theorem 1.1: rustAcceptsOnlyWhatPasses
+Theorem 4.1: rustAcceptsOnlySameWeightsProofsThatPass
+Theorem 7.1: rustAcceptsOnlyBitsThatPass
+end Statements
+
+
+Each theorem is proved in Lean 4.33.1 and rests on propext, Classical.choice and Quot.sound alone; README.md says how to check this, and CLAIMS.md what is claimed for the published files. RUNS.md, GAPS.md, KL and Library lie in ../lean. AI systems wrote this page and the Lean text, with edits by one of the authors; credits are in CREDITS.md, NOTICE and ../licenses/. The definition of BLAKE2b is adapted from the BLAKE2 reference source code package (Copyright 2012, Samuel Neves; CC0 1.0). It, the argument systems, the type of protocol and its compiler follow FlashProve 0.16.0, whose notions follow further work of the authors of ePrint 2026/391; the idea is public in Fractal (ePrint 2019/1076). The seven steps, the notion of a preprocessing argument, the public index, the language of specs, and scores and safeguard bits as part of a request follow proposals by the authors of ePrint 2026/391 (personal communication); some cards, and the quotes from KL/Arch*, Dsl*, Eval*, Derive and Library/ZKCP/Definitions, hold parts taken or adapted from them, whom we thank (CREDITS.md). Quoted definitions keep the credits of their files (../lean/CREDITS-FILES.tsv and CREDITS.md), among them VCV-io, Hugging Face transformers, Lean, Mathlib, the Rust crate regex and vLLM (Apache-2.0), Triton and tiktoken (MIT) and BoringSSL (ISC). On RUST.html, the types under FV/Gen are Aeneas's print (Apache-2.0). The design is adapted, with changes, from succinctlabs/veil-formal-verification (frontend/ and README; Copyright 2026 Succinct Labs; Apache-2.0), by way of the audit page of FlashProve 0.16.0, which is modelled on veil.succinct.xyz (Succinct). Copyright 2026 Anthropic PBC, Apache-2.0.
+
+</noscript></main>
+<template><div class="words"><div class="p"><code>Fin n</code> is the set <span role="math" aria-label="\{0, 1, \dots, n-1\}"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo stretchy="false">{</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false">}</mo></mrow></math></span></span>. A function <code>Fin n → X</code> is a vector in <span role="math" aria-label="X^n"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mi>X</mi><mi>n</mi></msup></mrow></math></span></span>.</div>
+</div><div class="words"><div class="p">The underlying value, without the proof of its bound.</div>
+</div><div class="words"><div class="p">The natural numbers <span role="math" aria-label="0, 1, 2, \dots"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo separator="true">,</mo><mn>2</mn><mo separator="true">,</mo><mo>…</mo></mrow></math></span></span></div>
+</div><div class="words"><div class="p">Applies a function to every entry.</div>
+</div><div class="words"><div class="p">Finite sequences of any length.</div>
+</div><div class="words"><div class="p">The two values true and false.</div>
+</div><div class="words"><div class="p"><code>Option X</code> is an element of <span role="math" aria-label="X"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>X</mi></mrow></math></span></span>, or the extra value <code>none</code>.</div>
+</div><div class="words"><div class="p">Finite sequences of any length, stored for fast access.</div>
+</div><div class="words"><div class="p">The statement that never holds.</div>
+</div><div class="words"><div class="p">Subsets of a type.</div>
+</div><div class="words"><div class="p">For a word, its value as an unsigned integer. For an integer <span role="math" aria-label="a"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>a</mi></mrow></math></span></span>, <span role="math" aria-label="\max(a, 0)"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>a</mi><mo separator="true">,</mo><mn>0</mn><mo stretchy="false">)</mo></mrow></math></span></span>.</div>
+</div><div class="words"><div class="p">On <span role="math" aria-label="\mathbb{N}"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi mathvariant="normal">ℕ</mi></mrow></math></span></span> and <span role="math" aria-label="\mathbb{Z}"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi mathvariant="normal">ℤ</mi></mrow></math></span></span>, division with the remainder dropped, rounding down when the divisor is positive. Division by <span role="math" aria-label="0"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mn>0</mn></mrow></math></span></span> gives <span role="math" aria-label="0"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mn>0</mn></mrow></math></span></span>.</div>
+</div></template>
+<script type="application/json">{"graph":[{"uses":[56],"rests":[56],"maybe":[],"boxes":[]},{"uses":[],"rests":[],"maybe":[],"boxes":[]},{"uses":[],"rests":[],"maybe":[],"boxes":[]},{"uses":[],"rests":[],"maybe":[],"boxes":[]},{"uses":[],"rests":[],"maybe":[],"boxes":[]},{"uses":[],"rests":[],"maybe":[],"boxes":[]},{"uses":[],"rests":[],"maybe":[],"boxes":[]},{"uses":[20,28,39,51,54,56],"rests":[20,28,39,51,54,56],"maybe":[],"boxes":[]},{"uses":[1,2,3,5,6,9,30,31,32,33,34,36,53,56],"rests":[1,2,3,5,6,9,30,31,32,33,34,36,53,56],"maybe":[],"boxes":[]},{"uses":[10,11,31,32,36,53,54,57],"rests":[10,11,31,32,36,53,54,57],"maybe":[],"boxes":[]},{"uses":[32,33,36,54,57],"rests":[32,33,36,54,57],"maybe":[],"boxes":[]},{"uses":[31,32,36,54,57],"rests":[31,32,36,54,57],"maybe":[],"boxes":[]},{"uses":[27,28,46,48,53,56],"rests":[27,28,46,48,53,56],"maybe":[],"boxes":[]},{"uses":[1,2,3,14,30,31,32,36,57],"rests":[1,2,3,14,30,31,32,36,57],"maybe":[],"boxes":[]},{"uses":[15,31,32,33,34,36,57],"rests":[15,31,32,33,34,36,57],"maybe":[],"boxes":[]},{"uses":[31,32,36,57],"rests":[31,32,36,57],"maybe":[],"boxes":[]},{"uses":[14,28,49],"rests":[14,28,49],"maybe":[],"boxes":[]},{"uses":[1,2,3,14,30,31,32,36,57],"rests":[1,2,3,14,30,31,32,36,57],"maybe":[],"boxes":[]},{"uses":[1,31],"rests":[1,31],"maybe":[],"boxes":[]},{"uses":[1,2,3,4,30,31,36],"rests":[1,2,3,4,30,31,36],"maybe":[],"boxes":[]},{"uses":[27,28,33,34,56,58],"rests":[27,28,33,34,56,58],"maybe":[],"boxes":[]},{"uses":[1,2,3,4,30,31,32,33,34,36,58],"rests":[1,2,3,4,30,31,32,33,34,36,58],"maybe":[],"boxes":[]},{"uses":[33,34,49,58],"rests":[33,34,49,58],"maybe":[],"boxes":[]},{"uses":[1,33,35,57,58],"rests":[1,33,35,57,58],"maybe":[],"boxes":[]},{"uses":[22,33,58],"rests":[22,33,58],"maybe":[],"boxes":[]},{"uses":[1,3,26,33,35,57,58],"rests":[1,3,26,33,35,57,58],"maybe":[],"boxes":[]},{"uses":[35],"rests":[35],"maybe":[],"boxes":[]},{"uses":[56],"rests":[56],"maybe":[],"boxes":[]},{"uses":[16],"rests":[16],"maybe":[],"boxes":[]},{"uses":[57],"rests":[57],"maybe":[],"boxes":[]},{"uses":[],"rests":[],"maybe":[],"boxes":[]},{"uses":[57],"rests":[57],"maybe":[],"boxes":[]},{"uses":[31,33,34,36,57],"rests":[31,33,34,36,57],"maybe":[],"boxes":[]},{"uses":[36,57,58],"rests":[36,57,58],"maybe":[],"boxes":[]},{"uses":[36,58],"rests":[36,58],"maybe":[],"boxes":[]},{"uses":[],"rests":[],"maybe":[],"boxes":[]},{"uses":[],"rests":[],"maybe":[],"boxes":[]},{"uses":[27,28,33,45,49,56],"rests":[27,28,33,45,49,56],"maybe":[],"boxes":[]},{"uses":[27,28,56],"rests":[27,28,56],"maybe":[],"boxes":[]},{"uses":[1,2,3,4,5,6,11,30,31,32,33,36,53,54,55,56,57],"rests":[1,2,3,4,5,6,11,30,31,32,33,36,53,54,55,56,57],"maybe":[],"boxes":[]},{"uses":[12,41,56],"rests":[12,41,56],"maybe":[],"boxes":[]},{"uses":[1,2,3,4,30,31,32,33,36,45,57],"rests":[1,2,3,4,30,31,32,33,36,45,57],"maybe":[],"boxes":[]},{"uses":[16,37,45,56],"rests":[16,37,45,56],"maybe":[],"boxes":[]},{"uses":[4,14,15,31,32,33,34,36,57],"rests":[4,14,15,31,32,33,34,36,57],"maybe":[],"boxes":[]},{"uses":[1,2,3,30,31,32,33,36,45],"rests":[1,2,3,30,31,32,33,36,45],"maybe":[],"boxes":[]},{"uses":[31,32,33,36,58],"rests":[31,32,33,36,58],"maybe":[],"boxes":[]},{"uses":[27,28,56],"rests":[27,28,56],"maybe":[],"boxes":[]},{"uses":[1,2,3,30,31,32,33,36,57],"rests":[1,2,3,30,31,32,33,36,57],"maybe":[],"boxes":[]},{"uses":[2,12,16,17,19,22,27,30,42,46,56],"rests":[2,12,16,17,19,22,27,30,42,46,56],"maybe":[],"boxes":[]},{"uses":[2,12,18,27,28,30,35,38,40,41,46,50,56],"rests":[2,12,18,27,28,30,35,38,40,41,46,50,56],"maybe":[],"boxes":[]},{"uses":[],"rests":[],"maybe":[],"boxes":[]},{"uses":[1,2,3,5,6,10,11,30,31,32,34,36,52,53,54,56,57],"rests":[1,2,3,5,6,10,11,30,31,32,34,36,52,53,54,56,57],"maybe":[],"boxes":[]},{"uses":[54],"rests":[54],"maybe":[],"boxes":[]},{"uses":[],"rests":[],"maybe":[],"boxes":[]},{"uses":[],"rests":[],"maybe":[],"boxes":[]},{"uses":[53],"rests":[53],"maybe":[],"boxes":[]},{"uses":[],"rests":[],"maybe":[],"boxes":[]},{"uses":[],"rests":[],"maybe":[],"boxes":[]},{"uses":[],"rests":[],"maybe":[],"boxes":[]}],"built":true,"markup":{"pieces":["<h1 id=","title-0",">","\u003c/h1>","<div class=row>","<div class=words>","<div class=p>","<a class=term href=#~0>","\u003c/a>","<a class=ref href=#~1>","<a class=ref href=#~2>","<a class=term href=#~3>","<em>","\u003c/em>","\u003c/div>","<article class=\"card remark\" id=","r-outline","<a name=~4>","<header>","<a class=kind href=#~4>","<span class=title>","\u003c/span>","<span class=from>","\u003c/header>","<a class=ref href=#~5>","<a class=ref href=#~6>","<a class=ref href=#~7>","<a class=ref href=#~8>","<a class=ref href=#~9>","<a class=ref href=#~a>","<a class=ref href=#~b>","<a class=ref href=#~c>","<a class=ref href=#~d>","\u003c/article>","<article class=\"card program\" id=","verifier","<a name=~e>","<a class=kind href=#~e>","<p class=program-name>","<b>","\u003c/b>","\u003c/p>","<span data-f=0>","<a class=ref href=#~f>","<span data-f=1>","<a class=ref href=#~g>","<span data-f=2>","<span data-f=3>","<a class=ref href=#~h>","<div class=\"p gap item\">","<span class=bullet>","<div class=\"p item\">","<a class=ref href=#~i>","<a class=ref href=#~j>","<div class=\"p gap\">","<dl class=facts>","<dt>","\u003c/dt>","<dd>","<div>","<a href=#~1>","<a href=#~2>","<a href=#~k>","<a href=#~l>","<a href=#~m>","<a href=#~n>","<a href=#~o>","<a href=#~p>","\u003c/dd>","<details>","<summary>","\u003c/summary>","<code>","\u003c/code>","\u003c/details>","\u003c/dl>","lower","<a name=~q>","<a class=kind href=#~q>","<a class=ref href=#~r>","<a class=ref href=#~s>","<a href=#~t>","<a href=#~u>","<a href=#~v>","klv","<a name=~w>","<a class=kind href=#~w>","<a class=ref href=#~x>","<a class=ref href=#~y>","<a class=ref href=#~z>","<a class=ref href=#~10>","<strong>","\u003c/strong>","reading","<a name=~11>","<a class=kind href=#~11>","<a class=ref href=#~12>","<a class=ref href=#~13>","<a class=ref href=#~w>","<a href=#~14>","checks","<a name=~15>","<a class=kind href=#~15>","<a class=ref href=#~3>","<a href=#~16>","interpreter","<a name=~17>","<a class=kind href=#~17>","r-conventions","<a name=~13>","<a class=kind href=#~13>","<span data-f=4>","<a class=ref href=#~t>","<a class=ref href=#~16>","<a class=term href=#~18>","<h2 class=heading id=","sec-guarantee","<a name=~5>","\u003c/h2>","<article class=\"card theorem\" id=","Statements.rustAcceptsOnlyWhatPasses","<a name=~1>","<a class=kind href=#~1>","<a href=#~19>","<div class=label>","<a class=ref href=#~1a>","<a class=ref href=#~15>","<a class=ref href=#~17>","<span data-f=5>","<span data-f=6>","<span data-f=7>","<a class=ref href=#~1b>","<div class=lean>","<div class=code data-of=","<p>","<i>","\u003c/i>","<p style=--i:4>","<a href=#~1a>","<a href=#~15>","<a href=#~17>","<u data-gloss=0>","\u003c/u>","<a href=#~1c>","<a href=#~1d>","<a href=#~f>","<a href=#~1e>","<a href=#~3>","<a class=ref href=#~q>","<a href=#~w>","<a href=#~1b>","<p style=--i:6>","<a href=#~q>","<a href=#~1f>","<a class=ref href=#~e>","<span data-f=8>","<a href=#~e>","<p style=--i:8>","<p style=--i:10>","<span data-f=9>","<a class=ref href=#~0>","<a href=#~0>","<a href=#~g>","<u data-gloss=1>","<p style=--i:2>","<article class=\"card definition\" id=","Statements.PassesChecks","<a name=~0>","<a class=kind href=#~0>","<a href=#~1g>","<u data-gloss=2>","<a href=#~h>","<a class=ref href=#~1h>","<a class=ref href=#~1i>","<a class=ref href=#~1j>","<a class=ref href=#~1k>","<a class=ref href=#~1l>","<u data-gloss=3>","<a href=#~1l>","<a href=#~1k>","<a href=#~1m>","<a href=#~1h>","<a href=#~1n>","<a href=#~1o>","<a href=#~1j>","<a href=#~1i>","Statements.requestsOf","<a name=~1i>","<a class=kind href=#~1i>","<a class=ref href=#~18>","<span data-f=10>","<u data-gloss=4>","<a href=#~18>","<a href=#~1p>","<var>","\u003c/var>","<a href=#~1q>","Statements.stringsOf","<a name=~1j>","<a class=kind href=#~1j>","<a class=ref href=#~1r>","<a class=ref href=#~1s>","<a href=#~1s>","<a href=#~1r>","<a href=#~1t>","<a href=#~1u>","<p style=--i:17>","<p style=--i:19>","r-front","<a name=~1v>","<a class=kind href=#~1v>","<a class=term href=#~1a>","<a class=term href=#~1w>","<a class=ref href=#~1x>","FV.verify_sound","<a name=~2>","<a class=kind href=#~2>","<a href=#~1y>","<div class=\"code force\">","<span class=c>","<span data-f=11>","<span data-f=12>","<span data-f=13>","<a class=ref href=#~1z>","<a href=#~1z>","FV.LeanAccepts","<a name=~1z>","<a class=kind href=#~1z>","<a class=term href=#~1q>","<a class=term href=#~20>","<span data-f=14>","<span data-f=15>","<span data-f=16>","<a class=ref href=#~21>","<a href=#~21>","<span data-f=17>","<a href=#~20>","FV.proofOf","<a name=~21>","<a class=kind href=#~21>","r-soundness","<a name=~22>","<a class=kind href=#~22>","FV.steps_sound","<a name=~k>","<a class=kind href=#~k>","FV.head_id","<a name=~l>","<a class=kind href=#~l>","<span data-f=18>","FV.commit_agrees","<a name=~m>","<a class=kind href=#~m>","<span data-f=19>","<span data-f=20>","<span data-f=21>","<a href=#~11>","<u data-gloss=5>","r-klv","<a name=~y>","<a class=kind href=#~y>","<a class=ref href=#~23>","FV.klv_agrees","<a name=~n>","<a class=kind href=#~n>","<a class=ref href=#~11>","<a href=#~24>","<a href=#~25>","<a href=#~23>","r-bar","<a name=~26>","<a class=kind href=#~26>","<span data-f=22>","<span data-f=23>","<span data-f=24>","<a class=ref href=#~27>","<span data-f=25>","<span data-f=26>","<span data-f=27>","FV.passes_bar","<a name=~o>","<a class=kind href=#~o>","<a class=ref href=#~1q>","<a class=ref href=#~28>","<a class=ref href=#~26>","<a href=#~27>","<a href=#~29>","r-rule","<a name=~i>","<a class=kind href=#~i>","<a class=ref href=#~2a>","<span data-f=28>","FV.passes_eq","<a name=~p>","<a class=kind href=#~p>","<span data-f=29>","<span data-f=30>","<a class=ref href=#~2b>","<a href=#~2a>","<a href=#~2b>","<span data-f=31>","<a href=#~2c>","FV.Reading.Told","<a name=~2b>","<a class=kind href=#~2b>","<a href=#~2d>","<a class=ref href=#~2e>","<a href=#~28>","<u data-gloss=6>","<a href=#~2e>","sec-premises","<a name=~6>","r-texts","<a name=~x>","<a class=kind href=#~x>","r-seals","<a name=~s>","<a class=kind href=#~s>","<span data-f=32>","<span data-f=33>","<a class=ref href=#~22>","FV.setup_unique","<a name=~2f>","<a class=kind href=#~2f>","<span data-f=34>","FV.Programs","<a name=~r>","<a class=kind href=#~r>","<a href=#~2g>","<p class=quoted>","<a href=\"../proved/FV/Lower.lean\">","<div class=part id=","fv.files.Programs","<a name=~f>","<a href=\"../proved/FV/Gen/Types.lean\">","<a class=ref href=#~1f>","sec-arguments","<a name=~7>","<div class=prose id=","r-arguments","fv.files.Committed","<a name=~h>","<a class=kind href=#~h>","<u data-gloss=7>","fv.files.Committed.commitment","<a name=~1o>","<span data-f=35>","<a href=#~2h>","fv.files.Batch","<a name=~g>","<a class=kind href=#~g>","<a class=ref href=#~20>","fv.files.Batch.places","<a name=~1l>","fv.files.Batch.shared","<a name=~1r>","fv.files.Client","<a name=~1q>","<a class=kind href=#~1q>","<span data-f=36>","fv.files.Client.request","<a name=~1p>","fv.files.Client.asked","<a name=~24>","fv.files.Veiled","<a name=~20>","<a class=kind href=#~20>","fv.files.Veiled.asked","<a name=~25>","<a href=#~2i>","fv.reading.Own","<a name=~28>","<a class=kind href=#~28>","<span data-f=37>","<a href=#~2j>","fv.reading.Ending","<a name=~2j>","FV.Reading.endingOf","<a name=~2e>","FV.file","<a name=~1f>","<a class=kind href=#~1f>","sec-twins","<a name=~8>","r-twins","<a name=~12>","<a class=kind href=#~12>","<span data-f=38>","<span data-f=39>","<span data-f=40>","<span data-f=41>","<a class=ref href=#~2k>","<span data-f=42>","<span data-f=43>","<span data-f=44>","<span data-f=45>","r-klo","<a name=~z>","<a class=kind href=#~z>","Statements.rustAcceptsOnlySameWeightsProofsThatPass","<a name=~t>","<a class=kind href=#~t>","<a class=ref href=#~2l>","<a class=ref href=#~1w>","<a href=#~2l>","<a href=#~1w>","<span data-f=46>","<span data-f=47>","<a class=ref href=#~2m>","<span data-f=48>","<a href=#~2n>","<a href=#~2m>","r-front-twins","<a name=~2o>","<a class=kind href=#~2o>","<a class=ref href=#~1v>","<span data-f=49>","<a class=ref href=#~u>","FV.twin_sound","<a name=~u>","<a class=kind href=#~u>","<a href=#~2p>","<span data-f=50>","<span data-f=51>","<span data-f=52>","<a href=#~2k>","r-under-root","<a name=~2q>","<a class=kind href=#~2q>","<a class=term href=#~2k>","FV.accepted_under_root","<a name=~14>","<a class=kind href=#~14>","<span data-f=53>","<span data-f=54>","<a class=term href=#~g>","<a class=ref href=#~2q>","<span data-f=55>","<a class=term href=#~1o>","<p style=--i:12>","FV.klo_agrees","<a name=~v>","<a class=kind href=#~v>","FV.twinFiles","<a name=~2k>","<a class=kind href=#~2k>","sec-judges","<a name=~9>","r-judges","<a name=~j>","<a class=kind href=#~j>","<span data-f=56>","<span data-f=57>","FV.judge_sound","<a name=~2r>","<a class=kind href=#~2r>","<a href=#~2s>","<span data-f=58>","<p style=--i:14>","<u data-gloss=8>","<p style=--i:16>","<p style=--i:18>","sec-trusted","<a name=~a>","r-limits","<a name=~1x>","<a class=kind href=#~1x>","<a class=ref href=#~m>","<a class=ref href=#~k>","<a class=term href=#~r>","r-trusted","<a name=~10>","<a class=kind href=#~10>","<a class=ref href=#~2t>","<a class=ref href=#~2o>","<a class=ref href=#~l>","r-kind","<a name=~2t>","<a class=kind href=#~2t>","sec-slots","<a name=~b>","r-slots","<a class=ref href=#~14>","<a class=ref href=#~n>","Statements.rustAcceptsOnlyBitsThatPass","<a name=~16>","<a class=kind href=#~16>","<a class=ref href=#~2u>","<a class=ref href=#~2v>","<a href=#~2v>","Statements.KeyedIOP.answerWithSlots","<a name=~2v>","<a class=kind href=#~2v>","<a href=\"./Statements/Slots.lean\">","<a href=#~2u>","<a href=#~2w>","Statements.SlotRequest","<a name=~2u>","<a href=\"./Statements/SoundOnRequests.lean\">","<details class=fold>","sec-front","<a name=~c>","r-quoted","Statements.SeparatedParameters","<a name=~1a>","<a class=kind href=#~1a>","<a href=\"./Statements/Code/Core.lean\">","<a href=#~2x>","Statements.PublicParameters","<a name=~1e>","<a href=#~2y>","Statements.ValidityChecker","<a name=~2y>","<a href=\"./Statements/Code/DescriptionTools.lean\">","Statements.Translator","<a name=~2x>","<u data-gloss=9>","Statements.BatchShapes","<a name=~1d>","<a href=\"./Statements/SpecRelation.lean\">","Statements.SeparatedParameters.shapes","<a name=~1c>","Statements.SeparatedParameters.published","<a name=~1k>","Statements.SeparatedParameters.translated","<a name=~1m>","Statements.KeyedIOP.answer","<a name=~1h>","<a class=kind href=#~1h>","<a href=\"./Statements/Core.lean\">","Statements.KeyedIOP.passes","<a name=~2w>","Statements.ProofStrings","<a name=~1s>","<a href=\"./Statements/Compiler.lean\">","Statements.SecretStrings","<a name=~1t>","Statements.ProofRequest","<a name=~18>","Statements.SameWeightsParameters","<a name=~2l>","<a class=kind href=#~2l>","<a href=\"./Statements/Code/Equality.lean\">","<a href=#~2z>","<a href=#~30>","Statements.SameWeightsChecker","<a name=~30>","Statements.SameWeightsTranslator","<a name=~2z>","Statements.SameWeightsParameters.translatedComparison","<a name=~2m>","Statements.SameWeightsParameters.published","<a name=~2n>","Statements.VerifierDescription","<a name=~3>","<a class=kind href=#~3>","<a href=\"./Statements/Code/StoredDescriptions.lean\">","Statements.RawVerifierDescription","<a name=~1b>","<a href=\"./Statements/Code/Executable.lean\">","Statements.SameWeightsDescription","<a name=~1w>","<a href=\"./Statements/Code/FlashProveEqualityChecks.lean\">","sec-source","<a name=~d>","Quick.Run.L","<a name=~1n>","<a class=kind href=#~1n>","<a href=\"../lean/Library/Quick/RunHash.lean\">","FlashProve.Compiler.number","<a name=~2h>","<a href=\"../lean/Library/Face/CompilerTrees.lean\">","<u data-gloss=10>","KL.Main.Sources","<a name=~33>","<a href=\"../lean/KL/Sheet.lean\">","KL.OnRequest.Request","<a name=~29>","<a href=\"../lean/KL/RequestGame.lean\">","KL.Klv.Shared","<a name=~1u>","<a href=\"../lean/KL/Klv.lean\">","KL.Klv.Asked","<a name=~2c>","<a class=kind href=#~2c>","<a href=\"../lean/KL/RequestKlv.lean\">","<a href=#~31>","KL.Klv.Client","<a name=~31>","KL.Klv.Veiled","<a name=~2i>","KL.Entry.AllYes","<a name=~23>","<a href=\"../lean/KL/RequestEntry.lean\">","<a href=#~32>","KL.Klv.Verdicts","<a name=~32>","KL.Entry.Own","<a name=~2a>","<a href=\"../lean/KL/Entry.lean\">","KL.Entry.Bar","<a name=~27>","<span data-f=59>","<u class=careful data-gloss=11>","lean-files","<h4>","\u003c/h4>","<details class=file id=","\"file-FV/Given.lean\"","<a name=~2d>","<a href=\"../proved/FV/Given.lean\">","<div class=code>","<a class=here href=#~1f>","<a class=here href=#~1o>","<a class=here href=#~1r>","<a class=here href=#~1l>","<a class=here href=#~1p>","<a class=here href=#~24>","<a class=here href=#~25>","<a class=here href=#~2e>","<a class=here href=#~2b>","\"file-FV/Top.lean\"","<a name=~1y>","<a href=\"../proved/FV/Top.lean\">","<p style=--i:3>","<p style=--i:5>","<a class=here href=#~21>","<a class=here href=#~1z>","<a class=here href=#~2>","<a class=here href=#~k>","<a class=here href=#~n>","<a class=here href=#~m>","<a class=here href=#~l>","<a class=here href=#~2f>","<a class=here href=#~p>","<a class=here href=#~o>","\"file-FV/TopJudge.lean\"","<a name=~2s>","<a href=\"../proved/FV/TopJudge.lean\">","<a class=here href=#~2r>","\"file-FV/TopTwin.lean\"","<a name=~2p>","<a href=\"../proved/FV/TopTwin.lean\">","<a class=here href=#~2k>","<a class=here href=#~v>","<a class=here href=#~u>","<a class=here href=#~14>","file-quoted-text","<a name=~2g>","<a class=here href=#~r>","<a class=here href=#~2h>","<a class=here href=#~23>","<a class=here href=#~27>","<a class=here href=#~2a>","<a class=here href=#~2c>","<a class=here href=#~31>","<a class=here href=#~1u>","<a class=here href=#~2i>","<a class=here href=#~32>","<a class=here href=#~33>","<a class=here href=#~29>","<a class=here href=#~1n>","<a class=here href=#~1d>","<a class=here href=#~18>","<a class=here href=#~1s>","<a class=here href=#~1e>","<a class=here href=#~1b>","<a class=here href=#~30>","<a class=here href=#~1w>","<a class=here href=#~2l>","<a class=here href=#~2n>","<a class=here href=#~2m>","<a class=here href=#~2z>","<a class=here href=#~1t>","<a class=here href=#~1a>","<a class=here href=#~1k>","<a class=here href=#~1c>","<a class=here href=#~1m>","<a class=here href=#~2u>","<a class=here href=#~1h>","<a class=here href=#~2v>","<a class=here href=#~2w>","<a class=here href=#~2x>","<a class=here href=#~2y>","<a class=here href=#~3>","<a class=here href=#~g>","<a class=here href=#~1q>","<a class=here href=#~h>","<a class=here href=#~f>","<a class=here href=#~20>","<a class=here href=#~2j>","<a class=here href=#~28>","\"file-RustSpec/Checks.lean\"","<a name=~1g>","<a href=\"./rust/RustSpec/Checks.lean\">","<a class=here href=#~1j>","<a class=here href=#~1i>","<a class=here href=#~0>","\"file-RustSpec/Theorems.lean\"","<a name=~19>","<a href=\"./rust/RustSpec/Theorems.lean\">","<a class=here href=#~1>","<a class=here href=#~t>","<a class=here href=#~16>","<footer>","<a href=README.md>","<a href=CLAIMS.md>","<a href=CREDITS.md>","<a href=NOTICE>","\u003c/footer>"],"steps":"gzip;base64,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"},"tags":["<span class=\"katex\">","<math xmlns=\"http://www.w3.org/1998/Math/MathML\">","<mrow>","<mi>","\u003c/mi>","\u003c/mrow>","\u003c/math>","<msup>","<mo mathvariant=\"normal\" lspace=\"0em\" rspace=\"0em\">","\u003c/mo>","\u003c/msup>","<mo stretchy=\"false\">","<mo separator=\"true\">","<mn>","\u003c/mn>","<mo>","<mtext>","\u003c/mtext>","<mi mathvariant=\"normal\">","<msub>","\u003c/msub>"],"formulas":["<0><1><2><3>P<4><5><6>>","<0><1><2><3>B<4><5><6>>","<0><1><2><3>C<4><5><6>>","<0><1><2><7><3>C<4><8>′<9><a><5><6>>","<0><1><2><3>x<4><5><6>>","<0><1><2><3>i<4><5><6>>","<0><1><2><3>T<4><5><6>>","<0><1><2><3>σ<4><5><6>>","<0><1><2><b>(<9><3>P<4><c>,<9><3>C<4><c>,<9><7><3>C<4><8>′<9><a><c>,<9><3>B<4><b>)<9><5><6>>","<0><1><2><b>(<9><3>C<4><c>,<9><7><3>C<4><8>′<9><a><c>,<9><3>B<4><b>)<9><5><6>>","<0><1><2><d>0<e><5><6>>","<0><1><2><3>S<4><5><6>>","<0><1><2><3>t<4><5><6>>","<0><1><2><b>(<9><3>S<4><c>,<9><3>σ<4><c>,<9><3>t<4><b>)<9><5><6>>","<0><1><2><3>p<4><5><6>>","<0><1><2><3>π<4><b>(<9><3>f<4><b>)<9><5><6>>","<0><1><2><3>f<4><5><6>>","<0><1><2><3>π<4><5><6>>","<0><1><2><3>h<4><5><6>>","<0><1><2><3>F<4><5><6>>","<0><1><2><3>b<4><5><6>>","<0><1><2><3>s<4><5><6>>","<0><1><2><3>G<4><5><6>>","<0><1><2><3>min<4><f>⁡<9><b>(<9><g>logit gap<h><c>,<9><d>2816<e><b>)<9><5><6>>","<0><1><2><3>m<4><5><6>>","<0><1><2><b>⌊<9><3>G<4><i>/<4><d>4<e><b>⌋<9><f>≤<9><d>16<e><b>(<9><3>m<4><f>+<9><d>128<e><b>)<9><5><6>>","<0><1><2><b>⌊<9><3>G<4><i>/<4><d>4<e><b>⌋<9><f>≤<9><d>24<e><3>m<4><5><6>>","<0><1><2><3>m<4><f>&lt;<9><d>64<e><5><6>>","<0><1><2><3>G<4><f>=<9><d>0<e><5><6>>","<0><1><2><i>ℓ<4><5><6>>","<0><1><2><3>d<4><5><6>>","<0><1><2><b>(<9><3>x<4><c>,<9><3>d<4><b>)<9><5><6>>","<0><1><2><d>32<e><5><6>>","<0><1><2><d>64<e><5><6>>","<0><1><2><b>(<9><3>S<4><c>,<9><3>t<4><b>)<9><5><6>>","<0><1><2><d>256<e><5><6>>","<0><1><2><7><d>2<e><d>32<e><a><5><6>>","<0><1><2><7><d>2<e><d>64<e><a><5><6>>","<0><1><2><j><3>c<4><d>0<e><k><5><6>>","<0><1><2><3>c<4><5><6>>","<0><1><2><j><3>T<4><d>0<e><k><5><6>>","<0><1><2><3>τ<4><5><6>>","<0><1><2><b>(<9><3>S<4><c>,<9><j><3>T<4><d>0<e><k><c>,<9><3>τ<4><b>)<9><5><6>>","<0><1><2><3>k<4><5><6>>","<0><1><2><3>R<4><5><6>>","<0><1><2><3>k<4><f>=<9><d>0<e><5><6>>","<0><1><2><b>(<9><3>P<4><c>,<9><3>C<4><c>,<9><j><3>C<4><d>0<e><k><c>,<9><j><3>B<4><d>0<e><k><b>)<9><5><6>>","<0><1><2><j><3>B<4><d>0<e><k><5><6>>","<0><1><2><b>(<9><3>C<4><c>,<9><j><3>C<4><d>0<e><k><c>,<9><j><3>B<4><d>0<e><k><b>)<9><5><6>>","<0><1><2><j><3>C<4><d>0<e><k><5><6>>","<0><1><2><7><3>T<4><8>′<9><a><5><6>>","<0><1><2><b>(<9><3>C<4><c>,<9><j><3>C<4><d>0<e><k><c>,<9><j><3>B<4><d>0<e><k><c>,<9><3>x<4><b>)<9><5><6>>","<0><1><2><d>2<e><5><6>>","<0><1><2><3>X<4><5><6>>","<0><1><2><j><3>t<4><d>0<e><k><5><6>>","<0><1><2><3>Y<4><5><6>>","<0><1><2><3>J<4><5><6>>","<0><1><2><d>1<e><5><6>>","<0><1><2><3>N<4><5><6>>","<0><1><2><d>4<e><5><6>>"]}</script>
+<script type=module>
+// The page reads without this script, which restores any packed markup, typesets the formulas and adds the outline, search, previews and "Rests on".
+const main = document.querySelector("main");
+const { graph, built, markup, tags, formulas } = JSON.parse(document.querySelector("script[type='application/json']").textContent);
+const glosses = document.querySelector("template").content.children;
+
+// A packed page holds plain text, and a list of steps that put the markup back. An even step copies text, 1 skips a character, and the others add a piece of a tag.
+async function unpacked(text) {
+  const bytes = Uint8Array.from(atob(markup.steps.split(",")[1]), (c) => c.charCodeAt(0));
+  const steps = await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).text();
+  let html = "", at = 0;
+  for (const n of steps.split(",").map(Number)) {
+    if (n === 1) at++;
+    else html += n % 2 ? markup.pieces[(n - 3) / 2] : text.slice(at, (at += n / 2));
+  }
+  if (at !== text.length) throw new Error("The text has changed since the page was made.");
+  return html;
+}
+if (markup) {
+  const plain = main.querySelector("noscript");
+  plain.outerHTML = await unpacked(plain.textContent).catch(() => "<p><b>This page shows as plain text, because the browser is too old or the file has been edited.</b></p><div class=plain>" + plain.textContent + "</div>");
+}
+const cards = [...main.querySelectorAll(".card")];
+
+// To keep the file small, each formula is stored once, with numbers for its tags, and links use short names.
+const typeset = formulas.map((f) => make("span", { innerHTML: f.replace(/<(\w+)>|>/g, (_, n) => (n ? tags[parseInt(n, 36)] : "</span>")) }));
+for (const e of main.querySelectorAll("[data-f]")) {
+  const formula = typeset[e.dataset.f].cloneNode(true);
+  formula.setAttribute("role", "math");
+  formula.setAttribute("aria-label", e.textContent);
+  e.replaceWith(formula);
+}
+const fullNames = new Map();
+for (const e of main.querySelectorAll("a[name]")) { fullNames.set("#" + e.name, "#" + e.parentElement.id); e.remove(); }
+for (const e of main.querySelectorAll("a[href^='#~']")) e.setAttribute("href", fullNames.get(e.getAttribute("href")) ?? "#");
+
+function make(tag, props, ...children) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
+}
+const count = (n) => (n === 1 ? "1 card" : n + " cards");
+const labelOf = (card) => card.querySelector(".kind").textContent;
+const titleOf = (card) => card.querySelector(".title").textContent;
+const targetOf = (hash) => document.getElementById(hash.slice(1));
+function linkTo(e) {
+  if (!e.matches(".card")) return make("a", { href: "#" + e.id, className: e.tagName.toLowerCase(), title: e.textContent.slice(0, 200) }, e.textContent.slice(0, 200));
+  const label = labelOf(e);
+  return make("a", { href: "#" + e.id, className: e.classList[1], title: label + ": " + titleOf(e) }, make("span", {}, label.split(" ").pop()), titleOf(e));
+}
+
+const search = make("input", { type: "search", placeholder: "Search", ariaLabel: "Search" });
+const outline = make("div", { className: "list" }), results = make("div", { className: "list", hidden: true }), about = make("div", { className: "about", hidden: true });
+const nav = make("nav", {}, search, outline, results, about), band = make("div", { className: "band", hidden: true }), preview = make("div", { className: "preview", hidden: true });
+document.body.prepend(make("button", { className: "menu", onclick: () => nav.classList.toggle("open") }, "Contents"), nav);
+document.body.append(preview);
+main.prepend(band);
+
+let section = outline;
+const entries = new Map();
+for (const e of main.querySelectorAll("h1, .heading, .card")) {
+  const link = linkTo(e);
+  if (e.matches(".heading")) outline.append((section = make("details", {}, make("summary", {}, link))));
+  else section.append(link);
+  entries.set(e, e.matches(".heading") ? section : link);
+}
+
+let texts;
+search.oninput = () => {
+  const words = search.value.toLowerCase().split(/\s+/).filter(Boolean), has = (s) => words.every((w) => s.includes(w));
+  outline.hidden = words.length > 0;
+  results.hidden = !words.length;
+  texts ??= [...main.querySelectorAll(".heading, .card, .prose")].map((e) => ({
+    e, text: e.textContent.toLowerCase(),
+    name: (e.matches(".card") ? [labelOf(e), titleOf(e), e.id, ...[...e.querySelectorAll(".part")].map((p) => p.id)].join(" ") : e.matches(".heading") ? e.textContent : "").toLowerCase(),
+  }));
+  const group = (name, found) => (found.length ? [make("b", {}, name + " (" + found.length + ")"), ...found.map((t) => linkTo(t.e))] : []);
+  const found = words.length ? [...group("In a title or name", texts.filter((t) => has(t.name))), ...group("In the text", texts.filter((t) => !has(t.name) && has(t.text)))] : [];
+  results.replaceChildren(...(found.length ? found : [make("b", {}, "Nothing found")]));
+};
+search.onkeydown = (e) => { if (e.key === "Enter") results.querySelector("a")?.click(); };
+
+function restsOn(n) {
+  const seen = new Set([n]);
+  for (const k of seen) for (const u of (k !== n && graph[k].onward) || graph[k].rests) seen.add(u);
+  seen.delete(n);
+  return [...seen].sort((x, y) => x - y);
+}
+
+function showOnly(card, list) {
+  const kept = list && new Set([card, ...list.map((n) => cards[n])]), heads = new Set();
+  let above = [];
+  for (const e of main.querySelectorAll(".heading, .card")) {
+    if (e.matches(".heading")) above = [...above.filter((h) => h.tagName < e.tagName), e];
+    else if (kept?.has(e)) above.forEach((h) => heads.add(h));
+  }
+  for (const e of main.querySelectorAll(".heading, .card, .prose")) {
+    e.hidden = !!kept && !kept.has(e) && !heads.has(e) && e.id !== "lean-files";
+    if (entries.has(e)) entries.get(e).hidden = e.hidden;
+  }
+  kept?.forEach(unfold);
+  band.hidden = !kept;
+  if (kept) band.replaceChildren("Showing " + labelOf(card) + " and " + count(list.length) + " that it rests on or may rest on. ", make("button", { onclick: () => { showOnly(); card.scrollIntoView(); } }, "Show all"));
+}
+
+let current;
+function select(card) {
+  if (!card || card === current) return;
+  for (const e of [current, entries.get(current)]) e?.classList.remove("current");
+  current = card;
+  for (const e of [card, entries.get(card)]) e.classList.add("current");
+  const n = cards.indexOf(card), all = restsOn(n), held = new Set([n, ...all]), links = (list) => list.map((k) => linkTo(cards[k]));
+  const fold = (name, list) => (list.length ? [make("details", {}, make("summary", {}, name), ...links(list))] : []);
+  const through = all.filter((k) => !graph[n].rests.includes(k)), users = graph.flatMap((g, k) => (g.uses.includes(n) ? [k] : []));
+  const maybe = [...new Set([...held].flatMap((k) => graph[k].maybe).filter(([k, type]) => !held.has(k) && (type < 0 || held.has(type))).map(([k]) => k))].sort((x, y) => x - y);
+  about.replaceChildren(
+    make("b", {}, labelOf(card) + " rests on " + (all.length ? count(all.length) : "no other card")), ...links(graph[n].rests),
+    ...fold(through.length + " more, through those", through), ...fold(count(graph[n].boxes.length) + " that the authors treat as black boxes", graph[n].boxes),
+    ...fold("It may also use " + count(maybe.length), maybe), ...fold("Used by " + count(users.length), users),
+    make("small", {}, built ? "These lists come from a Lean build, and leave out definitions that no card shows." : "These lists come from the text, not from Lean, and may be incomplete."),
+    all.length ? make("button", { onclick: () => { showOnly(card, [...all, ...maybe]); nav.classList.remove("open"); card.scrollIntoView(); } }, "Show only these") : "");
+  about.hidden = false;
+  about.scrollTop = 0;
+  entries.get(card).parentElement.open = true;
+  entries.get(card).scrollIntoView({ block: "nearest" });
+}
+
+function unfold(e) { for (let d = e.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; }
+function reveal(e) {
+  if (e.closest("[hidden]")) showOnly();
+  unfold(e);
+  select(e.closest(".card"));
+}
+function arrive() {
+  const e = targetOf(location.hash), unseen = e?.closest("[hidden], details:not([open])");
+  if (e) reveal(e);
+  if (unseen) e.scrollIntoView();
+}
+
+let timer, hovered;
+function closePreview() { clearTimeout(timer); preview.hidden = true; }
+function openPreview(e) {
+  const target = e.matches("a") && targetOf(e.hash), card = target && target.closest(".card");
+  const shown = e.dataset.gloss ? [glosses[e.dataset.gloss]] : !card ? [] : target === card ? [...card.children] : [card.firstElementChild, target];
+  preview.hidden = !shown.length;
+  preview.className = "preview " + (card ? card.classList[1] : "");
+  preview.replaceChildren(...shown.map((x) => x.cloneNode(true)));
+  for (const x of preview.querySelectorAll("[id]")) x.removeAttribute("id");
+  const box = e.getClientRects()[0];
+  if (!box) return closePreview();
+  const below = innerHeight - box.bottom > box.top;
+  Object.assign(preview.style, { left: "0", top: below ? box.bottom + 4 + "px" : "", bottom: below ? "" : innerHeight - box.top + 4 + "px", maxHeight: (below ? innerHeight - box.bottom : box.top) - 16 + "px" });
+  preview.style.left = Math.max(8, Math.min(box.left - 12, innerWidth - preview.offsetWidth - 24)) + "px";
+  // A field or a constructor is shown at its own line.
+  const word = e.closest(".code") && e.textContent.split(".").pop(), line = [...preview.querySelectorAll(".code b")].slice(1).find((b) => b.textContent === word)?.closest("p");
+  line?.classList.add("meant");
+  preview.scrollTop = 0;
+  const end = line ? line.getBoundingClientRect().bottom - preview.getBoundingClientRect().top : 0;
+  if (end > preview.clientHeight) preview.scrollTop = end - preview.clientHeight / 2;
+}
+document.addEventListener("pointerover", (event) => {
+  if (event.pointerType === "touch") return;
+  const e = event.target.closest(".preview") ?? event.target.closest("main .row a, main [data-gloss]");
+  if (e === hovered) return;
+  hovered = e;
+  clearTimeout(timer);
+  if (e !== preview) timer = setTimeout(() => (e ? openPreview(e) : closePreview()), e ? 300 : 180);
+});
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[href^='#']"), target = link && targetOf(link.hash);
+  if (!target) return select(event.target.closest("main .card"));
+  if (event.ctrlKey || event.metaKey) return;
+  closePreview();
+  nav.classList.remove("open");
+  reveal(target);
+});
+document.addEventListener("keydown", (event) => {
+  closePreview();
+  if (event.key === "/" && event.target !== search) { event.preventDefault(); nav.classList.add("open"); search.focus(); }
+});
+addEventListener("scroll", closePreview);
+addEventListener("hashchange", arrive);
+arrive();
+if (performance.getEntriesByType("navigation")[0]?.type === "navigate") document.fonts.ready.then(() => targetOf(location.hash)?.scrollIntoView());
+</script></body></html>

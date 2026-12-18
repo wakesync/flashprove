@@ -1,0 +1,36 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+model General {
+  numerics = int_general
+  vocab = 32768
+  used_tokens = private
+  context = 8191
+  private d_model <= 3072 step 512
+  private heads <= 20 step 4
+  private experts <= 24 step 8
+  private expert_tiles <= 5
+  private 2 <= depth <= 3
+  private rope_a = RoPE(rotation = private, amplitude = private, table = recurrence, head_sets = 2)
+  private rope_b = RoPE(rotation = private, amplitude = private, table = recurrence, head_sets = 2)
+  outer = RMSNorm(out = int(11), overflow = clamp_high_bits, eps = private, min_rms = private, residual_gain = private)
+  inner = RMSNorm(outer, residual_gain = none)
+  embedding = Embedding(weights = range(low = -4227200, high = 4226943), norm = outer)
+  bias_block = private
+  head = Head(input = values, weights = int(15), scale = private, shift = 11, max_logit = 2078277632)
+
+  ten = Linear(weights = int(10), ref_row_norm = implied)
+  qk = Scale(private) | HeadNorm(eps = private, target = private, weight = private, norm_groups = private)
+  attn = Attention(heads = heads, kv_heads = heads, head_dim = 128,
+           qkv = CodedLinear(input = int(11), bytes = 3, weights = int(8), ref_row_norm = implied), first_kv = int(23),
+           q_norm = qk, k_norm = qk, pos = none | rope_a | rope_b, q_scale = private, k_scale = private, v_out = int(15),
+           pair_mixing = private, mask = causal | window(1500), softmax = exp, pv_scale = private, pv_shift = 43, min_reciprocal = 18, out = ten,
+           out_norm = Scale(private) | OutNorm(eps = private, target = private, stats = ten, parallel = private), norm = inner)
+  mlp = TiledMLP(tile = 128, dense_tiles = private <= 12, experts = experts, expert_tiles = expert_tiles, top_k = private 0 <= 3,
+           gate_up = CodedLinear(input = int(11), bytes = 2, weights = int(8), ref_row_norm = implied),
+           gate_scale = private, expert_gate_scale = private, act = piecewise_bits(coefs = private), expert_act = piecewise_bits(coefs = private),
+           tile_scale = private, expert_tile_scale = private, down = ten,
+           out_norm = Scale(private) | OutNorm(eps = private, target = private, stats = Linear(weights = int(8), ref_row_norm = implied)),
+           router = Router(proj = Linear(weights = int(16), ref_row_norm = implied), max_top_k = 8, logit_bias = private, logit_offset = private,
+                           sigmoid_rank_weight = private, selection_bias = private, routing_coefs = private),
+           residual_scale = private, norm = outer)
+  layers = depth * [[attn, mlp]]
+}

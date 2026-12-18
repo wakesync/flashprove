@@ -1,0 +1,8 @@
+Aeneas (https://github.com/AeneasVerif/aeneas), backends/lean at the commit in proved/pins.
+By Son Ho, Jonathan Protzenko, Aymeric Fromherz and Sidney Congard, as its package file names them.
+Copyright (c) 2025. All rights reserved. (AeneasMeta/BvEnumToBitVec.lean, which names no holder)
+Licence: Apache-2.0 (LICENSE)
+
+aeneas.patch quotes and changes seven of its files, for Lean 4.33.1. It marks each file as changed. Modified by Anthropic PBC, December 2026.
+proved/FV/ThirdParty/Triple.lean is adapted from backends/lean/Aeneas/Std/WP.lean; its head tells the changes.
+proved/FV/Gen is its print of our crate; proved/translate.sh changes one word in FunsExternal.lean (Anthropic PBC, December 2026).

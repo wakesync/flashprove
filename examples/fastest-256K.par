@@ -1,0 +1,12 @@
+protocol Fastest256K {
+  commitment = Commitment(field = prime128_binary128, code = reed_solomon, hash = blake2b, security = 128, proofs = 16000,
+                          circuit = [12, 5, 28, 40, 5])
+  work = 23
+  batching = whole
+  keys = [Key(name = "to16K", length = 16384, slots = 8, circuit = [15, 4, 32, 48, 7]),
+          Key(name = "to32K", length = 32768, slots = 4, circuit = [15, 4, 36, 56, 8]),
+          Key(name = "to64K", length = 65536, slots = 2, circuit = [15, 6, 39, 50, 10]),
+          Key(name = "to128K", length = 131072, slots = 1, circuit = [15, 6, 49, 62, 11]),
+          Key(name = "to256K", length = 262144, slots = 1, circuit = [17, 3, 30, 36, 7])]
+  shown = [batch_count, places, lengths, renewals]
+}

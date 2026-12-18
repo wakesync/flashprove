@@ -1,0 +1,18 @@
+# Models in bf16 whose layers 0 and 2 see all keys.
+model Chunks {
+  numerics = bf16
+  vocab = 32768
+  used_tokens = private
+  context = 131072
+  softmax = rounded_scores
+  private d_model <= 768
+  private heads <= 16
+  private kv_heads <= 6
+  private eps
+  norm = RMSNorm(eps = eps)
+  mlp = MLP(hidden = private <= 2176, act = silu, gated)
+  local = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = RoPE(theta = 100000, period = 8192), mask = chunked(8192))
+  global = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = none,
+                     temperature = log_position(scale = 0.25, floor = 8192, rounding = apart))
+  layers = [[global, mlp], [local, mlp], [global, mlp], [local, mlp], [local, mlp]]
+}

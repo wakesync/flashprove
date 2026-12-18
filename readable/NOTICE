@@ -1,0 +1,12 @@
+Copyright 2026 Anthropic PBC
+
+This product includes software developed at Anthropic PBC (https://www.anthropic.com/), among it parts of FlashProve 0.16.0. Licence: Apache-2.0 (../LICENSE).
+
+The third-party notices of ../NOTICE, ../lean/NOTICE and ../lean-spec/NOTICE hold for this folder too; CREDITS.md and CREDITS-FILES.tsv name the files. Files and parts that are adapted from others' open-source works were modified by Anthropic PBC in 2026. Our changes to files in third_party/ and folders named ThirdParty, and to the adapted parts elsewhere, are under the licence of that work, whatever a head says.
+Parts of these files and of the page are taken or adapted from proposals and notes from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (personal communication).
+Lean 4. Copyright (c) 2019, 2020, 2021 Microsoft Corporation; 2022 Sebastian Ullrich; 2024 Lean FRO, LLC. Apache-2.0.
+Mathlib. Copyright (c) 2018 Mario Carneiro. Apache-2.0.
+VCV-io. Copyright (c) 2024, 2025, 2026 Devon Tuma; 2025, 2026 Quang Dao; 2026 VCVio Contributors; 2026 Oleksandr Vovkotrub. All rights reserved. Apache-2.0.
+The page's design is adapted from succinctlabs/veil-formal-verification. Copyright 2026 Succinct Labs. Apache-2.0.
+
+Formulas on the page were printed by KaTeX 0.19.0 (Khan Academy and other contributors; MIT).

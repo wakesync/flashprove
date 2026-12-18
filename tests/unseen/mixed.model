@@ -1,0 +1,30 @@
+# Small models in bf16 with all kinds of blocks.
+model Mixed {
+  numerics = bf16
+  vocab = 32768
+  used_tokens = private
+  context = 2048
+  softmax = exact_scores
+  private d_model <= 1024
+  private heads <= 16
+  private kv_heads <= 4
+  private d_expert <= 640
+  private experts <= 16
+  private eps
+  private depth <= 4
+  norm = RMSNorm(eps = eps)
+  mlp = MLP(hidden = private <= 1280, act = silu, gated)
+  half = MLP(hidden = d_expert, act = silu, gated)
+  moe = MoE(experts = experts, top_k = 1, router = sigmoid, weight = on_input, expert = half, shared = half)
+  rope = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = RoPE(theta = 500000))
+  plain = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = none)
+  late = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = none, temperature = log_position(scale = 0.1, floor = 1024, rounding = joint))
+  mamba = Mamba2(heads = 24, head_dim = 64, state = 128, conv = 4, groups = 2, bc_bits = 14, dt_clamp = [-40, 32768],
+      decay_cutoff = 24, gate_grid_bits = 29, norm = RMSNorm(eps = private))
+  square = relu2(min_step_bits = 20, clamp_bits = 15)
+  many = MoE(experts = private <= 128, top_k = private <= 5, router = sigmoid_lut, selection_bias, normalize = chosen,
+      gain = private, shared_gain = private, input_gains = separate, weight = on_output, latent = 384,
+      expert = MLP(hidden = private <= 640, act = square), shared = MLP(hidden = private <= 1152, act = square))
+  mixer = rope | plain | late | mamba
+  layers = depth * [[mixer, mlp | moe | many] | [mixer]]
+}

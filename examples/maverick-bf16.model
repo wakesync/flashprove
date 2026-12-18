@@ -1,0 +1,19 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# Llama 4 Maverick (Meta), the text model, as a public architecture in bf16. It takes bf16-alone.constraints and bf16-alone.par.
+# Left out: the vision encoder and its adapter.
+model Bf16 {
+  numerics = bf16
+  vocab = 262144
+  used_tokens = 202048
+  d_model = 5120
+  context = 8192
+  softmax = exact_scores
+  norm = RMSNorm(eps = 944473272714526720)      # 5120 x 1e-5 in 2^-64, 24 bits
+  local = Attention(heads = 40, kv_heads = 8, head_dim = 128, pos = RoPE(theta = 500000))
+  global = Attention(heads = 40, kv_heads = 8, head_dim = 128, pos = none,
+      temperature = log_position(scale = 0.1, floor = 8192, rounding = joint))
+  half = MLP(hidden = 8192, act = silu, gated)
+  mlp = MLP(hidden = 16384, act = silu, gated)
+  moe = MoE(experts = 128, top_k = 1, router = sigmoid, weight = on_input, expert = half, shared = half)
+  layers = 12 * [[local, mlp], [local, moe], [local, mlp], [global, moe]]
+}

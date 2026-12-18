@@ -1,0 +1,40 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# Nemotron 3 Super (NVIDIA, 120B-A12B): a public architecture with private scales.
+# Left out: the least step of 0.001, which isn't proved, the layers that predict further tokens, and the 1e-20 in the router's divisor.
+model Nemotron {
+  numerics = int_hybrid
+  vocab = 131072
+  used_tokens = all
+  d_model = 4096
+  context = 1024
+  private ssm_eps
+  rms = RMSNorm(out = uint(14), overflow = clamp_high_bits, eps = private)
+  embedding = Embedding(weights = range(low = -4227200, high = 4226943), norm = rms)
+  head = Head(input = codes, weights = int(15), scale = private, shift = 11, max_logit = 2078277632)
+
+  coded = CodedLinear(input = uint(12), bytes = 3, weights = bytes(1), ref_row_norm = 3680)
+  out = Linear(weights = bytes(2), ref_row_norm = 262144)
+  M = Mamba2(heads = 128, groups = 8, head_dim = 64, state = 128, conv = 4, precision = high,
+            in_proj = coded, out_high = Linear(weights = bytes(3), ref_row_norm = 9955842), out_low = out, act = silu_tables,
+            dt_scale = private, gate_scale = private, state_floor = private, norm_eps = ssm_eps, scan = standard,
+            residual_scale = private, norm = rms)
+  m = Mamba2(M, precision = low)
+  a = Attention(heads = 32, kv_heads = 2, head_dim = 128, q = coded,
+            kv = Linear(weights = bytes(2), ref_row_norm = 2105344), qkv_out = [int(12), int(13), int(15)],
+            out = out, pos = none, softmax = exp, residual_scale = private, norm = rms)
+  up2 = CodedLinear(input = uint(11), bytes = 2, weights = bytes(1), ref_row_norm = 979)
+  up3 = CodedLinear(input = uint(11), bytes = 3, weights = bytes(1), ref_row_norm = 845)
+  expert = MLP(hidden = 2688, act = relu2_routed, up = up3, neuron_scale = private, down = PackedLinear(weights = bytes(1), ref_row_norm = 4100))
+  E = MoE(experts = 512, top_k = 22, router = sigmoid, router_proj = Linear(weights = bytes(2), ref_row_norm = 260800),
+            router_scale = private, selection_bias, normalize = chosen, gain = private, latent = 1024,
+            latent_in = Linear(weights = bytes(2), ref_row_norm = 23000), latent_out = Linear(weights = bytes(2), ref_row_norm = 131072),
+            expert = expert,
+            shared = MLP(hidden = 5376, act = relu2_shared, up = coded, down = Linear(weights = bytes(2), ref_row_norm = 196608),
+                         out_scale = private),
+            residual_scale = private, norm = rms)
+  e = MoE(E, expert = MLP(expert, up = up2))
+
+  # A Mamba2 block and the next are one layer.
+  layers = 3 * (3 * [[M, E]] + [[M, a], E]) + 4 * [[M, E]] + [[M, a], E] + 3 * [[M, E]] + [[m, e], [m, a], e]
+         + 2 * (4 * [[m, e]] + [[m, a], e]) + 3 * [[m, e]] + [[m, a], e] + 4 * [[m, e]]
+}

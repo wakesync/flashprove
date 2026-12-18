@@ -1,0 +1,88 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+/- Written by a script: each theorem of the page has the type of its copy in Proofs/Bridge/Stated. -/
+import Theorems.Surface.Claims
+import Theorems.Surface.CommitKeys
+import Theorems.Surface.Compare
+import Theorems.Surface.Core
+import Theorems.Surface.Enforcing
+import Theorems.Surface.EnforcingRestricted
+import Theorems.Surface.Joint
+import Theorems.Surface.Labels
+import Theorems.Surface.Linked
+import Theorems.Surface.Noise
+import Theorems.Surface.Programs
+import Theorems.Surface.Records
+import Theorems.Surface.Refined
+import Theorems.Surface.Running
+import Theorems.Surface.Rust
+import Theorems.Surface.SlotChecks
+import Theorems.Surface.Twins
+open Statements.Surface
+theorem Tied.publishedSecretsAreMembers : New.publishedSecretsAreMembers := by unfold New.publishedSecretsAreMembers; with_reducible_and_instances exact @Statements.Surface.publishedSecretsAreMembers
+theorem Tied.publishedRequestsFollowClaims : New.publishedRequestsFollowClaims := by unfold New.publishedRequestsFollowClaims; with_reducible_and_instances exact @Statements.Surface.publishedRequestsFollowClaims
+theorem Tied.publishedClassesAreOfFiles : New.publishedClassesAreOfFiles := by unfold New.publishedClassesAreOfFiles; with_reducible_and_instances exact @Statements.Surface.publishedClassesAreOfFiles
+theorem Tied.publishedBlocksShareValidRequest : New.publishedBlocksShareValidRequest := by unfold New.publishedBlocksShareValidRequest; with_reducible_and_instances exact @Statements.Surface.publishedBlocksShareValidRequest
+theorem Tied.publishedSublayerTypesShareValidRequest : New.publishedSublayerTypesShareValidRequest := by unfold New.publishedSublayerTypesShareValidRequest; with_reducible_and_instances exact @Statements.Surface.publishedSublayerTypesShareValidRequest
+theorem Tied.publishedClassIsTheSample : New.publishedClassIsTheSample := by unfold New.publishedClassIsTheSample; with_reducible_and_instances exact @Statements.Surface.publishedClassIsTheSample
+theorem Tied.publishedWeightsAreFew : New.publishedWeightsAreFew := by unfold New.publishedWeightsAreFew; with_reducible_and_instances exact @Statements.Surface.publishedWeightsAreFew
+theorem Tied.sharedCommitmentsHaveOneCommitKey : New.sharedCommitmentsHaveOneCommitKey := by unfold New.sharedCommitmentsHaveOneCommitKey; with_reducible_and_instances exact @Statements.Surface.sharedCommitmentsHaveOneCommitKey
+theorem Tied.commitmentFixesCommitKeyLabel : New.commitmentFixesCommitKeyLabel := by unfold New.commitmentFixesCommitKeyLabel; with_reducible_and_instances exact @Statements.Surface.commitmentFixesCommitKeyLabel
+theorem Tied.publishedArgumentsMeetOlderNotion : New.publishedArgumentsMeetOlderNotion := by unfold New.publishedArgumentsMeetOlderNotion; with_reducible_and_instances exact @Statements.Surface.publishedArgumentsMeetOlderNotion
+theorem Tied.publishedExactScoresMeetFirstNotion : New.publishedExactScoresMeetFirstNotion := by unfold New.publishedExactScoresMeetFirstNotion; with_reducible_and_instances exact @Statements.Surface.publishedExactScoresMeetFirstNotion
+theorem Tied.publishedArgumentsAreKnowledgeSound : New.publishedArgumentsAreKnowledgeSound := by unfold New.publishedArgumentsAreKnowledgeSound; with_reducible_and_instances exact @Statements.Surface.publishedArgumentsAreKnowledgeSound
+theorem Tied.publishedArgumentsAreComplete : New.publishedArgumentsAreComplete := by unfold New.publishedArgumentsAreComplete; with_reducible_and_instances exact @Statements.Surface.publishedArgumentsAreComplete
+theorem Tied.publishedArgumentsAreZeroKnowledge : New.publishedArgumentsAreZeroKnowledge := by unfold New.publishedArgumentsAreZeroKnowledge; with_reducible_and_instances exact @Statements.Surface.publishedArgumentsAreZeroKnowledge
+theorem Tied.explicitVerifiersDecideAsCompiled : New.explicitVerifiersDecideAsCompiled := by unfold New.explicitVerifiersDecideAsCompiled; with_reducible_and_instances exact @Statements.Surface.explicitVerifiersDecideAsCompiled
+theorem Tied.publishedKeysPass : New.publishedKeysPass := by unfold New.publishedKeysPass; with_reducible_and_instances exact @Statements.Surface.publishedKeysPass
+theorem Tied.checkAllInSteps : New.checkAllInSteps := by unfold New.checkAllInSteps; with_reducible_and_instances exact @Statements.Surface.checkAllInSteps
+theorem Tied.publishedChecksAreBoundedAndPartsNameSlots : New.publishedChecksAreBoundedAndPartsNameSlots := by unfold New.publishedChecksAreBoundedAndPartsNameSlots; with_reducible_and_instances exact @Statements.Surface.publishedChecksAreBoundedAndPartsNameSlots
+theorem Tied.publishedSlotOpeningIsZeroKnowledge : New.publishedSlotOpeningIsZeroKnowledge := by unfold New.publishedSlotOpeningIsZeroKnowledge; with_reducible_and_instances exact @Statements.Surface.publishedSlotOpeningIsZeroKnowledge
+theorem Tied.publishedBoundEnforcingProversAreZeroKnowledge : New.publishedBoundEnforcingProversAreZeroKnowledge := by unfold New.publishedBoundEnforcingProversAreZeroKnowledge; with_reducible_and_instances exact @Statements.Surface.publishedBoundEnforcingProversAreZeroKnowledge
+theorem Tied.publishedLateSlotOpeningIsZeroKnowledge : New.publishedLateSlotOpeningIsZeroKnowledge := by unfold New.publishedLateSlotOpeningIsZeroKnowledge; with_reducible_and_instances exact @Statements.Surface.publishedLateSlotOpeningIsZeroKnowledge
+theorem Tied.disclosingAndOpeningNeedNoQueries : New.disclosingAndOpeningNeedNoQueries := by unfold New.disclosingAndOpeningNeedNoQueries; with_reducible_and_instances exact @Statements.Surface.disclosingAndOpeningNeedNoQueries
+theorem Tied.missingProofsAreRejected : New.missingProofsAreRejected := by unfold New.missingProofsAreRejected; with_reducible_and_instances exact @Statements.Surface.missingProofsAreRejected
+theorem Tied.restrictedBoundEnforcingProversAreZeroKnowledge : New.restrictedBoundEnforcingProversAreZeroKnowledge := by unfold New.restrictedBoundEnforcingProversAreZeroKnowledge; with_reducible_and_instances exact @Statements.Surface.restrictedBoundEnforcingProversAreZeroKnowledge
+theorem Tied.jointProversAreCompleteAndZeroKnowledge : New.jointProversAreCompleteAndZeroKnowledge := by unfold New.jointProversAreCompleteAndZeroKnowledge; with_reducible_and_instances exact @Statements.Surface.jointProversAreCompleteAndZeroKnowledge
+theorem Tied.publishedSharedWeightsRepresentMembers : New.publishedSharedWeightsRepresentMembers := by unfold New.publishedSharedWeightsRepresentMembers; with_reducible_and_instances exact @Statements.Surface.publishedSharedWeightsRepresentMembers
+theorem Tied.staggeredProversAreCompleteAndZeroKnowledge : New.staggeredProversAreCompleteAndZeroKnowledge := by unfold New.staggeredProversAreCompleteAndZeroKnowledge; with_reducible_and_instances exact @Statements.Surface.staggeredProversAreCompleteAndZeroKnowledge
+theorem Tied.jointProversMayDiscloseLater : New.jointProversMayDiscloseLater := by unfold New.jointProversMayDiscloseLater; with_reducible_and_instances exact @Statements.Surface.jointProversMayDiscloseLater
+theorem Tied.jointProversMayOpenSlots : New.jointProversMayOpenSlots := by unfold New.jointProversMayOpenSlots; with_reducible_and_instances exact @Statements.Surface.jointProversMayOpenSlots
+theorem Tied.batchProversHaveQueryBounds : New.batchProversHaveQueryBounds := by unfold New.batchProversHaveQueryBounds; with_reducible_and_instances exact @Statements.Surface.batchProversHaveQueryBounds
+theorem Tied.onlyRenewalStepsChangeProverStates : New.onlyRenewalStepsChangeProverStates := by unfold New.onlyRenewalStepsChangeProverStates; with_reducible_and_instances exact @Statements.Surface.onlyRenewalStepsChangeProverStates
+theorem Tied.jointAndLinkedUsesExist : New.jointAndLinkedUsesExist := by unfold New.jointAndLinkedUsesExist; with_reducible_and_instances exact @Statements.Surface.jointAndLinkedUsesExist
+theorem Tied.labelsContainVerifierDigests : New.labelsContainVerifierDigests := by unfold New.labelsContainVerifierDigests; with_reducible_and_instances exact @Statements.Surface.labelsContainVerifierDigests
+theorem Tied.linkedProversAreCompleteAndZeroKnowledge : New.linkedProversAreCompleteAndZeroKnowledge := by unfold New.linkedProversAreCompleteAndZeroKnowledge; with_reducible_and_instances exact @Statements.Surface.linkedProversAreCompleteAndZeroKnowledge
+theorem Tied.linkedProversMayDiscloseLater : New.linkedProversMayDiscloseLater := by unfold New.linkedProversMayDiscloseLater; with_reducible_and_instances exact @Statements.Surface.linkedProversMayDiscloseLater
+theorem Tied.linkedProversHideUnderPublishedReference : New.linkedProversHideUnderPublishedReference := by unfold New.linkedProversHideUnderPublishedReference; with_reducible_and_instances exact @Statements.Surface.linkedProversHideUnderPublishedReference
+theorem Tied.linkedProversFindBatchesProvable : New.linkedProversFindBatchesProvable := by unfold New.linkedProversFindBatchesProvable; with_reducible_and_instances exact @Statements.Surface.linkedProversFindBatchesProvable
+theorem Tied.restrictedProversAreCompleteAndZeroKnowledge : New.restrictedProversAreCompleteAndZeroKnowledge := by unfold New.restrictedProversAreCompleteAndZeroKnowledge; with_reducible_and_instances exact @Statements.Surface.restrictedProversAreCompleteAndZeroKnowledge
+theorem Tied.hashInputsMissNoiseInputs : New.hashInputsMissNoiseInputs := by unfold New.hashInputsMissNoiseInputs; with_reducible_and_instances exact @Statements.Surface.hashInputsMissNoiseInputs
+theorem Tied.verifierProgramDecidesAsExplicit : New.verifierProgramDecidesAsExplicit := by unfold New.verifierProgramDecidesAsExplicit; with_reducible_and_instances exact @Statements.Surface.verifierProgramDecidesAsExplicit
+theorem Tied.verifierProgramComparesAsExplicit : New.verifierProgramComparesAsExplicit := by unfold New.verifierProgramComparesAsExplicit; with_reducible_and_instances exact @Statements.Surface.verifierProgramComparesAsExplicit
+theorem Tied.exitCodeTellsPass : New.exitCodeTellsPass := by unfold New.exitCodeTellsPass; with_reducible_and_instances exact @Statements.Surface.exitCodeTellsPass
+theorem Tied.revealedValuesAreBounded : New.revealedValuesAreBounded := by unfold New.revealedValuesAreBounded; with_reducible_and_instances exact @Statements.Surface.revealedValuesAreBounded
+theorem Tied.passingRecordGroupsBoundGaps : New.passingRecordGroupsBoundGaps := by unfold New.passingRecordGroupsBoundGaps; with_reducible_and_instances exact @Statements.Surface.passingRecordGroupsBoundGaps
+theorem Tied.someRecordGroupPasses : New.someRecordGroupPasses := by unfold New.someRecordGroupPasses; with_reducible_and_instances exact @Statements.Surface.someRecordGroupPasses
+theorem Tied.requestSegmentsCover : New.requestSegmentsCover := by unfold New.requestSegmentsCover; with_reducible_and_instances exact @Statements.Surface.requestSegmentsCover
+theorem Tied.publishedWeightsAreInteroperable : New.publishedWeightsAreInteroperable := by unfold New.publishedWeightsAreInteroperable; with_reducible_and_instances exact @Statements.Surface.publishedWeightsAreInteroperable
+theorem Tied.explicitVerifiersAcceptHonestProofs : New.explicitVerifiersAcceptHonestProofs := by unfold New.explicitVerifiersAcceptHonestProofs; with_reducible_and_instances exact @Statements.Surface.explicitVerifiersAcceptHonestProofs
+theorem Tied.sameSimulatorGivesIndistinguishability : New.sameSimulatorGivesIndistinguishability := by unfold New.sameSimulatorGivesIndistinguishability; with_reducible_and_instances exact @Statements.Surface.sameSimulatorGivesIndistinguishability
+theorem Tied.fewInstancesLeakLittle : New.fewInstancesLeakLittle := by unfold New.fewInstancesLeakLittle; with_reducible_and_instances exact @Statements.Surface.fewInstancesLeakLittle
+theorem Tied.secretSeedsPreserveZeroKnowledge : New.secretSeedsPreserveZeroKnowledge := by unfold New.secretSeedsPreserveZeroKnowledge; with_reducible_and_instances exact @Statements.Surface.secretSeedsPreserveZeroKnowledge
+theorem Tied.mixingPreservesZeroKnowledge : New.mixingPreservesZeroKnowledge := by unfold New.mixingPreservesZeroKnowledge; with_reducible_and_instances exact @Statements.Surface.mixingPreservesZeroKnowledge
+theorem Tied.abortingAndPrecomputingPreserveZeroKnowledge : New.abortingAndPrecomputingPreserveZeroKnowledge := by unfold New.abortingAndPrecomputingPreserveZeroKnowledge; with_reducible_and_instances exact @Statements.Surface.abortingAndPrecomputingPreserveZeroKnowledge
+theorem Tied.refusalsPreserveZeroKnowledge : New.refusalsPreserveZeroKnowledge := by unfold New.refusalsPreserveZeroKnowledge; with_reducible_and_instances exact @Statements.Surface.refusalsPreserveZeroKnowledge
+theorem Tied.delayedDisclosurePreservesProofs : New.delayedDisclosurePreservesProofs := by unfold New.delayedDisclosurePreservesProofs; with_reducible_and_instances exact @Statements.Surface.delayedDisclosurePreservesProofs
+theorem Tied.rustVerifierAcceptsNoMore : New.rustVerifierAcceptsNoMore := by unfold New.rustVerifierAcceptsNoMore; with_reducible_and_instances exact @Statements.Surface.rustVerifierAcceptsNoMore
+theorem Tied.rustVerifierComparesNoMore : New.rustVerifierComparesNoMore := by unfold New.rustVerifierComparesNoMore; with_reducible_and_instances exact @Statements.Surface.rustVerifierComparesNoMore
+theorem Tied.verificationSplitsInTwoChecks : New.verificationSplitsInTwoChecks := by unfold New.verificationSplitsInTwoChecks; with_reducible_and_instances exact @Statements.Surface.verificationSplitsInTwoChecks
+theorem Tied.publishedKnowledgeSoundBesideBitsCheck : New.publishedKnowledgeSoundBesideBitsCheck := by unfold New.publishedKnowledgeSoundBesideBitsCheck; with_reducible_and_instances exact @Statements.Surface.publishedKnowledgeSoundBesideBitsCheck
+theorem Tied.publishedChecksCombineByBatchDigest : New.publishedChecksCombineByBatchDigest := by unfold New.publishedChecksCombineByBatchDigest; with_reducible_and_instances exact @Statements.Surface.publishedChecksCombineByBatchDigest
+theorem Tied.publishedCommitProofsAreSoundOnMatrices : New.publishedCommitProofsAreSoundOnMatrices := by unfold New.publishedCommitProofsAreSoundOnMatrices; with_reducible_and_instances exact @Statements.Surface.publishedCommitProofsAreSoundOnMatrices
+theorem Tied.commitmentsAnnouncedInStages : New.commitmentsAnnouncedInStages := by unfold New.commitmentsAnnouncedInStages; with_reducible_and_instances exact @Statements.Surface.commitmentsAnnouncedInStages
+theorem Tied.publishedSlotsBindRequests : New.publishedSlotsBindRequests := by unfold New.publishedSlotsBindRequests; with_reducible_and_instances exact @Statements.Surface.publishedSlotsBindRequests
+theorem Tied.acceptedOutputsAreOneOfFew : New.acceptedOutputsAreOneOfFew := by unfold New.acceptedOutputsAreOneOfFew; with_reducible_and_instances exact @Statements.Surface.acceptedOutputsAreOneOfFew
+theorem Tied.publishedSameWeightsArgumentsAreKnowledgeSound : New.publishedSameWeightsArgumentsAreKnowledgeSound := by unfold New.publishedSameWeightsArgumentsAreKnowledgeSound; with_reducible_and_instances exact @Statements.Surface.publishedSameWeightsArgumentsAreKnowledgeSound
+theorem Tied.publishedSameWeightsArgumentsAreCompleteAndZeroKnowledge : New.publishedSameWeightsArgumentsAreCompleteAndZeroKnowledge := by unfold New.publishedSameWeightsArgumentsAreCompleteAndZeroKnowledge; with_reducible_and_instances exact @Statements.Surface.publishedSameWeightsArgumentsAreCompleteAndZeroKnowledge
+theorem Tied.publishedSameWeightsVerifiersAreTheVerifiers : New.publishedSameWeightsVerifiersAreTheVerifiers := by unfold New.publishedSameWeightsVerifiersAreTheVerifiers; with_reducible_and_instances exact @Statements.Surface.publishedSameWeightsVerifiersAreTheVerifiers

@@ -1,0 +1,1916 @@
+circuit 13 7 30 36 4
+descent 0
+descent 1
+descent 2
+descent 3
+descent 3
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 2
+descent 4
+descent 4
+descent 5
+descent 6
+script0 1 0 0 0 0 0 0 0 0 0 0
+script0 4 1 0 5 0 0 2 5 8 3 6 7 3 7 6 4 8 1 4 2 1 0 2 3 3 4 4 2 1 1 1 1
+script0 5
+script0 4 2 0 5 0 0 1 5 8 2 6 7 2 7 6 3 8 1 3 4 0 1 2 2 3 3 1 0 0 0 0
+script0 4 0 0 5 0 0 1 5 8 2 6 7 2 7 6 3 8 1 3 4 0 0 0 0 0 1 1 2 2 3 3
+script0 5
+script0 2 1 0
+script0 3 0
+script1 1 0
+script1 1 1
+script1 1 2 0 0 0 0 0 0 0 0 0
+script1 4 0 0 5 0 16 3 1 10 3 2 8 4 3 6 4 4 1 5 6 1 0 2 3 3 4 4 5 1 1 1 1
+script1 4 1 0 0 2 0 1 2
+script1 5
+script1 3 1
+script1 4 3 0 5 0 16 1 1 10 1 2 8 1 3 6 1 4 1 1 2 0 1 1
+script1 4 2 0 5 0 16 1 1 10 1 2 8 1 3 6 1 4 1 1 2 0 1 1
+script1 4 1 0 5 0 16 2 1 10 2 2 8 3 3 6 3 4 1 4 5 0 1 2 2 3 3 4
+script1 4 0 0 5 0 16 0 1 10 0 2 8 0 3 6 0 4 1 0 2 0 1
+script1 5
+script1 2 3 2 1 0
+script1 3 0
+script2 1 0 0 0 0 0 0 0 0 0 0 0 0
+script2 1 1 0 0 4 5 6 7
+script2 1 2 4 5 6 7 1 2 3 8 9 10 11
+script2 1 3 4 5 6 7 0 0 0
+script2 1 4 4 5 6 7 0 13 14 15 16
+script2 4 5 0 4 0 8 3 1 7 3 2 6 4 3 1 4 2 1 0 2 3 3 4 4 1 1 1 1 1 1 1
+script2 4 3 0 4 0 8 3 1 7 3 2 6 4 3 1 4 2 1 0 2 3 3 4 4 1 1 1
+script2 4 1 0 5 0 0 2 5 8 3 6 7 3 7 6 4 8 1 4 2 1 0 2 3 3 4 4 2 1 1 1 1
+script2 4 5 0 3 4 3 3 5 2 3 6 1 3 2 1 0 2 3 3 3 1 1 1 1 1 1 1 1
+script2 4 3 0 0 3 1 0 0 2 1 1 1 1 1 1
+script2 5
+script2 2 11 6
+script2 3 0 0
+script2 4 8 0 5 0 0 1 5 8 2 6 7 2 7 6 3 8 1 3 4 0 1 2 2 3 3 1 0 0 0 0
+script2 4 3 0 5 0 0 1 5 8 2 6 7 2 7 6 3 8 1 3 4 0 0 0 0 0 1 1 2 2 3 3
+script2 4 8 0 3 4 3 2 5 2 2 6 1 2 3 0 1 2 2 2 0 0 0 0 0 0 0 0
+script2 4 7 0 3 4 3 2 5 2 2 6 1 2 3 0 1 0 0 0 0 2 2 2 0 0 0 0
+script2 4 5 0 3 4 3 2 5 2 2 6 1 2 3 0 2 2 2 0 0 0 0 1 0 0 0 0
+script2 4 1 0 3 4 3 2 5 2 2 6 1 2 3 0 0 0 0 0 0 0 0 0 1 2 2 2
+script2 5
+script2 2 5 4
+script2 3 0
+script2 2 3 2 1 0
+script2 3 0
+script3 1 0 0 0 0 0 0 0 0
+script3 1 1 1 2 3 4 0 0 5 6 7
+script3 4 3 0 4 0 8 3 1 7 3 2 6 4 3 1 4 2 1 0 2 3 3 4 4 1 1 1
+script3 4 1 0 5 0 0 2 5 8 3 6 7 3 7 6 4 8 1 4 2 1 0 2 3 3 4 4 2 1 1 1 1
+script3 5
+script3 2 5 2
+script3 3 0
+script3 4 3 0 5 0 0 1 5 8 2 6 7 2 7 6 3 8 1 3 4 0 1 2 2 3 3 1 0 0 0 0
+script3 4 0 0 5 0 0 1 5 8 2 6 7 2 7 6 3 8 1 3 4 0 0 0 0 0 1 1 2 2 3 3
+script3 5
+script3 2 1 0
+script3 3 0
+script4 1 0 0 0 0 0 0 0 0 0 0 0 0
+script4 1 1 0 0 4 5 6 7
+script4 1 2 4 5 6 7 1 2 3 8 9 10 11
+script4 4 1 0 4 0 8 3 1 7 3 2 6 4 3 1 4 2 1 0 2 3 3 4 4 1 1 1 1 1 1 1
+script4 4 3 0 3 4 3 3 5 2 3 6 1 3 2 1 0 2 3 3 3 1 1 1 1 1 1 1 1
+script4 4 1 0 0 3 1 0 0 2 1 1 1 1 1 1
+script4 5
+script4 3 0
+script4 4 6 0 3 4 3 2 5 2 2 6 1 2 3 0 1 2 2 2 0 0 0 0 0 0 0 0
+script4 4 5 0 3 4 3 2 5 2 2 6 1 2 3 0 1 0 0 0 0 2 2 2 0 0 0 0
+script4 4 3 0 3 4 3 2 5 2 2 6 1 2 3 0 2 2 2 0 0 0 0 1 0 0 0 0
+script4 4 1 0 3 4 3 2 5 2 2 6 1 2 3 0 0 0 0 0 0 0 0 0 1 2 2 2
+script4 5
+script4 2 3 2 1 0
+script4 3 0
+script5 1 0 0
+script5 1 1 0 0
+script5 1 2 0 0 0 0
+script5 1 3 1
+script5 1 4 2 3
+script5 1 5 4 5 6 7
+script5 1 6 1
+script5 1 7 2 3
+script5 1 8 4 5 6 7
+script5 1 9 0 0 0 0 0 0
+script5 1 10 8 9 10 11 12 13 0
+script5 1 11 1
+script5 1 12 2 3
+script5 1 13 4 5 6 7
+script5 1 14 1
+script5 1 15 2 3
+script5 1 16 4 5 6 7
+script5 1 17 1
+script5 1 18 2 3
+script5 1 19 4 5 6 7
+script5 1 20 1
+script5 1 21 2 3
+script5 1 22 4 5 6 7
+script5 1 23 8 9 10 11 12 13
+script5 1 24 8 9 10 11 12 13 14
+script5 1 25 1
+script5 1 26 2 3
+script5 1 27 4 5 6 7
+script5 1 28 1
+script5 1 29 2 3
+script5 1 30 4 5 6 7
+script5 1 31 1
+script5 1 32 2 3
+script5 1 33 4 5 6 7
+script5 1 34 1
+script5 1 35 2 3
+script5 1 36 4 5 6 7
+script5 1 37 8 9 10 11 12 13
+script5 1 38 8 9 10 11 12 13 14
+script5 1 39 1
+script5 1 40 2 3
+script5 1 41 4 5 6 7
+script5 1 42 1
+script5 1 43 2 3
+script5 1 44 4 5 6 7
+script5 1 45 1
+script5 1 46 2 3
+script5 1 47 4 5 6 7
+script5 1 48 1
+script5 1 49 2 3
+script5 1 50 4 5 6 7
+script5 1 51 8 9 10 11 12 13
+script5 1 52 8 9 10 11 12 13 14
+script5 1 53 1
+script5 1 54 2 3
+script5 1 55 4 5 6 7
+script5 1 56 1
+script5 1 57 2 3
+script5 1 58 4 5 6 7
+script5 1 59 1
+script5 1 60 2 3
+script5 1 61 4 5 6 7
+script5 1 62 1
+script5 1 63 2 3
+script5 1 64 4 5 6 7
+script5 1 65 8 9 10 11 12 13
+script5 1 66 8 9 10 11 12 13 14
+script5 1 67 1
+script5 1 68 2 3
+script5 1 69 4 5 6 7
+script5 1 70 1
+script5 1 71 2 3
+script5 1 72 4 5 6 7
+script5 1 73 1
+script5 1 74 2 3
+script5 1 75 4 5 6 7
+script5 1 76 1
+script5 1 77 2 3
+script5 1 78 4 5 6 7
+script5 1 79 8 9 10 11 12 13
+script5 1 80 8 9 10 11 12 13 14
+script5 1 81 1
+script5 1 82 2 3
+script5 1 83 4 5 6 7
+script5 1 84 1
+script5 1 85 2 3
+script5 1 86 4 5 6 7
+script5 1 87 1
+script5 1 88 2 3
+script5 1 89 4 5 6 7
+script5 1 90 1
+script5 1 91 2 3
+script5 1 92 4 5 6 7
+script5 1 93 8 9 10 11 12 13
+script5 1 94 8 9 10 11 12 13 14
+script5 1 95 1
+script5 1 96 2 3
+script5 1 97 4 5 6 7
+script5 1 98 1
+script5 1 99 2 3
+script5 1 100 4 5 6 7
+script5 1 101 1
+script5 1 102 2 3
+script5 1 103 4 5 6 7
+script5 1 104 1
+script5 1 105 2 3
+script5 1 106 4 5 6 7
+script5 1 107 8 9 10 11 12 13
+script5 1 108 8 9 10 11 12 13 14
+script5 1 109 1
+script5 1 110 2 3
+script5 1 111 4 5 6 7
+script5 1 112 1
+script5 1 113 2 3
+script5 1 114 4 5 6 7
+script5 1 115 1
+script5 1 116 2 3
+script5 1 117 4 5 6 7
+script5 1 118 1
+script5 1 119 2 3
+script5 1 120 4 5 6 7
+script5 1 121 8 9 10 11 12 13
+script5 1 122 8 9 10 11 12 13 14
+script5 1 123 1
+script5 1 124 2 3
+script5 1 125 4 5 6 7
+script5 1 126 1
+script5 1 127 2 3
+script5 1 128 4 5 6 7
+script5 1 129 1
+script5 1 130 2 3
+script5 1 131 4 5 6 7
+script5 1 132 1
+script5 1 133 2 3
+script5 1 134 4 5 6 7
+script5 1 135 8 9 10 11 12 13
+script5 1 136 8 9 10 11 12 13 14
+script5 1 137 1
+script5 1 138 2 3
+script5 1 139 4 5 6 7
+script5 1 140 1
+script5 1 141 2 3
+script5 1 142 4 5 6 7
+script5 1 143 1
+script5 1 144 2 3
+script5 1 145 4 5 6 7
+script5 1 146 1
+script5 1 147 2 3
+script5 1 148 4 5 6 7
+script5 1 149 8 9 10 11 12 13
+script5 1 150 8 9 10 11 12 13 14
+script5 1 151 1
+script5 1 152 2 3
+script5 1 153 4 5 6 7
+script5 1 154 1
+script5 1 155 2 3
+script5 1 156 4 5 6 7
+script5 1 157 1
+script5 1 158 2 3
+script5 1 159 4 5 6 7
+script5 1 160 1
+script5 1 161 2 3
+script5 1 162 4 5 6 7
+script5 1 163 8 9 10 11 12 13
+script5 1 164 8 9 10 11 12 13 14
+script5 1 165 1
+script5 1 166 2 3
+script5 1 167 4 5 6 7
+script5 1 168 1
+script5 1 169 2 3
+script5 1 170 4 5 6 7
+script5 1 171 1
+script5 1 172 2 3
+script5 1 173 4 5 6 7
+script5 1 174 1
+script5 1 175 2 3
+script5 1 176 4 5 6 7
+script5 1 177 2 0
+script5 1 178 2 15
+script5 1 179 2 15
+script5 1 180 2 15
+script5 1 181 4 5 6
+script5 1 182 2 15
+script5 1 183 2 15
+script5 1 184 2 15
+script5 1 185 2 15
+script5 1 186 4 5 6
+script5 1 187 2 15
+script5 1 188 2 15
+script5 1 189 2 15
+script5 1 190 2 15
+script5 1 191 4 5 6
+script5 1 192 2 15
+script5 1 193 2 15
+script5 1 194 2 15
+script5 1 195 2 15
+script5 1 196 4 5 6
+script5 1 197 2 15
+script5 1 198 2 15
+script5 1 199 2 15
+script5 1 200 2 15
+script5 1 201 4 5 6
+script5 1 202 2 15
+script5 1 203 2 15
+script5 1 204 2 15
+script5 1 205 2 15
+script5 1 206 4 5 6
+script5 1 207 2 15
+script5 1 208 2 15
+script5 1 209 2 15
+script5 1 210 2 15
+script5 1 211 4 5 6
+script5 1 212 2 15
+script5 1 213 2 15
+script5 1 214 2 15
+script5 1 215 2 15
+script5 1 216 4 5 6
+script5 1 217 2 15
+script5 1 218 2 15
+script5 1 219 2 15
+script5 1 220 2 15
+script5 1 221 4 5 6
+script5 1 222 2 15
+script5 1 223 2 15
+script5 1 224 2 15
+script5 1 225 2 15
+script5 1 226 4 5 6
+script5 1 227 2 15
+script5 1 228 2 15
+script5 1 229 2 15
+script5 1 230 2 15
+script5 1 231 4 5 6
+script5 1 232 2 15
+script5 1 233 2 15
+script5 1 234 2 15
+script5 1 235 2 15
+script5 1 236 4 5 6
+script5 1 237 2 15
+script5 1 238 2 15
+script5 1 239 2 15
+script5 1 240 2 15
+script5 1 241 4 5 6
+script5 1 242 2 15
+script5 1 243 2 15
+script5 1 244 2 15
+script5 1 245 2 15
+script5 1 246 4 5 6
+script5 1 247 2 15
+script5 1 248 2 15
+script5 1 249 2 15
+script5 1 250 2 15
+script5 1 251 4 5 6
+script5 1 252 2 15
+script5 1 253 2 15
+script5 1 254 2 15
+script5 1 255 2 15
+script5 1 256 4 5 6
+script5 1 257 2 15
+script5 1 258 2 15
+script5 1 259 2 15
+script5 1 260 2 15
+script5 1 261 4 5 6
+script5 1 262 2 15
+script5 1 263 2 15
+script5 1 264 2 15
+script5 1 265 2 15
+script5 1 266 4 5 6
+script5 1 267 2 15
+script5 1 268 2 15
+script5 1 269 2 15
+script5 1 270 2 15
+script5 1 271 4 5 6
+script5 1 272 2 15
+script5 1 273 2 15
+script5 1 274 2 15
+script5 1 275 2 15
+script5 1 276 4 5 6
+script5 1 277 2 15
+script5 1 278 2 15
+script5 1 279 2 15
+script5 1 280 2 15
+script5 1 281 4 5 6
+script5 1 282 2 15
+script5 1 283 2 15
+script5 1 284 2 15
+script5 1 285 2 15
+script5 1 286 4 5 6
+script5 1 287 2 15
+script5 1 288 2 15
+script5 1 289 2 15
+script5 1 290 2 15
+script5 1 291 4 5 6
+script5 1 292 2 15
+script5 1 293 2 15
+script5 1 294 2 15
+script5 1 295 2 15
+script5 1 296 4 5 6
+script5 1 297 2 15
+script5 1 298 2 15
+script5 1 299 2 15
+script5 1 300 2 15
+script5 1 301 4 5 6
+script5 1 302 2 15
+script5 1 303 2 15
+script5 1 304 2 15
+script5 1 305 2 15
+script5 1 306 4 5 6
+script5 1 307 2 15
+script5 1 308 2 15
+script5 1 309 2 15
+script5 1 310 2 15
+script5 1 311 4 5 6
+script5 1 312 2 15
+script5 1 313 2 15
+script5 1 314 2 15
+script5 1 315 2 15
+script5 1 316 4 5 6
+script5 1 317 2 15
+script5 1 318 2 15
+script5 1 319 2 15
+script5 1 320 2 15
+script5 1 321 4 5 6
+script5 1 322 2 15
+script5 1 323 2 15
+script5 1 324 2 15
+script5 1 325 2 15
+script5 1 326 4 5 6
+script5 1 327 2 15
+script5 1 328 2 15
+script5 1 329 2 15
+script5 1 330 2 15
+script5 1 331 4 5 6
+script5 1 332 2 15
+script5 1 333 2 15
+script5 1 334 2 15
+script5 1 335 2 15
+script5 1 336 4 5 6
+script5 1 337 2 15
+script5 1 338 2 15
+script5 1 339 2 15
+script5 1 340 2 15
+script5 1 341 4 5 6
+script5 1 342 2 15
+script5 1 343 2 15
+script5 1 344 2 15
+script5 1 345 2 15
+script5 1 346 4 5 6
+script5 1 347 2 15
+script5 1 348 2 15
+script5 1 349 2 15
+script5 1 350 2 15
+script5 1 351 4 5 6
+script5 1 352 2 15
+script5 1 353 2 15
+script5 1 354 2 15
+script5 1 355 2 15
+script5 1 356 4 5 6
+script5 1 357 2 15
+script5 1 358 2 15
+script5 1 359 2 15
+script5 1 360 2 15
+script5 1 361 4 5 6
+script5 1 362 2 15
+script5 1 363 2 15
+script5 1 364 2 15
+script5 1 365 2 15
+script5 1 366 4 5 6
+script5 1 367 2 15
+script5 1 368 2 15
+script5 1 369 2 15
+script5 1 370 2 15
+script5 1 371 4 5 6
+script5 1 372 2 15
+script5 1 373 2 15
+script5 1 374 2 15
+script5 1 375 2 15
+script5 1 376 4 5 6
+script5 1 377 2 15
+script5 1 378 2 15
+script5 1 379 2 15
+script5 1 380 2 15
+script5 1 381 4 5 6
+script5 1 382 2 15
+script5 1 383 2 15
+script5 1 384 2 15
+script5 1 385 2 15
+script5 1 386 4 5 6
+script5 1 387 2 15
+script5 1 388 2 15
+script5 1 389 2 15
+script5 1 390 2 15
+script5 1 391 4 5 6
+script5 1 392 2 15
+script5 1 393 2 15
+script5 1 394 2 15
+script5 1 395 2 15
+script5 1 396 4 5 6
+script5 1 397 2 15
+script5 1 398 2 15
+script5 1 399 2 15
+script5 1 400 2 15
+script5 1 401 4 5 6
+script5 1 402 2 15
+script5 1 403 2 15
+script5 1 404 2 15
+script5 1 405 2 15
+script5 1 406 4 5 6
+script5 1 407 2 15
+script5 1 408 2 15
+script5 1 409 2 15
+script5 1 410 2 15
+script5 1 411 4 5 6
+script5 1 412 2 15
+script5 1 413 2 15
+script5 1 414 2 15
+script5 1 415 2 15
+script5 1 416 4 5 6
+script5 1 417 2 15
+script5 1 418 2 15
+script5 1 419 2 15
+script5 1 420 2 15
+script5 1 421 4 5 6
+script5 1 422 2 15
+script5 1 423 2 15
+script5 1 424 2 15
+script5 1 425 2 15
+script5 1 426 4 5 6
+script5 1 427 2 15
+script5 1 428 2 15
+script5 1 429 2 15
+script5 1 430 2 15
+script5 1 431 4 5 6
+script5 1 432 2 15
+script5 1 433 2 15
+script5 1 434 8 9 10 11 12 13
+script5 1 435 8 9 10 11 12 13
+script5 1 436 8 9 10 11 12 13
+script5 1 437 8 9 10 11 12 13
+script5 1 438 8 9 10 11 12 13
+script5 1 439 8 9 10 11 12 13
+script5 1 440 8 9 10 11 12 13
+script5 1 441 8 9 10 11 12 13
+script5 1 442 8 9 10 11 12 13
+script5 1 443 8 9 10 11 12 13
+script5 1 444 8 9 10 11 12 13
+script5 1 445 8 9 10 11 12 13
+script5 1 446 8 9 10 11 12 13
+script5 1 447 8 9 10 11 12 13
+script5 1 448 8 9 10 11 12 13
+script5 1 449 8 9 10 11 12 13
+script5 1 450 8 9 10 11 12 13
+script5 1 451 8 9 10 11 12 13
+script5 1 452 8 9 10 11 12 13
+script5 1 453 8 9 10 11 12 13
+script5 1 454 8 9 10 11 12 13
+script5 1 455 8 9 10 11 12 13
+script5 1 456 8 9 10 11 12 13
+script5 1 457 8 9 10 11 12 13
+script5 1 458 8 9 10 11 12 13
+script5 1 459 8 9 10 11 12 13
+script5 1 460 8 9 10 11 12 13
+script5 1 461 8 9 10 11 12 13
+script5 1 462 8 9 10 11 12 13
+script5 1 463 8 9 10 11 12 13
+script5 1 464 8 9 10 11 12 13
+script5 1 465 8 9 10 11 12 13
+script5 1 466 8 9 10 11 12 13
+script5 1 467 8 9 10 11 12 13
+script5 1 468 8 9 10 11 12 13
+script5 1 469 8 9 10 11 12 13
+script5 1 470 8 9 10 11 12 13
+script5 1 471 8 9 10 11 12 13
+script5 1 472 8 9 10 11 12 13
+script5 1 473 8 9 10 11 12 13
+script5 1 474 8 9 10 11 12 13
+script5 1 475 8 9 10 11 12 13
+script5 1 476 8 9 10 11 12 13
+script5 1 477 8 9 10 11 12 13
+script5 1 478 8 9 10 11 12 13
+script5 1 479 8 9 10 11 12 13
+script5 1 480 8 9 10 11 12 13
+script5 1 481 8 9 10 11 12 13
+script5 1 482 8 9 10 11 12 13
+script5 1 483 8 9 10 11 12 13
+script5 1 484 8 9 10 11 12 13
+script5 1 485 8 9 10 11 12 13
+script5 1 486 8 9 10 11 12 13
+script5 1 487 8 9 10 11 12 13
+script5 1 488 8 9 10 11 12 13
+script5 1 489 8 9 10 11 12 13
+script5 1 490 8 9 10 11 12 13
+script5 1 491 8 9 10 11 12 13
+script5 1 492 8 9 10 11 12 13
+script5 1 493 8 9 10 11 12 13
+script5 1 494 8 9 10 11 12 13
+script5 1 495 8 9 10 11 12 13
+script5 1 496 8 9 10 11 12 13
+script5 1 497 8 9 10 11 12 13
+script5 1 498 8 9 10 11 12 13
+script5 1 499 8 9 10 11 12 13
+script5 1 500 8 9 10 11 12 13
+script5 1 501 8 9 10 11 12 13
+script5 1 502 8 9 10 11 12 13
+script5 1 503 8 9 10 11 12 13
+script5 1 504 8 9 10 11 12 13
+script5 1 505 8 9 10 11 12 13
+script5 1 506 8 9 10 11 12 13
+script5 1 507 8 9 10 11 12 13
+script5 1 508 8 9 10 11 12 13
+script5 1 509 8 9 10 11 12 13
+script5 1 510 8 9 10 11 12 13
+script5 1 511 8 9 10 11 12 13
+script5 1 512 4 5 6 7
+script5 1 513 4 5 6 7
+script5 1 514 4 5 6 7
+script5 1 515 4 5 6 7
+script5 1 516 4 5 6 7
+script5 1 517 4 5 6 7
+script5 1 518 4 5 6 7
+script5 1 519 4 5 6 7
+script5 1 520 4 5 6 7
+script5 1 521 4 5 6 7
+script5 1 522 4 5 6 7
+script5 1 523 4 5 6 7
+script5 1 524 4 5 6 7
+script5 1 525 4 5 6 7
+script5 1 526 4 5 6 7
+script5 1 527 4 5 6 7
+script5 1 528 4 5 6 7
+script5 1 529 4 5 6 7
+script5 1 530 4 5 6 7
+script5 1 531 4 5 6 7
+script5 1 532 4 5 6 7
+script5 1 533 4 5 6 7
+script5 1 534 4 5 6 7
+script5 1 535 4 5 6 7
+script5 1 536 4 5 6 7
+script5 1 537 4 5 6 7
+script5 1 538 4 5 6 7
+script5 1 539 4 5 6 7
+script5 1 540 4 5 6 7
+script5 1 541 4 5 6 7
+script5 1 542 4 5 6 7
+script5 1 543 4 5 6 7
+script5 1 544 4 5 6 7
+script5 1 545 4 5 6 7
+script5 1 546 4 5 6 7
+script5 1 547 4 5 6 7
+script5 1 548 4 5 6 7
+script5 1 549 4 5 6 7
+script5 1 550 4 5 6 7
+script5 1 551 4 5 6 7
+script5 1 552 4 5 6 7
+script5 1 553 4 5 6 7
+script5 1 554 4 5 6 7
+script5 1 555 4 5 6 7
+script5 1 556 4 5 6 7
+script5 1 557 4 5 6 7
+script5 1 558 4 5 6 7
+script5 1 559 4 5 6 7
+script5 1 560 4 5 6 7
+script5 1 561 4 5 6 7
+script5 1 562 4 5 6 7
+script5 1 563
+script5 1 564 2
+script5 1 565 2
+script5 1 566 2
+script5 1 567 2
+script5 1 568 2
+script5 1 569 2
+script5 1 570 2
+script5 1 571 2
+script5 1 572 2
+script5 1 573 2
+script5 1 574 2
+script5 1 575 2
+script5 1 576 2
+script5 1 577 2
+script5 1 578 2
+script5 1 579 2
+script5 1 580 2
+script5 1 581 2
+script5 1 582 2
+script5 1 583 2
+script5 1 584 2
+script5 1 585 2
+script5 1 586 2
+script5 1 587 2
+script5 1 588 2
+script5 1 589 2
+script5 1 590 2
+script5 1 591 2
+script5 1 592 2
+script5 1 593 2
+script5 1 594 2
+script5 1 595 2
+script5 1 596 2
+script5 1 597 2
+script5 1 598 2
+script5 1 599 2
+script5 1 600 2
+script5 1 601 2
+script5 1 602 2
+script5 1 603 2
+script5 1 604 2
+script5 1 605 2
+script5 1 606 2
+script5 1 607 2
+script5 1 608 2
+script5 1 609 2
+script5 1 610 2
+script5 1 611 2
+script5 1 612 2
+script5 1 613 2
+script5 1 614 2
+script5 1 615 2
+script5 1 616 2
+script5 1 617 2
+script5 1 618 2
+script5 1 619 2
+script5 1 620 2
+script5 1 621 2
+script5 1 622 2
+script5 1 623 2
+script5 1 624 2
+script5 1 625 2
+script5 1 626 2
+script5 1 627 2
+script5 1 628 2
+script5 1 629 2
+script5 1 630 2
+script5 1 631 2
+script5 1 632 2
+script5 1 633 2
+script5 1 634 2
+script5 1 635 2
+script5 1 636 2
+script5 1 637 2
+script5 1 638 2
+script5 1 639 2
+script5 1 640 2
+script5 1 641 2
+script5 1 642 2
+script5 1 643 2
+script5 1 644 2
+script5 1 645 2
+script5 1 646 2
+script5 1 647 2
+script5 1 648 2
+script5 1 649 2
+script5 1 650 2
+script5 1 651 2
+script5 1 652 2
+script5 1 653 2
+script5 1 654 2
+script5 1 655 2
+script5 1 656 2
+script5 1 657 2
+script5 1 658 2
+script5 1 659 2
+script5 1 660 2
+script5 1 661 2
+script5 1 662 2
+script5 1 663 2
+script5 1 664 2
+script5 1 665 2
+script5 3 1327 1318 1313 1308 1303 1298 1293 1288 1283 1278 1273 1268 1263 1258 1253 1248 1243 1238 1233 1228 1223 1218 1213 1208 1203 1198 1193 1188 1183 1178 1173 1168 1163 1158 1153 1148 1143 1138 1133 1128 1123 1118 1113 1108 1103 1098 1093 1088 1083 1080 1077 1076 1075 1072 1071 1068 1067 1064 1063 1062 1061 1058 1057 1054 1053 1050 1049 1046 1045 1044 1043 1040 1039 1036 1035 1032 1031 1028 1027 1026 1025 1022 1021 1018 1017 1014 1013 1010 1009 1008 1007 1004 1003 1000 999 996 995 992 991 990 989 986 985 982 981 978 977 974 973 972 971 968 967 964 963 960 959 956 955 954 953 950 949 946 945 942 941 938 937 936 935 932 931 928 927 924 923 920 919 918 917 914 913 910 909 906 905 902 901 900 899 896 895 892 891 888 887 884 883 882 881 878 877 874 873 870 869 866 865 864 863 860 859 856 855 852 851
+script5 2 848 846 205 202 200 198 196 194 192 190 188 186 184 182 180 178 176 174 172 170 168 166 164 162 160 158 156 154 152 150 148 146 144 142 140 138 136 134 132 130 128 126 124 122 120 118 116 114 112 110 108 106 104 102 100 98 96 94 92 90 88 86 84 82 80 78 76 74 72 70 68 66 64 62 60 58 56 54 52 50 48 46 44 42 40 38 36 34 32 30 28 26 24 22 20 18 16 14 12 10 8 6 4 2 0
+script5 3 0
+script5 2 741 739 101
+script5 3 0
+script5 2 735 733 100
+script5 3 0
+script5 2 730 728 99
+script5 3 0
+script5 2 724 722 98
+script5 3 0
+script5 2 719 717 97
+script5 3 0
+script5 2 713 711 96
+script5 3 0
+script5 2 708 706 95
+script5 3 0
+script5 2 702 700 94
+script5 3 0
+script5 2 697 695 93
+script5 3 0
+script5 2 691 689 92
+script5 3 0
+script5 2 686 684 91
+script5 3 0
+script5 2 680 678 90
+script5 3 0
+script5 2 675 673 89
+script5 3 0
+script5 2 669 667 88
+script5 3 0
+script5 2 664 662 87
+script5 3 0
+script5 2 658 656 86
+script5 3 0
+script5 2 653 651 85
+script5 3 0
+script5 2 647 645 84
+script5 3 0
+script5 2 642 640 83
+script5 3 0
+script5 2 636 634 82
+script5 3 0
+script5 2 631 629 81
+script5 3 0
+script5 2 625 623 80
+script5 3 0
+script5 2 620 618 79
+script5 3 0
+script5 2 614 612 78
+script5 3 0
+script5 2 609 607 77
+script5 3 0
+script5 2 603 601 76
+script5 3 0
+script5 2 598 596 75
+script5 3 0
+script5 2 592 590 74
+script5 3 0
+script5 2 587 585 73
+script5 3 0
+script5 2 581 579 72
+script5 3 0
+script5 2 576 574 71
+script5 3 0
+script5 2 570 568 70
+script5 3 0
+script5 2 565 563 69
+script5 3 0
+script5 2 559 557 68
+script5 3 0
+script5 2 554 552 67
+script5 3 0
+script5 2 548 546 66
+script5 3 0
+script5 2 543 541 65
+script5 3 0
+script5 2 537 535 64
+script5 3 0
+script5 2 532 530 63
+script5 3 0
+script5 2 526 524 62
+script5 3 0
+script5 2 521 519 61
+script5 3 0
+script5 2 515 513 60
+script5 3 0
+script5 2 510 508 59
+script5 3 0
+script5 2 504 502 58
+script5 3 0
+script5 2 499 497 57
+script5 3 0
+script5 2 493 491 56
+script5 3 0
+script5 2 488 486 55
+script5 3 0
+script5 2 482 480 54
+script5 3 0
+script5 2 477 475 53
+script5 3 0
+script5 2 471 469 52
+script5 3 0
+script5 2 466 464 51
+script5 3 0
+script5 2 460 458 50
+script5 3 0
+script5 2 455 453 49
+script5 3 0
+script5 2 449 447 48
+script5 3 0
+script5 2 444 442 47
+script5 3 0
+script5 2 438 436 46
+script5 3 0
+script5 2 433 431 45
+script5 3 0
+script5 2 427 425 44
+script5 3 0
+script5 2 422 420 43
+script5 3 0
+script5 2 416 414 42
+script5 3 0
+script5 2 411 409 41
+script5 3 0
+script5 2 405 403 40
+script5 3 0
+script5 2 400 398 39
+script5 3 0
+script5 2 394 392 38
+script5 3 0
+script5 2 389 387 37
+script5 3 0
+script5 2 383 381 36
+script5 3 0
+script5 2 378 376 35
+script5 3 0
+script5 2 372 370 34
+script5 3 0
+script5 2 367 365 33
+script5 3 0
+script5 2 361 359 32
+script5 3 0
+script5 2 356 354 31
+script5 3 0
+script5 2 350 348 30
+script5 3 0
+script5 2 345 343 29
+script5 3 0
+script5 2 339 337 28
+script5 3 0
+script5 2 334 332 27
+script5 3 0
+script5 2 328 326 26
+script5 3 0
+script5 2 323 321 25
+script5 3 0
+script5 2 317 315 24
+script5 3 0
+script5 2 312 310 23
+script5 3 0
+script5 2 306 304 22
+script5 3 0
+script5 2 301 299 21
+script5 3 0
+script5 2 295 293 20
+script5 3 0
+script5 2 290 288 19
+script5 3 0
+script5 2 284 282 18
+script5 3 0
+script5 2 279 277 17
+script5 3 0
+script5 2 273 271 16
+script5 3 0
+script5 2 268 266 15
+script5 3 0
+script5 2 262 260 14
+script5 3 0
+script5 2 257 255 13
+script5 3 0
+script5 2 251 249 12
+script5 3 0
+script5 2 246 244 11
+script5 3 0
+script5 2 240 238 10
+script5 3 0
+script5 2 235 233 9
+script5 3 0
+script5 2 229 227 8
+script5 3 0
+script5 2 224 222 7
+script5 3 0
+script5 2 218 216 6
+script5 3 0
+script5 2 213 211 5
+script5 3 0
+script5 2 207 205 4
+script5 3 0
+script5 2 202 200 3
+script5 3 0
+script5 2 196 194 2
+script5 3 0
+script5 2 191 189 1
+script5 3 0
+script5 2 185 183 0
+script5 3 0 180 179 178 177 176 175 174 173 172 171 170 169 168 167 166 165 164 163 162 161 160 159 158 157 156 155 154 153 152 151 150 149 148 147 146 145 144 143 142 141 140 139 138 137 136 135 134 133 132 131 130 129 128 127 126 125 124 123 122 121 120 119 118 117 116 115 114 113 112 111 110 109 108 107 106 105 104 103
+script5 4 461 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 459 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 457 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 455 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 453 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 451 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 449 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 447 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 445 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 443 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 441 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 439 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 437 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 435 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 433 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 431 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 429 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 427 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 425 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 423 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 421 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 419 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 417 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 415 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 413 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 411 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 409 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 407 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 405 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 403 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 401 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 399 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 397 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 395 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 393 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 391 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 389 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 387 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 385 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 383 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 381 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 379 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 377 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 375 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 373 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 371 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 369 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 367 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 365 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 363 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 361 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4
+script5 4 102 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 100 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 98 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 96 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 94 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 92 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 90 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 88 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 86 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 84 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 82 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 80 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 78 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 76 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 74 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 72 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 70 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 68 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 66 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 64 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 62 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 60 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 58 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 56 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 54 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 52 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 50 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 48 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 46 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 44 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 42 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 40 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 38 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 36 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 34 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 32 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 30 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 28 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 26 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 24 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 22 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 20 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 18 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 16 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 14 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 12 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 10 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 8 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 6 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 4 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 4 2 0 4 0 7 3 1 6 4 2 5 4 3 1 4 2 0 1 2 3 4 4 4 1 1
+script5 5
+script5 2 563 255
+script5 2 204 102
+script5 2 561 254
+script5 2 203 102
+script5 2 559 253
+script5 2 202 102
+script5 2 557 252
+script5 2 201 102
+script5 2 555 251
+script5 2 200 102
+script5 2 553 250
+script5 2 199 102
+script5 2 551 249
+script5 2 198 102
+script5 2 549 248
+script5 2 197 102
+script5 2 547 247
+script5 2 196 102
+script5 2 545 246
+script5 2 195 102
+script5 2 543 245
+script5 2 194 102
+script5 2 541 244
+script5 2 193 102
+script5 2 539 243
+script5 2 192 102
+script5 2 537 242
+script5 2 191 102
+script5 2 535 241
+script5 2 190 102
+script5 2 533 240
+script5 2 189 102
+script5 2 531 239
+script5 2 188 102
+script5 2 529 238
+script5 2 187 102
+script5 2 527 237
+script5 2 186 102
+script5 2 525 236
+script5 2 185 102
+script5 2 523 235
+script5 2 184 102
+script5 2 521 234
+script5 2 183 102
+script5 2 519 233
+script5 2 182 102
+script5 2 517 232
+script5 2 181 102
+script5 2 515 231
+script5 2 180 102
+script5 2 513 230
+script5 2 179 102
+script5 2 511 229
+script5 2 178 102
+script5 2 509 228
+script5 2 177 102
+script5 2 507 227
+script5 2 176 102
+script5 2 505 226
+script5 2 175 102
+script5 2 503 225
+script5 2 174 102
+script5 2 501 224
+script5 2 173 102
+script5 2 499 223
+script5 2 172 102
+script5 2 497 222
+script5 2 171 102
+script5 2 495 221
+script5 2 170 102
+script5 2 493 220
+script5 2 169 102
+script5 2 491 219
+script5 2 168 102
+script5 2 489 218
+script5 2 167 102
+script5 2 487 217
+script5 2 166 102
+script5 2 485 216
+script5 2 165 102
+script5 2 483 215
+script5 2 164 102
+script5 2 481 214
+script5 2 163 102
+script5 2 479 213
+script5 2 162 102
+script5 2 477 212
+script5 2 161 102
+script5 2 475 211
+script5 2 160 102
+script5 2 473 210
+script5 2 159 102
+script5 2 471 209
+script5 2 158 102
+script5 2 469 208
+script5 2 157 102
+script5 2 467 207
+script5 2 156 102
+script5 2 465 206
+script5 2 155 102
+script5 2 463 205
+script5 2 154 102
+script5 4 662 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 101 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 100 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 652 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 99 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 98 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 646 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 97 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 96 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 640 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 95 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 94 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 634 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 93 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 92 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 628 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 91 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 90 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 622 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 89 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 88 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 616 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 87 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 86 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 610 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 85 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 84 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 604 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 83 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 82 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 598 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 81 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 80 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 592 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 79 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 78 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 586 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 77 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 76 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 580 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 75 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 74 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 574 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 73 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 72 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 568 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 71 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 70 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 562 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 69 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 68 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 556 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 67 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 66 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 550 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 65 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 64 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 544 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 63 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 62 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 538 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 61 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 60 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 532 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 59 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 58 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 526 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 57 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 56 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 520 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 55 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 54 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 514 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 53 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 52 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 508 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 51 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 50 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 502 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 49 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 48 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 496 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 47 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 46 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 490 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 45 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 44 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 484 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 43 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 42 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 478 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 41 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 40 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 472 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 39 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 38 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 466 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 37 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 36 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 460 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 35 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 34 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 454 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 33 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 32 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 448 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 31 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 30 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 442 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 29 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 28 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 436 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 27 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 26 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 430 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 25 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 24 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 424 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 23 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 22 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 418 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 21 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 20 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 412 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 19 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 18 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 406 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 17 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 16 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 400 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 15 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 14 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 394 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 13 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 12 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 388 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 11 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 10 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 382 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 9 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 8 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 376 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 7 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 6 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 370 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 5 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 4 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 366 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 3 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 2 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 362 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 1 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 0 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 2 3 3 3 1
+script5 4 355 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 101 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 349 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 100 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 343 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 99 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 337 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 98 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 331 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 97 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 325 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 96 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 319 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 95 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 313 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 94 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 307 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 93 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 301 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 92 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 295 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 91 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 289 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 90 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 283 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 89 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 277 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 88 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 271 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 87 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 265 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 86 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 259 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 85 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 253 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 84 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 247 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 83 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 241 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 82 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 235 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 81 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 229 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 80 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 223 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 79 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 217 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 78 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 211 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 77 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 205 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 76 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 199 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 75 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 193 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 74 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 187 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 73 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 181 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 72 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 175 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 71 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 169 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 70 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 163 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 69 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 157 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 68 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 151 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 67 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 145 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 66 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 139 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 65 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 133 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 64 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 127 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 63 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 121 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 62 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 115 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 61 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 109 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 60 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 103 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 59 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 97 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 58 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 91 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 57 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 85 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 56 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 79 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 55 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 73 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 54 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 67 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 53 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 61 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 52 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 4 55 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3
+script5 4 51 0 4 0 7 2 1 6 3 2 5 3 3 1 3 4 0 1 2 3 3 3
+script5 5
+script5 2 254 253 252
+script5 3 0
+script5 2 251 250 249
+script5 3 0
+script5 2 248 247 246
+script5 3 0
+script5 2 245 244 243
+script5 3 0
+script5 2 242 241 240
+script5 3 0
+script5 2 239 238 237
+script5 3 0
+script5 2 236 235 234
+script5 3 0
+script5 2 233 232 231
+script5 3 0
+script5 2 230 229 228
+script5 3 0
+script5 2 227 226 225
+script5 3 0
+script5 2 224 223 222
+script5 3 0
+script5 2 221 220 219
+script5 3 0
+script5 2 218 217 216
+script5 3 0
+script5 2 215 214 213
+script5 3 0
+script5 2 212 211 210
+script5 3 0
+script5 2 209 208 207
+script5 3 0
+script5 2 206 205 204
+script5 3 0
+script5 2 203 202 201
+script5 3 0
+script5 2 200 199 198
+script5 3 0
+script5 2 197 196 195
+script5 3 0
+script5 2 194 193 192
+script5 3 0
+script5 2 191 190 189
+script5 3 0
+script5 2 188 187 186
+script5 3 0
+script5 2 185 184 183
+script5 3 0
+script5 2 182 181 180
+script5 3 0
+script5 2 179 178 177
+script5 3 0
+script5 2 176 175 174
+script5 3 0
+script5 2 173 172 171
+script5 3 0
+script5 2 170 169 168
+script5 3 0
+script5 2 167 166 165
+script5 3 0
+script5 2 164 163 162
+script5 3 0
+script5 2 161 160 159
+script5 3 0
+script5 2 158 157 156
+script5 3 0
+script5 2 155 154 153
+script5 3 0
+script5 2 152 151 150
+script5 3 0
+script5 2 149 148 147
+script5 3 0
+script5 2 146 145 144
+script5 3 0
+script5 2 143 142 141
+script5 3 0
+script5 2 140 139 138
+script5 3 0
+script5 2 137 136 135
+script5 3 0
+script5 2 134 133 132
+script5 3 0
+script5 2 131 130 129
+script5 3 0
+script5 2 128 127 126
+script5 3 0
+script5 2 125 124 123
+script5 3 0
+script5 2 122 121 120
+script5 3 0
+script5 2 119 118 117
+script5 3 0
+script5 2 116 115 114
+script5 3 0
+script5 2 113 112 111
+script5 3 0
+script5 2 110 109 108
+script5 3 0
+script5 2 107 106 105
+script5 3 0
+script5 2 104 103 102
+script5 3 0
+script5 2 101 100
+script5 3 0
+script5 2 99 98
+script5 3 0
+script5 2 97 96
+script5 3 0
+script5 2 95 94
+script5 3 0
+script5 2 93 92
+script5 3 0
+script5 2 91 90
+script5 3 0
+script5 2 89 88
+script5 3 0
+script5 2 87 86
+script5 3 0
+script5 2 85 84
+script5 3 0
+script5 2 83 82
+script5 3 0
+script5 2 81 80
+script5 3 0
+script5 2 79 78
+script5 3 0
+script5 2 77 76
+script5 3 0
+script5 2 75 74
+script5 3 0
+script5 2 73 72
+script5 3 0
+script5 2 71 70
+script5 3 0
+script5 2 69 68
+script5 3 0
+script5 2 67 66
+script5 3 0
+script5 2 65 64
+script5 3 0
+script5 2 63 62
+script5 3 0
+script5 2 61 60
+script5 3 0
+script5 2 59 58
+script5 3 0
+script5 2 57 56
+script5 3 0
+script5 2 55 54
+script5 3 0
+script5 2 53 52
+script5 3 0
+script5 2 51 50
+script5 3 0
+script5 2 49 48
+script5 3 0
+script5 2 47 46
+script5 3 0
+script5 2 45 44
+script5 3 0
+script5 2 43 42
+script5 3 0
+script5 2 41 40
+script5 3 0
+script5 2 39 38
+script5 3 0
+script5 2 37 36
+script5 3 0
+script5 2 35 34
+script5 3 0
+script5 2 33 32
+script5 3 0
+script5 2 31 30
+script5 3 0
+script5 2 29 28
+script5 3 0
+script5 2 27 26
+script5 3 0
+script5 2 25 24
+script5 3 0
+script5 2 23 22
+script5 3 0
+script5 2 21 20
+script5 3 0
+script5 2 19 18
+script5 3 0
+script5 2 17 16
+script5 3 0
+script5 2 15 14
+script5 3 0
+script5 2 13 12
+script5 3 0
+script5 2 11 10
+script5 3 0
+script5 2 9 8
+script5 3 0
+script5 2 7 6
+script5 3 0
+script5 2 5 4
+script5 3 0
+script5 2 3 2
+script5 3 0
+script5 2 1 0
+script5 3 0
+script6 1 0
+script6 1 1
+script6 3 260 259 258 257 256 255 254 253 252 251 250 249 248 247 246 245 244 243 242 241 240 239 238 237 236 235 234 233 232 231 230 229 228 227 226 225 224 223 222 221 220 219 218 217 216 215 214 213 212 211 210 209 208 207 206 205 204 203 202 201 200 199 198 197 196 195 194 193 192 191 190 189 188 187 186 185 184 183 182 181 180 179 178 177 176 175 174 173 172 171 170 169 168 167 166 165 164 163 162 161 160 159 158 157 156 155 154 153 152 151 150 149 148 147 146 145 144 143 142 141 140 139 138 137 136 135 134 133 132 131 130 129 128 127 126 125 124 123 122 121 120 119 118 117 116 115 114 113 112 111 110 109 108 107 106 105 104 103 102 101 100 99 98 97 96 95 94 93 92 91 90 89 88 87 86 85 84 83 82 81 80 79 78 77 76 75 74 73 72 71 70 69 68 67 66 65 64 63 62 61 60 59 58 57 56 55
+script6 2 53 52 51 50 49 48 47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2
+script6 3 0
+script6 4 0 0 0 2 0 1 2
+script6 5
+script6 2 155 154
+script6 2 149 148
+script6 2 147 146
+script6 2 145 144
+script6 2 143 142
+script6 2 141 140
+script6 2 139 138
+script6 2 137 136
+script6 2 135 134
+script6 2 133 132
+script6 2 131 130
+script6 2 129 128
+script6 2 127 126
+script6 2 125 124
+script6 2 123 122
+script6 2 121 120
+script6 2 119 118
+script6 2 117 116
+script6 2 115 114
+script6 2 113 112
+script6 2 111 110
+script6 2 109 108
+script6 2 107 106
+script6 2 105 104
+script6 2 103 102
+script6 2 101 100
+script6 2 99 98
+script6 2 97 96
+script6 2 95 94
+script6 2 93 92
+script6 2 91 90
+script6 2 89 88
+script6 2 87 86
+script6 2 85 84
+script6 2 83 82
+script6 2 81 80
+script6 2 79 78
+script6 2 77 76
+script6 2 75 74
+script6 2 73 72
+script6 2 71 70
+script6 2 69 68
+script6 2 67 66
+script6 2 65 64
+script6 2 63 62
+script6 2 61 60
+script6 2 59 58
+script6 2 57 56
+script6 2 55 54
+script6 2 51 49
+script6 4 106 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 49 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 104 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 103 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 102 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 101 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 100 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 48 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 98 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 47 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 96 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 46 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 94 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 45 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 92 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 44 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 90 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 43 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 88 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 42 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 86 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 41 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 84 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 40 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 82 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 39 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 80 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 38 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 78 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 37 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 76 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 36 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 74 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 35 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 72 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 34 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 70 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 33 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 68 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 32 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 66 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 31 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 64 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 30 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 62 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 29 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 60 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 28 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 58 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 27 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 56 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 26 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 54 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 25 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 52 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 24 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 50 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 23 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 48 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 22 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 46 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 21 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 44 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 20 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 42 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 19 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 40 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 18 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 38 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 17 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 36 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 16 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 34 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 15 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 32 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 14 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 30 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 13 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 28 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 12 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 26 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 11 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 24 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 10 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 22 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 9 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 20 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 8 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 18 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 7 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 16 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 6 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 14 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 5 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 12 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 4 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 10 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 3 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 8 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 2 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 6 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 1 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 2 2 3 3 1
+script6 4 4 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 3 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 2 0 4 1 8 2 2 7 2 3 6 3 4 1 3 4 0 1 2 2 3 3
+script6 4 0 0 4 1 8 0 2 7 0 3 6 0 4 1 0 2 0 1
+script6 4 0 0 4 1 8 1 2 7 1 3 6 1 4 1 1 2 0 1 1
+script6 5
+script6 2 106 105 104 103 102 101 100 99 98 97 96 95 94 93 92 91 90 89 88 87 86 85 84 83 82 81 80 79 78 77 76 75 74 73 72 71 70 69 68 67 66 65 64 63 62 61 60 59 58 57 56 55 54 53 52 51 50 49 48 47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0
+script6 3 0
+larger
+again/draws
+positions 101
+positions 55
+code 26 21 2 3
+code 28 46 2 8
+code 25 20 2 8
+code 28 34 2 8
+code 21 14 2 8
+code 21 14 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 21 14 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 24 12 2 8
+code 21 14 2 8
+code 21 14 2 8
+code 23 18 2 3
+code 27 33 2 16
+code 19 18 2 3
+code 27 31 2 8
+last 18 20
+code 28 73 2 66
+code 24 13 2 8
+code 26 38 2 64
+code 24 13 2 8
+code 25 23 2 64
+code 24 13 2 8
+code 23 18 2 64
+code 24 13 2 8
+code 23 14 2 24
+last 18 18
+last 18 20

@@ -1,0 +1,24 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# Models of Llama 4's kind in bf16. One commitment serves both variants, which are two functions.
+model Bf16 {
+  numerics = bf16
+  vocab = 262144
+  used_tokens = private
+  private d_model <= 6144
+  private heads <= 48
+  private kv_heads <= 16
+  private d_expert <= 9216
+  private experts <= 152
+  private eps
+  norm = RMSNorm(eps = eps)
+  mlp = MLP(hidden = private <= 18432, act = silu, gated)
+  half = MLP(hidden = d_expert, act = silu, gated)
+  moe = MoE(experts = experts, top_k = 1, router = sigmoid, weight = on_input, expert = half, shared = half)
+  local = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = RoPE(theta = 500000, period = 8192), mask = chunked(8192))
+  global = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = none, temperature = log_position(scale = 0.1, floor = 8192, rounding = apart))
+  three = 3 * [[local, mlp | moe]]
+  body = 12 * (three + [[global, mlp | moe]])
+  layers = body + three | body
+  variant short { context = 8191  softmax = exact_scores }
+  variant long { context = 131072  softmax = rounded_scores }
+}

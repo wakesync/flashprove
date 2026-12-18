@@ -1,0 +1,8 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+# Commits at github.com/AeneasVerif, the compiler that Charon names, the sum of Aeneas's Lean library with aeneas.patch, and that of the crate with its translation.
+aeneas=86158eb2e18944c5225959712efb96bce188f40d
+charon=b104e24fea7d721b71e6c39fd70f26ff20bc0980
+charon_rust=nightly-2026-08-18
+library=7aafd8aa9eb4b16d2cc49ce8cdff9881f51a6bf5090183bacbea49fff5027968
+translated=38051b1f7f021cc0ae3db20c2e48acf2c7de942b372e1d6cc3667f8d702f8852

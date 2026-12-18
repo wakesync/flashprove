@@ -1,0 +1,120 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# A class of three families, for up to 8K tokens. The verifier isn't told which one the model is of.
+model Transformer {
+  numerics = int_transformer
+  range_check = commit_proof
+  vocab = 262144
+  used_tokens = private
+  context = 8191
+  private d_model <= 5632 step 512
+  private kv_heads <= 32 step 4
+  private heads <= 252 step 4
+  private experts <= 512 step 32
+  private d_expert <= 8192 step 128
+  private depth <= 48
+  private rope = RoPE(rotation = private, amplitude = private, table = recurrence)
+  coded = CodedLinear(weights = int(8), max_sum = 7900000, nonlinearity_bound = none)
+  embedding = Embedding(weights = range(low = -4227200, high = 4226943), norm = RMSNorm(eps = private, target_norm = 110592, shift = 24,
+      out = clamped(bits = 14, saturating_bits = 4, flag = none), code = code11x3, residual_gain = private))
+  inner = RMSNorm(eps = private, target_norm = 122880, shift = 29, out = clamped(bits = 14, saturating_bits = 5, flag = none), code = code11x2, residual_gain = none)
+  outer = RMSNorm(eps = private, target_norm = 110592, shift = 37, out = clamped(bits = 14, saturating_bits = 4, flag = none), code = code11x3, residual_gain = private)
+  attn = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, qkv = coded, first_kv = int(23), pos = none | rope,
+      q_scale = private, k_scale = private, q_shift = 24, k_shift = 24, v_shift = 8, q_spectral_bound = implied, k_spectral_bound = implied,
+      score_scale = private, v = clamped(bits = 15, saturating_bits = 6, flag = none), softmax = exp16(17),
+      pv_scale = private, pv_shift = 43, min_reciprocal = 18, out = Linear(weights = int(10)), out_scale = private, norm = inner)
+  act = piecewise_bits(steps = [[3, 15], 3 * [[1, 16]], 2 * [[1, 17]], 4 * [[1, 18]], 2 * [[1, 19]]], coefs = private)
+  shared = MLP(hidden = private <= 32768 step 128, gated, gate_up = coded, gate_scale = private, act = act, shift = 22,
+      down = Linear(weights = int(10)), down_scale = private)
+  mlp = MLP(shared, residual_scale = private, norm = outer)
+  expert = MLP(shared, hidden = d_expert)
+  moe = MoE(experts = experts, top_k = 1, weight = on_input, router = Linear(weights = int(16)), gate = sigmoid11(32),
+      expert = expert, shared = shared, residual_scale = private, norm = outer)
+  head = Head(proj = Linear(weights = int(15)), max_logit = 2078277632, scale = private, shift = 11, mask_bits = 31)
+  layers = depth * [[attn, mlp | moe]]
+}
+
+model Hybrid {
+  numerics = int_hybrid
+  vocab = 262144
+  used_tokens = private
+  context = 8191
+  private d_model <= 5120 step 512
+  private kv_heads <= 32
+  private heads <= 256 step 4
+  private experts <= 512 step 8
+  private top_k <= 24
+  private d_expert <= 8192 step 256
+  private d_shared <= 8192 step 256
+  private groups <= 8
+  private ssm_heads <= 128 step 2
+  private depth <= 48
+  private ssm_eps
+  rms = RMSNorm(out = uint(14), overflow = clamp_high_bits, eps = private)
+  embedding = Embedding(weights = range(low = -4227200, high = 4226943), norm = rms)
+  head = Head(input = codes, weights = int(15), scale = private, shift = 11, max_logit = 2078277632)
+
+  coded = CodedLinear(input = uint(12), bytes = 3, weights = bytes(1), ref_row_norm = 3680)
+  out = Linear(weights = bytes(2), ref_row_norm = 262144)
+  mamba = Mamba2(heads = ssm_heads, groups = groups, head_dim = 64, state = 128, conv = 4, precision = high | low,
+            in_proj = coded, out_high = Linear(weights = bytes(3), ref_row_norm = 9955842), out_low = out, act = silu_tables,
+            dt_scale = private, gate_scale = private, state_floor = private, norm_eps = ssm_eps, scan = standard,
+            residual_scale = private, norm = rms)
+  attn = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, q = coded,
+            kv = Linear(weights = bytes(2), ref_row_norm = 2105344), qkv_out = [int(12), int(13), int(15)],
+            out = out, pos = none, softmax = exp, residual_scale = private, norm = rms)
+  up2 = CodedLinear(input = uint(11), bytes = 2, weights = bytes(1), ref_row_norm = 979)
+  up3 = CodedLinear(input = uint(11), bytes = 3, weights = bytes(1), ref_row_norm = 845)
+  moe = MoE(experts = experts, top_k = top_k, router = sigmoid, router_proj = Linear(weights = bytes(2), ref_row_norm = 260800),
+            router_scale = private, selection_bias, normalize = chosen, gain = private, latent = 1024,
+            latent_in = Linear(weights = bytes(2), ref_row_norm = 23000), latent_out = Linear(weights = bytes(2), ref_row_norm = 131072),
+            expert = MLP(hidden = d_expert, act = relu2_routed, up = up2 | up3, neuron_scale = private,
+                         down = PackedLinear(weights = bytes(1), ref_row_norm = 4100)),
+            shared = MLP(hidden = d_shared, act = relu2_shared, up = coded, down = Linear(weights = bytes(2), ref_row_norm = 196608),
+                         out_scale = private),
+            residual_scale = private, norm = rms)
+  layers = depth * [[mamba, attn | moe] | [attn | moe]]
+}
+
+# Wider than any standard architecture. Converters lay heads of up to 256, windows, norms of q and k, and up to 8 chosen experts into it.
+model General {
+  numerics = int_general
+  vocab = 262144
+  used_tokens = private
+  context = 8191
+  private d_model <= 5632 step 512
+  private heads <= 128 step 4
+  private experts <= 256 step 8
+  private expert_tiles <= 64
+  private depth <= 48
+  private rope_a = RoPE(rotation = private, amplitude = private, table = recurrence, head_sets = 2)
+  private rope_b = RoPE(rotation = private, amplitude = private, table = recurrence, head_sets = 2)
+  outer = RMSNorm(out = int(11), overflow = clamp_high_bits, eps = private, min_rms = private, residual_gain = private)
+  inner = RMSNorm(outer, residual_gain = none)
+  embedding = Embedding(weights = range(low = -4227200, high = 4226943), norm = outer)
+  bias_block = private
+  head = Head(input = values, weights = int(15), scale = private, shift = 11, max_logit = 2078277632)
+
+  ten = Linear(weights = int(10), ref_row_norm = implied)
+  qk = Scale(private) | HeadNorm(eps = private, target = private, weight = private, norm_groups = private)
+  attn = Attention(heads = heads, kv_heads = heads, head_dim = 128,
+           qkv = CodedLinear(input = int(11), bytes = 3, weights = int(8), ref_row_norm = implied), first_kv = int(23),
+           q_norm = qk, k_norm = qk, pos = none | rope_a | rope_b, q_scale = private, k_scale = private, v_out = int(15),
+           pair_mixing = private, mask = causal | window(private 1024 <= 8191), softmax = exp, pv_scale = private, pv_shift = 43, min_reciprocal = 18, out = ten,
+           out_norm = Scale(private) | OutNorm(eps = private, target = private, stats = ten, parallel = private), norm = inner)
+  mlp = TiledMLP(tile = 128, dense_tiles = private <= 256, experts = experts, expert_tiles = expert_tiles, top_k = private 0 <= 8,
+           gate_up = CodedLinear(input = int(11), bytes = 2, weights = int(8), ref_row_norm = implied),
+           gate_scale = private, expert_gate_scale = private, act = piecewise_bits(coefs = private), expert_act = piecewise_bits(coefs = private),
+           tile_scale = private, expert_tile_scale = private, down = ten,
+           out_norm = Scale(private) | OutNorm(eps = private, target = private, stats = Linear(weights = int(8), ref_row_norm = implied)),
+           router = Router(proj = Linear(weights = int(16), ref_row_norm = implied), max_top_k = 8, logit_bias = private, logit_offset = private,
+                           sigmoid_rank_weight = private, selection_bias = private, routing_coefs = private),
+           residual_scale = private, norm = outer)
+  layers = depth * [[attn, mlp]]
+}
+
+model Hidden = Transformer | Hybrid | General {
+  require activations(head_weight = 17, max = 576, tail = [512, 384, 32], checkpoints = 24, row_scalars = 384)
+  require activations(head_weight = 65, max = 1024, tail = [960, 384, 32], checkpoints = 24, row_scalars = 384)
+  require activations(head_weight = 129, max = 1664, tail = [1600, 384, 32], checkpoints = 24, row_scalars = 384)
+  require weights(pair = [1792, 512, 2048], last = [256, 256, 1024])
+}

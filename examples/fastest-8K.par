@@ -1,0 +1,11 @@
+protocol Fastest8K {
+  commitment = Commitment(field = prime128_binary128, code = reed_solomon, hash = blake2b, security = 128, proofs = 16000,
+                          circuit = [12, 5, 28, 40, 5])
+  work = 23
+  batching = whole
+  keys = [Key(name = "to1K", length = 1024, slots = 344, circuit = [14, 5, 40, 64, 11]),
+          Key(name = "to2K", length = 2048, slots = 152, circuit = [14, 5, 42, 76, 11]),
+          Key(name = "to4K", length = 4096, slots = 64, circuit = [14, 6, 38, 68, 11]),
+          Key(name = "to8K", length = 8191, slots = 24, circuit = [15, 5, 39, 50, 7])]
+  shown = [batch_count, places, lengths, renewals]
+}

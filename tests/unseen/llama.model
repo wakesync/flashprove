@@ -1,0 +1,19 @@
+model Unseen {
+  numerics = int_transformer
+  constants = file("llama.constants", 0x6ddeab348fd591db35ccb16040b862662c3580b8a42b5e62cad386784f01a00c)
+  range_check = keygen
+  vocab = 32000
+  d_model = 768
+  context = 4096
+  head = Head(proj = CodedLinear)
+  rope = RoPE(theta = 10000, table = nearest)
+  attention = Attention(heads = 6, kv_heads = 2, head_dim = 128, first_kv = int(23), pos = rope, softmax = exp18)
+  expert = MLP(hidden = 640, gated, act = piecewise)
+  shared = MLP(hidden = 384, gated, act = piecewise)
+  moe = MoE(experts = 16, top_k = 1, weight = on_input, gate = sigmoid10, expert = expert, shared = shared)
+  attention2 = Attention(heads = 6, kv_heads = 2, head_dim = 128, first_kv = int(23), pos = none, softmax = exp18)
+  mlp = MLP(hidden = 1408, gated, act = piecewise)
+  expert2 = MLP(hidden = 256, gated, act = piecewise)
+  moe2 = MoE(experts = 16, top_k = 1, weight = on_input, gate = sigmoid10, expert = expert2, shared = expert)
+  layers = [[attention, moe], [attention2, mlp], [attention, moe2]]
+}

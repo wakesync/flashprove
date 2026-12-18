@@ -1,0 +1,126 @@
+What should I check before buying a used bicycle?
+Start with the frame, since it is the one part that you can't cheaply replace:
+1. **Frame and fork.** Look for cracks near the welds, dents, and paint that has wrinkled after a crash.
+2. **Wheels.** Spin each one. A wobble of more than 2 mm means that it needs truing.
+3. **Chain and gears.** A chain checker costs little. A worn chain usually means a worn cassette too.
+4. **Brakes.** Squeeze hard; the levers shouldn't touch the bar.
+5. **Fit.** Ride it for ten minutes. No price makes up for the wrong size.
+Last, ask for the receipt, and look the frame number up in a register of stolen bikes.
+
+A shop sells pens at 3 for 2 dollars and pads at 1.50 each. What do 12 pens and 5 pads cost, with 8% tax?
+Twelve pens are four packs of three, so they cost 4 x 2 = 8 dollars. Five pads cost 5 x 1.50 = 7.50 dollars. Together that is 15.50 dollars before tax. The tax is 0.08 x 15.50 = 1.24 dollars, so the total is **16.74 dollars**.
+
+Write a Python function that tells whether two words are anagrams.
+Here is a short one:
+```python
+from collections import Counter
+def are_anagrams(a: str, b: str) -> bool:
+    count = lambda word: Counter(c for c in word.lower() if c.isalpha())
+    return count(a) == count(b)
+```
+It ignores case, spaces and punctuation, so `are_anagrams("Dormitory", "dirty room!")` returns `True`. Counting takes time in proportion to the length, where sorting both words would take a little more.
+
+Tell me a very short story about a lighthouse.
+Every evening for thirty-one years, Marit climbed the hundred and six steps and lit the lamp. On the night that the automatic light was switched on, she climbed them anyway, out of habit, and sat beside the humming box with her tea. Near midnight the power failed. She had the old lamp burning in four minutes. Far out, a fishing boat turned a few degrees to the north, and nobody on board ever knew why the light had looked warmer than usual.
+
+Compare tea and coffee in a table.
+| | Tea | Coffee |
+|---|---|---|
+| Caffeine in a cup | 20 to 60 mg | 80 to 120 mg |
+| Water | 70 to 100 C | 90 to 96 C |
+| Time | 2 to 5 minutes | 25 seconds to 4 minutes |
+| Plant | Camellia sinensis | Coffea arabica or canephora |
+| Keeps | a year or more, dry | a month after roasting |
+Both stain teeth, and both count towards the water that you drink in a day.
+
+My neighbour's dog barks all day. How do I bring it up without a quarrel?
+Assume that they don't know, because dogs mostly bark when their owners are out. Pick a calm moment, not one when you are angry, and speak in person if you can. Say what you hear and when: "He barks from about nine until noon, and I work from home." Then ask what they think might help, and offer something yourself, such as a text when it starts. Give it two weeks. If nothing changes, keep a short diary before you go to the landlord or the council.
+
+Give me JSON for three books, with title, author and year.
+```json
+[
+  {"title": "Middlemarch", "author": "George Eliot", "year": 1871},
+  {"title": "Things Fall Apart", "author": "Chinua Achebe", "year": 1958},
+  {"title": "The Tale of Genji", "author": "Murasaki Shikibu", "year": 1010}
+]
+```
+The year of the last one is a guess: it was written in the first years of the eleventh century.
+
+Why did cities grow so fast in the nineteenth century?
+Several changes came together. Better ploughs, drains and crop rotations let fewer hands feed more mouths, so villages had people to spare. Steam freed mills from rivers and drew them to coal, ports and each other, and workers followed the wages. Railways carried grain, milk and bricks over distances that no cart could manage. For decades more people died in cities than were born there, and only newcomers kept them growing. Sewers and clean water, from the 1860s on, changed that, and growth then fed itself.
+
+Is 221 a prime number?
+No. It isn't even, its digits add up to 5 so 3 doesn't divide it, and it doesn't end in 0 or 5. Dividing by 7 leaves 4, and by 11 leaves 1. But 13 x 17 = 221, so it has four divisors: 1, 13, 17 and 221.
+
+
+¿Por qué la luna cambia de forma durante el mes?
+La luna no cambia de forma: lo que cambia es la parte iluminada que vemos desde la Tierra. El sol alumbra siempre la mitad de la luna. Mientras ella gira alrededor de nosotros, en unos veintinueve días y medio, miramos esa mitad desde ángulos distintos. Cuando está entre el sol y la Tierra, su cara oscura nos mira y hablamos de luna nueva. Dos semanas después queda al otro lado, y la vemos entera. Entre una y otra crece y mengua poco a poco.
+
+Comment garder des légumes frais sans réfrigérateur ?
+Rangez les pommes de terre, les oignons et l'ail dans un endroit sombre, sec et aéré, mais jamais ensemble, car les oignons font germer les pommes de terre. Les carottes et les betteraves se conservent plusieurs mois dans une caisse de sable légèrement humide. Pour les herbes et les salades, un linge mouillé suffit pendant deux ou trois jours. Dans les pays chauds, on place un pot de terre dans un autre, avec du sable mouillé entre les deux : l'eau qui s'évapore rafraîchit l'intérieur.
+
+Erkläre mir, wie eine Wärmepumpe funktioniert.
+Eine Wärmepumpe arbeitet wie ein umgekehrter Kühlschrank. In ihren Leitungen fließt ein Mittel, das schon bei niedriger Temperatur verdampft und dabei Wärme aus der Außenluft oder dem Erdreich aufnimmt. Ein Verdichter presst den Dampf zusammen, wodurch er heiß wird. Im Haus gibt er die Wärme an das Heizungswasser ab und wird wieder flüssig. Danach senkt ein Ventil den Druck, und der Kreislauf beginnt von vorn. Aus einer Kilowattstunde Strom werden so meist drei bis vier Kilowattstunden Wärme.
+
+请解释蜜蜂是怎样酿蜜的。
+工蜂飞到花上,用长长的口器吸取花蜜,把它存在体内的蜜囊里。回到蜂巢以后,它把花蜜交给留在巢里的同伴。花蜜在蜜蜂之间传递的时候,混入了能分解糖分的酶。接着,蜜蜂把它放进六角形的蜂房,一起扇动翅膀,让多余的水分慢慢蒸发。等到水分降到五分之一以下,蜂蜜就不容易变质了,蜜蜂便用一层薄薄的蜡把蜂房封好,留作过冬的粮食。一只工蜂一生只能酿出不到一小勺蜂蜜。
+
+Расскажи короткую историю о рыбаке, который нашёл в сети колокол.
+Старый рыбак вышел в море ещё до рассвета. Сеть показалась ему непривычно тяжёлой, и он решил, что поймал большую рыбу. Но среди водорослей лежал позеленевший колокол величиной с ведро. Рыбак отвёз его в деревню, отчистил песком и повесил на столбе у причала. С тех пор в туманные вечера его внучка звонила в колокол, и лодки находили дорогу домой. Никто так и не узнал, с какого корабля он упал, но все считали его своим.
+
+雨の朝の市場の様子を描いてください。
+夜明け前から降り続く雨が、市場の青いテントを叩いている。魚屋の主人は長靴のまま氷を運び、隣の八百屋は濡れた大根を一本ずつ布で拭いて並べる。傘をさした客はいつもより少ないが、足を止めた人には熱いお茶が出される。豆腐屋の湯気が通路に流れ、どこかでラジオが天気予報を読み上げている。昼までには上がるそうですよ、と誰かが言い、みんなが少しだけ空を見上げた。
+
+हमें हाथ क्यों और कैसे धोने चाहिए?
+हमारे हाथ दिन भर दरवाज़ों, पैसों और दूसरे लोगों को छूते हैं, और उन पर ऐसे कीटाणु जमा हो जाते हैं जो आँखों से नहीं दिखते। खाने से पहले और शौचालय के बाद हाथ धोने से पेट और साँस की कई बीमारियाँ रुक जाती हैं। पहले हाथ गीले करें, फिर साबुन लगाकर हथेलियों, उँगलियों के बीच और नाखूनों के नीचे कम से कम बीस सेकंड तक रगड़ें। इसके बाद साफ़ पानी से धोएँ और साफ़ कपड़े से पोंछ लें।
+
+Explique o que um banco faz com o dinheiro das pessoas.
+O banco guarda apenas uma parte do dinheiro que recebe. O resto é emprestado a famílias que compram casas e a empresas que precisam de máquinas ou de mercadorias. Quem pede emprestado paga juros mais altos do que os que o banco paga a quem deposita, e dessa diferença saem os salários, os edifícios e o lucro. Como nem todos levantam o dinheiro no mesmo dia, o sistema funciona. Para os dias maus, a lei obriga o banco a manter reservas, e um fundo garante os depósitos até certo valor.
+
+كيف يمكن لقرية أن تتقاسم ماء بئر واحدة؟
+يجتمع أهل القرية أولاً ويحسبون كم يعطي البئر من الماء في اليوم، في الصيف وفي الشتاء. ثم يتفقون على أن ماء الشرب والطبخ يأتي قبل كل شيء، وبعده سقي الحيوانات، وأخيراً ري الحقول. تأخذ كل أسرة نصيباً بحسب عدد أفرادها، في ساعات معلومة تُكتب على لوح قرب البئر. ويختارون كل سنة شخصين يراقبان الدور ويجمعان مبلغاً صغيراً لإصلاح المضخة. وإذا قلّ المطر اجتمعوا من جديد وخفّضوا الأنصبة جميعاً بالتساوي.
+
+Napisz list studentki do babci, która mieszka daleko.
+Kochana Babciu, minął już miesiąc, odkąd przyjechałam do Krakowa. Pokój jest mały, ale z okna widać kasztan, prawie taki jak u Ciebie za stodołą. Wykłady zaczynają się o ósmej, więc nauczyłam się wstawać bez budzenia. Najtrudniejsza jest chemia, za to w bibliotece poznałam dwie dziewczyny, z którymi uczymy się wieczorami. Próbowałam ugotować Twój żurek, ale wyszedł za kwaśny. Napisz mi, proszę, ile dajesz zakwasu. Przyjadę na święta pociągiem o szóstej. Ściskam Cię mocno.
+
+Kalabalık bir caddeden güvenle geçmek için beş kural yaz.
+Birincisi, her zaman yaya geçidini ya da ışıkları kullan, çünkü sürücüler seni orada bekler. İkincisi, kaldırımın kenarında dur ve önce sola, sonra sağa, sonra yine sola bak. Üçüncüsü, telefonu cebine koy ve kulaklığını çıkar; yaklaşan bir aracı çoğu zaman önce duyarsın. Dördüncüsü, park etmiş arabaların arasından yola çıkma, çünkü kimse seni göremez. Beşincisi, koşmadan ama oyalanmadan yürü ve karşıya varana kadar iki yöne de bakmayı sürdür.
+
+염소 한 마리 때문에 다툰 두 형제 이야기를 들려주세요.
+아버지가 세상을 떠나며 두 형제에게 염소 한 마리를 남겼다. 형은 자기가 먹이를 주었으니 제 것이라 했고, 동생은 자기가 젖을 짰으니 제 것이라 했다. 둘은 사흘 동안 말을 하지 않았고, 그사이 아무도 염소를 돌보지 않았다. 나흘째 아침, 염소는 울타리를 넘어 이웃집 배추밭을 모두 먹어 치웠다. 형제는 함께 배추 값을 물어 주느라 한 달을 일했다. 그 뒤로 형은 아침에, 동생은 저녁에 염소를 돌보았고 젖은 반씩 나누었다.
+
+Perché ci sono due maree al giorno?
+La luna attira l'acqua del mare con più forza sul lato della Terra che le sta di fronte, e con meno forza sul lato opposto. Si formano così due rigonfiamenti: uno verso la luna e uno dall'altra parte, dove l'acqua resta un po' indietro. La Terra ruota sotto entrambi, e ogni costa li attraversa in poco meno di venticinque ore. Anche il sole contribuisce: quando è allineato con la luna le maree sono più ampie, quando forma un angolo retto sono più deboli.
+
+Hãy giải thích vì sao bầu trời có màu xanh.
+Ánh sáng mặt trời trông có vẻ trắng nhưng thật ra gồm nhiều màu. Khi đi qua không khí, ánh sáng va vào các phân tử rất nhỏ và bị tán xạ ra mọi hướng. Màu xanh có bước sóng ngắn nên bị tán xạ mạnh hơn màu đỏ nhiều lần. Vì vậy, nhìn về phía nào ta cũng thấy ánh sáng xanh. Lúc hoàng hôn, ánh sáng phải đi qua lớp không khí dày hơn, phần xanh bị tán xạ gần hết trên đường đi, và bầu trời chuyển sang màu cam và đỏ.
+
+Eleza jinsi ya kupanda mti wa mwembe nyumbani.
+Chagua embe lililoiva vizuri, toa kokwa na ulikaushe kivulini kwa siku mbili. Fungua ganda kwa uangalifu ili upate mbegu iliyo ndani. Chimba shimo mahali penye jua, changanya udongo na samadi iliyooza, kisha weka mbegu sentimita tatu chini ya udongo. Mwagilia maji kila asubuhi katika wiki za kwanza, lakini usiache maji yatuame. Zungushia uzio mdogo ili mbuzi wasile majani machanga. Mti wa mbegu huanza kuzaa baada ya miaka mitano hadi minane.
+
+Поясни, як вакцина навчає імунну систему.
+Вакцина показує організмові безпечний зразок збудника: ослаблений вірус, його частинку або вказівку, як цю частинку виготовити. Клітини імунної системи помічають чужинця, вивчають його форму й починають виробляти антитіла. Через кілька тижнів більшість цих клітин зникає, але лишаються клітини пам'яті. Коли справжній збудник потрапляє в тіло, вони впізнають його за лічені години, і хвороба або не починається зовсім, або минає значно легше.
+
+Γράψε μια σύντομη ιστορία του μετρικού συστήματος.
+Πριν από τη Γαλλική Επανάσταση κάθε πόλη είχε τα δικά της μέτρα, και οι έμποροι έχαναν χρόνο και χρήματα στις μετατροπές. Το 1791 οι επιστήμονες όρισαν το μέτρο ως το ένα δεκάκις εκατομμυριοστό της απόστασης από τον πόλο ως τον ισημερινό. Δύο αστρονόμοι μέτρησαν επί επτά χρόνια το τόξο από τη Δουνκέρκη ως τη Βαρκελώνη. Το 1875 δεκαεπτά κράτη υπέγραψαν τη Σύμβαση του Μέτρου. Σήμερα όλες οι μονάδες ορίζονται από σταθερές της φύσης.
+
+Jelaskan cara membedakan telur segar dan telur lama.
+Isi sebuah mangkuk dengan air dingin, lalu masukkan telur perlahan-lahan. Telur yang segar akan tenggelam dan berbaring di dasar. Telur yang berumur dua atau tiga minggu berdiri dengan ujung tumpul di atas, karena kantong udaranya sudah membesar; telur seperti ini masih aman jika dimasak matang. Telur yang mengapung sebaiknya dibuang. Kalau masih ragu, pecahkan di piring terpisah: kuning telur yang segar bulat dan tinggi, putihnya kental, dan tidak berbau.
+
+Miksi lehdet vaihtavat väriä syksyllä?
+Kesällä lehdissä on paljon vihreää lehtivihreää, jolla puu valmistaa ravintoa auringonvalosta. Kun päivät lyhenevät ja yöt viilenevät, puu purkaa lehtivihreän ja siirtää sen arvokkaat aineet runkoon ja juuriin talven varalle. Silloin näkyviin tulevat keltaiset ja oranssit väriaineet, jotka olivat lehdessä koko ajan. Punainen väri syntyy vasta syksyllä sokerista, varsinkin aurinkoisten päivien ja kylmien öiden jälkeen. Lopuksi lehden kantaan kasvaa korkkikerros, ja lehti putoaa.
+
+چرا نان خمیرترش گاهی سفت و چسبناک می‌شود؟
+معمولاً دلیلش این است که خمیر به اندازهٔ کافی ور نیامده است. اگر خمیرمایه ضعیف باشد یا آشپزخانه سرد، گاز کافی در خمیر جمع نمی‌شود و مغز نان فشرده می‌ماند. پیش از پخت مطمئن شوید که خمیرمایه چند ساعت پس از تغذیه دو برابر می‌شود. فر را خوب داغ کنید و نان را زود بیرون نیاورید. مهم‌تر از همه، دست‌کم یک ساعت صبر کنید تا نان خنک شود، چون بریدن نان داغ مغز آن را خمیر می‌کند.
+
+আকাশে রংধনু কীভাবে তৈরি হয়?
+বৃষ্টির পরে বাতাসে অসংখ্য ছোট জলের ফোঁটা ভেসে থাকে। সূর্যের আলো ফোঁটার ভিতরে ঢোকার সময় বেঁকে যায়, পিছনের দেয়ালে প্রতিফলিত হয়, আর বেরোনোর সময় আবার বাঁকে। প্রতিটি রং একটু আলাদা কোণে বাঁকে, তাই সাদা আলো সাতটি রঙে ভাগ হয়ে যায়। রংধনু দেখতে হলে সূর্যকে পিছনে রেখে বৃষ্টির দিকে তাকাতে হয়। সূর্য যত নিচে থাকে, রংধনু তত বড় দেখায়।
+
+Hoe werkt een sluis in een kanaal?
+Een sluis is een kamer met deuren aan beide kanten, tussen een hoog en een laag stuk water. Een schip dat omhoog wil, vaart bij laag water de kamer in, en de deuren gaan achter hem dicht. Dan opent de sluiswachter schuiven aan de hoge kant, zodat er water instroomt en het schip langzaam stijgt. Staat het water binnen even hoog als buiten, dan gaan de voorste deuren open. Er komt geen pomp aan te pas: het water stroomt vanzelf van hoog naar laag.
+
+อธิบายว่าทำไมน้ำแข็งจึงลอยน้ำ
+เมื่อน้ำเย็นลงจนกลายเป็นน้ำแข็ง โมเลกุลของน้ำจะเรียงตัวเป็นโครงหกเหลี่ยมที่มีช่องว่างอยู่ตรงกลาง โครงนี้กินที่มากกว่าตอนเป็นของเหลวประมาณร้อยละเก้า น้ำแข็งจึงเบากว่าน้ำในปริมาตรที่เท่ากันและลอยขึ้นมา เรื่องนี้สำคัญต่อสิ่งมีชีวิตมาก เพราะในฤดูหนาวน้ำแข็งจะคลุมผิวทะเลสาบเหมือนผ้าห่ม ส่วนน้ำข้างล่างยังเป็นของเหลว ปลาจึงอยู่รอดได้จนถึงฤดูใบไม้ผลิ
+
+Per què els gats ronquen quan estan tranquils?
+El ronc neix a la laringe: uns músculs petits s'obren i es tanquen unes vint-i-cinc vegades per segon mentre el gat respira, tant quan agafa aire com quan el deixa anar. Els gatets comencen a fer-ho als pocs dies de néixer, perquè la mare sàpiga que estan bé. De grans ronquen quan se senten segurs, però també quan tenen por o mal, potser per calmar-se. Per això convé mirar tot el cos de l'animal, i no només escoltar-lo.

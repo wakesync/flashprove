@@ -1,0 +1,17 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# Nemotron 3 Super (NVIDIA, 120B-A12B), as a source. A layer is one block.
+# Left out: the least step of 0.001, which isn't proved, the layers that predict further tokens, and the 1e-20 in the router's divisor.
+model Nemotron {
+  vocab = 131072
+  d_model = 4096
+  context = 262144
+  start_token = 10
+  norm = RMSNorm(eps = 1e-5)
+
+  m = Mamba2(heads = 128, head_dim = 64, state = 128, conv = 4, groups = 8)
+  a = Attention(heads = 32, kv_heads = 2, head_dim = 128, pos = none)
+  e = MoE(experts = 512, top_k = 22, router = sigmoid, selection_bias, normalize = chosen, gain = 5, latent = 1024,
+          expert = MLP(hidden = 2688, act = relu2), shared = MLP(hidden = 5376, act = relu2))
+
+  layers = 3 * [3 * [m, e], m, a, e] + 4 * [4 * [m, e], m, a, e] + 3 * [m, e] + [m, a] + 4 * [e, m] + [e]
+}

@@ -1,42 +1,81 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Lake project of the Lean library. First check this copy:
-#   python3 -B scripts/check.py --only tree
-# Then "lake exe cache get" and "lake build": see CHECKING.md.
-# The main library has every module below its 28 directories, imported or not, and Ladder.lean.
-name = "verifiableInference"
-version = "0.16.0"
-license = "Apache-2.0"
-defaultTargets = ["Library", "AtFullSide"]
+name = "kl"
+defaultTargets = ["Library", "KL", "Check", "Language", "klv", "klq", "klp", "klb", "klt", "klo", "klr", "kld", "kle"]
+weakLeanArgs = ["--tstack=200000"]
 
 [leanOptions]
 pp.unicode.fun = true
 relaxedAutoImplicit = false
 autoImplicit = false
+backward.isDefEq.respectTransparency.types = false
+backward.do.legacy = true
+backward.defeqAttrib.useBackward = true
+backward.inferInstanceAs.wrap = false
+weak.linter.unusedSimpArgs = false
+weak.linter.unusedSectionVars = false
+weak.linter.style.haveILetI = false
+weak.linter.unusedVariables = false
+weak.linter.unusedTactic = false
+weak.linter.unnecessarySeqFocus = false
+weak.linter.unreachableTactic = false
+weak.linter.unnecessarySimpa = false
+weak.linter.deprecated = false
 
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
-rev = "5e932f97dd25535344f80f9dd8da3aab83df0fe6"
+rev = "0df444a360eaa60ab8c11dca51a86af692955474"
 
 [[lean_lib]]
 name = "Library"
-globs = [
-  "Alg.+", "Blocks.+", "Cb.+", "Cm.+", "Code.+", "Compile.+", "CompileK.+", "Cond.+", "Decl.+",
-  "E2E.+", "Fmt.+", "Hash.+", "Hiop.+", "Inst.+", "IntegerModel.+", "Iop.+", "Ior.+", "Johnson.+",
-  "Ladder", "Ladder.+", "OnBytes.+", "Policy.+", "Prob.+", "Rom.+", "Run.+", "ThirdParty.+",
-  "Top.+", "VerifiableInference.+", "ZKCP.+",
-]
+srcDir = "Library"
+roots = ["AsPublished", "Binds", "Cb", "Closeness", "Counting", "Face", "FaceProof", "HashCore", "HashCoreProof", "Hide", "Plain", "Prob", "Quick", "QuickProof", "Theory", "ThirdParty", "VerifiableInference", "ZKCP"]
+globs = ["AsPublished.+", "Binds.+", "Cb.+", "Closeness.+", "Counting.+", "Face.+", "FaceProof.+", "HashCore.+", "HashCoreProof.+", "Hide.+", "Plain.+", "Prob.+", "Quick.+", "QuickProof.+", "Theory.+", "ThirdParty.+", "VerifiableInference.+", "ZKCP.+"]
 
-# A side library, a default target too: Lean compiles its files with a larger thread stack.
 [[lean_lib]]
-name = "AtFullSide"
-globs = ["AtFullSide.+"]
-moreLeanArgs = ["--tstack=131072"]
+name = "KL"
+globs = ["KL.+"]
 
-# The closed lines of the run on shapes at the stored full-size files (ShapeLines/README.md): heavy.
-# No default target. The thread stack: one of its lines ends with "deep recursion" at 128 MiB.
 [[lean_lib]]
-name = "ShapeLines"
-globs = ["ShapeLines.+"]
-moreLeanArgs = ["--tstack=262144"]
+name = "Check"
+
+[[lean_lib]]
+name = "Language"
+globs = ["Language.+"]
+
+[[lean_exe]]
+name = "klv"
+root = "Programs.Klv"
+
+[[lean_exe]]
+name = "klq"
+root = "Programs.Klq"
+
+[[lean_exe]]
+name = "klp"
+root = "Programs.Klp"
+
+[[lean_exe]]
+name = "klb"
+root = "Programs.Klb"
+
+[[lean_exe]]
+name = "klt"
+root = "Programs.Klt"
+
+[[lean_exe]]
+name = "klo"
+root = "Programs.Klo"
+
+[[lean_exe]]
+name = "klr"
+root = "Programs.Klr"
+
+[[lean_exe]]
+name = "kld"
+root = "Programs.Kld"
+
+[[lean_exe]]
+name = "kle"
+root = "Programs.Kle"

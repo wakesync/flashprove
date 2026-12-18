@@ -1,0 +1,7 @@
+protocol Nemotron {
+  commitment = Commitment(field = prime128_binary128, code = reed_solomon, hash = blake2b, security = 128, proofs = 17000)
+  work = 23
+  batching = shared
+  keys = [Key(length = 1024, slots = 288)]
+  shown = [batch_count, places, lengths, renewals]
+}

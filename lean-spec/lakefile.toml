@@ -1,0 +1,67 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+name = "spec"
+# ../readable builds and checks the rest, part of which imports it.
+defaultTargets = ["spec-check", "extra-check"]
+packagesDir = "../lean/.lake/packages"
+weakLeanArgs = ["--tstack=200000"]
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+autoImplicit = false
+backward.isDefEq.respectTransparency.types = false
+backward.do.legacy = true
+backward.defeqAttrib.useBackward = true
+backward.inferInstanceAs.wrap = false
+weak.linter.unusedSimpArgs = false
+weak.linter.unusedSectionVars = false
+weak.linter.style.haveILetI = false
+weak.linter.unusedVariables = false
+weak.linter.unusedTactic = false
+weak.linter.unnecessarySeqFocus = false
+weak.linter.unreachableTactic = false
+weak.linter.unnecessarySimpa = false
+weak.linter.deprecated = false
+
+[[require]]
+name = "kl"
+path = "../lean"
+
+[[lean_lib]]
+name = "Statements"
+globs = ["Statements.+"]
+[lean_lib.leanOptions]
+backward.isDefEq.respectTransparency.types = true
+backward.do.legacy = false
+backward.defeqAttrib.useBackward = false
+backward.inferInstanceAs.wrap = true
+
+[[lean_lib]]
+name = "Theorems"
+globs = ["Theorems.+"]
+[lean_lib.leanOptions]
+backward.isDefEq.respectTransparency.types = true
+backward.do.legacy = false
+backward.defeqAttrib.useBackward = false
+backward.inferInstanceAs.wrap = true
+
+[[lean_lib]]
+name = "Proofs"
+globs = ["Proofs.+"]
+[lean_lib.leanOptions]
+backward.isDefEq.respectTransparency.types = false
+backward.do.legacy = false
+backward.defeqAttrib.useBackward = false
+backward.inferInstanceAs.wrap = true
+
+[[lean_lib]]
+name = "PageAxioms"
+
+[[lean_exe]]
+name = "spec-check"
+root = "DescriptionCheck"
+
+[[lean_exe]]
+name = "extra-check"
+root = "ExtraCheck"

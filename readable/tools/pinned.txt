@@ -1,0 +1,1185 @@
+commands lean-spec/Proofs/Blind/Kernel.lean
+commands lean-spec/Proofs/Bridge/JointSame.lean
+commands lean-spec/Proofs/Bridge/LinkedSame.lean
+commands lean-spec/Proofs/Checks/ScriptsEq.lean
+commands lean-spec/Proofs/Compiler/Rounds.lean
+commands lean-spec/Proofs/Core/Queries.lean
+commands lean-spec/Proofs/Family/Published.lean
+commands lean-spec/Proofs/Family/Rejects.lean
+commands lean-spec/Proofs/Framing/Named.lean
+commands lean-spec/Proofs/Front/Asks.lean
+commands lean-spec/Proofs/Games/Rare.lean
+commands lean-spec/Proofs/Keyed/Reframed.lean
+commands lean-spec/Proofs/Keys/Costs.lean
+commands lean-spec/Proofs/Picked/Source.lean
+commands lean-spec/Proofs/Sites/Asks.lean
+commands lean-spec/Proofs/Under/Sides.lean
+commands lean-spec/Statements/Code/FlashProveSpecTools.lean
+commands lean/KL/AllowDenseValues.lean
+commands lean/KL/AllowWideForward.lean
+commands lean/KL/AllowWideRanges.lean
+commands lean/KL/AllowWideSkeleton.lean
+commands lean/KL/AllowWideValues.lean
+commands lean/KL/ArchNotion.lean
+commands lean/KL/Bf16Plates.lean
+commands lean/KL/Bf16Store.lean
+commands lean/KL/Bf16Words.lean
+commands lean/KL/BridgeLateOk.lean
+commands lean/KL/BroadFront.lean
+commands lean/KL/CcBackHost.lean
+commands lean/KL/CcBackKit.lean
+commands lean/KL/CcBackWide.lean
+commands lean/KL/CcViewKit.lean
+commands lean/KL/CcViewSuper.lean
+commands lean/KL/CcViewWide.lean
+commands lean/KL/DistFast.lean
+commands lean/KL/DslCanonical.lean
+commands lean/KL/DslCatalog.lean
+commands lean/KL/DslDigest.lean
+commands lean/KL/DslElaborate.lean
+commands lean/KL/DslMain.lean
+commands lean/KL/DslSyntax.lean
+commands lean/KL/EvalFiles.lean
+commands lean/KL/EvalFitsMember.lean
+commands lean/KL/EvalLoadInt.lean
+commands lean/KL/EvalMain.lean
+commands lean/KL/EvalPass.lean
+commands lean/KL/EvalRangeGeneral.lean
+commands lean/KL/EvalRequireSame.lean
+commands lean/KL/EvalRunBf16.lean
+commands lean/KL/EvalRunBlocks.lean
+commands lean/KL/EvalRunGeneral.lean
+commands lean/KL/EvalRunHybrid.lean
+commands lean/KL/EvalServe.lean
+commands lean/KL/EvalShow.lean
+commands lean/KL/Ext.lean
+commands lean/KL/FarTwin.lean
+commands lean/KL/FastView.lean
+commands lean/KL/GainedCut.lean
+commands lean/KL/HybridKit.lean
+commands lean/KL/HybridRooms.lean
+commands lean/KL/IntsNorm.lean
+commands lean/KL/KeyedNotion.lean
+commands lean/KL/Lifetime.lean
+commands lean/KL/Main.lean
+commands lean/KL/Mark.lean
+commands lean/KL/MemberBf16Facts.lean
+commands lean/KL/MemberBf16Seen.lean
+commands lean/KL/MemberGeneralAid.lean
+commands lean/KL/MemberGeneralFits.lean
+commands lean/KL/MemberGeneralThin.lean
+commands lean/KL/MemberGeneralTo.lean
+commands lean/KL/MemberHybridRead.lean
+commands lean/KL/ModelPacked.lean
+commands lean/KL/NemKit.lean
+commands lean/KL/Parse.lean
+commands lean/KL/Quicker.lean
+commands lean/KL/ReachMambaPlace.lean
+commands lean/KL/RulesKit.lean
+commands lean/KL/SpecMask.lean
+commands lean/KL/TapePoly.lean
+commands lean/KL/TenText.lean
+commands lean/KL/WideBounds.lean
+commands lean/KL/YardCount.lean
+commands lean/Language/Architecture.lean
+commands lean/Language/Decoding.lean
+commands lean/Language/Regex.lean
+commands lean/Library/AsPublished/Bridge/Maps.lean
+commands lean/Library/Cb/Gen/CodeListRS.lean
+commands lean/Library/Face/Final/DerivedSeedsLaw.lean
+commands lean/Library/HashCoreProof/Base/Primes.lean
+commands lean/Library/HashCoreProof/Block/RangeCore.lean
+commands lean/Library/HashCoreProof/FS/Bits.lean
+commands lean/Library/HashCoreProof/Fast/BinWord.lean
+commands lean/Library/HashCoreProof/Floor/Bounds.lean
+commands lean/Library/HashCoreProof/Long/Chain/Chance.lean
+commands lean/Library/HashCoreProof/Md/NoiseBound.lean
+commands lean/Library/HashCoreProof/RS/List.lean
+commands lean/Library/HashCoreProof/ZK/Lazy.lean
+commands lean/Library/Plain/K/CReal.lean
+commands lean/Library/Quick/NetsNoise.lean
+commands lean/Library/Quick/RunHash.lean
+commands lean/Library/Theory/Cube2/CkV0.lean
+commands lean/Library/Theory/Hl1/HzAvg.lean
+commands lean/Library/Theory/Hl1/HzDraw.lean
+commands lean/Library/Theory/Hl1/HzLine.lean
+commands lean/Library/Theory/Hz/Fields.lean
+commands lean/Library/ThirdParty/ArkLib/Data/CodingTheory/ReedSolomon/MutualCorrelatedAgreement/Ordinary/FactorBudget.lean
+commands lean/Library/ThirdParty/ArkLib/ToMathlib/Combinatorics/Enumerative/IncidenceProduct.lean
+commands lean/Library/ThirdParty/BLAKE2/Blake2bRef.lean
+commands lean/Library/ThirdParty/BoringSSL/Clmul.lean
+commands lean/Library/ThirdParty/Mathlib/Hex.lean
+commands lean/Library/ThirdParty/Mathlib/KSum.lean
+commands lean/Library/ThirdParty/MathlibBackport/Algebra/Polynomial/HasseDeriv.lean
+commands lean/Library/ThirdParty/MathlibBackport/RingTheory/Ideal/GoingUp.lean
+commands lean/Library/ThirdParty/MathlibBackport/RingTheory/Polynomial/HilbertPoly.lean
+commands lean/tools/Axioms.lean
+commands proved/FV/Lower/Monad.lean
+commands proved/FV/Ok.lean
+commands proved/FV/Proof/Carryless.lean
+commands proved/FV/Proof/Ext.lean
+commands proved/FV/Proof/FieldLoop.lean
+commands proved/FV/Proof/OpView.lean
+commands proved/FV/Proof/Steps.lean
+commands proved/FV/Proof/Third.lean
+commands proved/FV/ThirdParty/Triple.lean
+commands readable/Chain/Defined.lean
+commands readable/Chain/Fill.lean
+commands readable/Chain/KeysMath.lean
+commands readable/Chain/LinkMath.lean
+commands readable/Chain/Unread.lean
+commands readable/Direct/Acted.lean
+commands readable/Direct/Attention.lean
+commands readable/Direct/AttentionParts.lean
+commands readable/Direct/BaseWorld.lean
+commands readable/Direct/BatchDoorInside.lean
+commands readable/Direct/ClassBare.lean
+commands readable/Direct/ClassBlock.lean
+commands readable/Direct/ClassData.lean
+commands readable/Direct/ClassFormat.lean
+commands readable/Direct/ClassInteger.lean
+commands readable/Direct/ClassIntsRules.lean
+commands readable/Direct/ClassKeys.lean
+commands readable/Direct/ClassPieces.lean
+commands readable/Direct/ClassPlain.lean
+commands readable/Direct/ClassSees.lean
+commands readable/Direct/ClassWideLayer.lean
+commands readable/Direct/ClassWideRules.lean
+commands readable/Direct/CopiesDeferSum.lean
+commands readable/Direct/DescentWild.lean
+commands readable/Direct/FingerprintTests.lean
+commands readable/Direct/Floor.lean
+commands readable/Direct/HeadTold.lean
+commands readable/Direct/HonestLogic.lean
+commands readable/Direct/Logic.lean
+commands readable/Direct/LongWiden.lean
+commands readable/Direct/Luck.lean
+commands readable/Direct/Masked.lean
+commands readable/Direct/MenuAxes.lean
+commands readable/Direct/MenuBooks.lean
+commands readable/Direct/MenuFarDeal.lean
+commands readable/Direct/MenuFarInts.lean
+commands readable/Direct/MenuFarScored.lean
+commands readable/Direct/MenuGadget.lean
+commands readable/Direct/MenuInts.lean
+commands readable/Direct/MenuMambaGeo.lean
+commands readable/Direct/MenuMambaKit.lean
+commands readable/Direct/MenuMambaScan.lean
+commands readable/Direct/MenuMambaSteps.lean
+commands readable/Direct/MenuMambaWalk.lean
+commands readable/Direct/MenuNormParts.lean
+commands readable/Direct/MenuPart.lean
+commands readable/Direct/MenuSuperAttend.lean
+commands readable/Direct/MenuSuperProject.lean
+commands readable/Direct/MenuSyntax.lean
+commands readable/Direct/MenuViewCuts.lean
+commands readable/Direct/MenuViewKinds.lean
+commands readable/Direct/MenuWide.lean
+commands readable/Direct/MenuZone.lean
+commands readable/Direct/Mute.lean
+commands readable/Direct/NormParts.lean
+commands readable/Direct/Ran.lean
+commands readable/Direct/Relation.lean
+commands readable/Direct/Rule.lean
+commands readable/Direct/ScanFrame.lean
+commands readable/Direct/ScanMath.lean
+commands readable/Direct/Shape.lean
+commands readable/Direct/StageChainMath.lean
+commands readable/Direct/Tells.lean
+commands readable/Direct/Twin.lean
+commands readable/Direct/TwinOver.lean
+commands readable/Direct/Zone.lean
+commands readable/Direct/ZoneGadgets.lean
+commands readable/Direct/ZoneTactics.lean
+commands readable/Dyadic/Declares.lean
+commands readable/Dyadic/Norm.lean
+commands readable/Dyadic/Relation.lean
+commands readable/Dyadic/Rule.lean
+commands readable/Dyadic/Shape.lean
+commands readable/Dyadic/Timetable.lean
+commands readable/Dyadic/Twin.lean
+commands readable/Dyadic/Unread.lean
+commands readable/Floats/DoorInside.lean
+commands readable/Floats/Format.lean
+commands readable/Floats/FormatParts.lean
+commands readable/Gauge/Advice/Chain.lean
+commands readable/Gauge/Advice/Rule.lean
+commands readable/Gauge/Advice/Steps.lean
+commands readable/Gauge/Advice/Twin.lean
+commands readable/Gauge/Ends.lean
+commands readable/Gauge/Rule.lean
+commands readable/Gauge/Steps.lean
+commands readable/Gauge/Twin.lean
+commands readable/Mixed/ExpertsKit.lean
+commands readable/Mixed/Format.lean
+commands readable/Mixed/FormatParts.lean
+commands readable/Mixed/HonestBegin.lean
+commands readable/Mixed/Scan.lean
+commands readable/Mixed/Ways.lean
+commands readable/Modular/Floor.lean
+commands readable/Modular/HonestLogic.lean
+commands readable/Modular/Logic.lean
+commands readable/Modular/Luck.lean
+commands readable/Modular/Rule.lean
+commands readable/Modular/Transcript.lean
+commands readable/Modular/Twin.lean
+commands readable/Protocol/BinaryField.lean
+commands readable/Protocol/Expression.lean
+commands readable/Protocol/Hiding/Facts.lean
+commands readable/Prover/Mind.lean
+commands readable/Runs/Certs/Line.lean
+commands readable/Runs/Certs/Top.lean
+commands readable/Runs/Certs/Twins.lean
+commands readable/Runs/Consts/Class/Exp16.lean
+commands readable/Runs/Consts/Class/Families.lean
+commands readable/Runs/Consts/Class/Lift.lean
+commands readable/Runs/Consts/Class/Quote.lean
+commands readable/Runs/Consts/Class/Shift.lean
+commands readable/Runs/Consts/Class/Swift.lean
+commands readable/Runs/Consts/Class/Whole.lean
+commands readable/Runs/Consts/ClassWalk.lean
+commands readable/Runs/Consts/Copy.lean
+commands readable/Runs/Consts/Curves/Base.lean
+commands readable/Runs/Consts/Derive.lean
+commands readable/Runs/Consts/Digest/Hints.lean
+commands readable/Runs/Consts/Digest/Unfolded.lean
+commands readable/Runs/Consts/Moved.lean
+commands readable/Runs/Consts/Quote.lean
+commands readable/Runs/Consts/Reach.lean
+commands readable/Runs/Consts/Texts/Reading.lean
+commands readable/Runs/Consts/Texts/Told.lean
+commands readable/Runs/Consts/Texts/Under.lean
+commands readable/Runs/Lots/ClassSwift.lean
+commands readable/Runs/Lots/ClassTests.lean
+commands readable/Runs/Lots/ClassWords.lean
+commands readable/Runs/Lots/Jobs.lean
+commands readable/Runs/Lots/Places.lean
+commands readable/Runs/Lots/Plain.lean
+commands readable/Runs/Lots/Read.lean
+commands readable/Runs/Lots/SurveyJobs.lean
+commands readable/Runs/Run/Advice.lean
+commands readable/Runs/Run/AdviceChain.lean
+commands readable/Runs/Run/AdviceCopies.lean
+commands readable/Runs/Run/Chain.lean
+commands readable/Runs/Run/ChainCopies.lean
+commands readable/Runs/Run/ClassCopies.lean
+commands readable/Runs/Run/ClassKeys.lean
+commands readable/Runs/Run/Classes.lean
+commands readable/Runs/Run/Commit.lean
+commands readable/Runs/Run/Control.lean
+commands readable/Runs/Run/Copies.lean
+commands readable/Runs/Run/Far.lean
+commands readable/Runs/Run/Fits.lean
+commands readable/Runs/Run/FloatCopies.lean
+commands readable/Runs/Run/FloatKeys.lean
+commands readable/Runs/Run/Floats.lean
+commands readable/Runs/Run/GaugeCommit.lean
+commands readable/Runs/Run/GaugeCopies.lean
+commands readable/Runs/Run/Gauges.lean
+commands readable/Runs/Run/Hides.lean
+commands readable/Runs/Run/Keys.lean
+commands readable/Runs/Run/Laid.lean
+commands readable/Runs/Run/Large.lean
+commands readable/Runs/Run/Lists.lean
+commands readable/Runs/Run/Mixed.lean
+commands readable/Runs/Run/Packed.lean
+commands readable/Runs/Run/Parts.lean
+commands readable/Runs/Run/Quick.lean
+commands readable/Runs/Run/Risen.lean
+commands readable/Runs/Run/Roots.lean
+commands readable/Runs/Run/Sites.lean
+commands readable/Runs/Run/Texts.lean
+commands readable/Runs/Run/Veils.lean
+commands readable/Runs/Run/Walk.lean
+commands readable/Sets/Bf16/Spec.lean
+commands readable/Sets/Bf16/Terms.lean
+commands readable/Sets/Bf1616K128K/Spec.lean
+commands readable/Sets/Bf1616K128K/Terms.lean
+commands readable/Sets/Bf164KClassifier/Terms.lean
+commands readable/Sets/Bf168K/Terms.lean
+commands readable/Sets/Bf168KAlone/Terms.lean
+commands readable/Sets/Bf168KPacked/Terms.lean
+commands readable/Sets/Bf16Alone/Spec.lean
+commands readable/Sets/Bf16Alone/Terms.lean
+commands readable/Sets/Bf16Classifier/Spec.lean
+commands readable/Sets/Bf16Classifier/Terms.lean
+commands readable/Sets/Bf16Packed/Terms.lean
+commands readable/Sets/Fastest/Data.lean
+commands readable/Sets/Fastest/Digest/Hints.lean
+commands readable/Sets/Fastest/Spec.lean
+commands readable/Sets/Fastest/Terms.lean
+commands readable/Sets/Fastest256K/Terms.lean
+commands readable/Sets/Fastest8K/Terms.lean
+commands readable/Sets/Fastest8KClassifier/Terms.lean
+commands readable/Sets/Fastest8KPacked/Terms.lean
+commands readable/Sets/FastestClassifier/Spec.lean
+commands readable/Sets/FastestClassifier/Terms.lean
+commands readable/Sets/FastestPacked/Terms.lean
+commands readable/Sets/FastestQuiet/Spec.lean
+commands readable/Sets/FastestQuiet/Terms.lean
+commands readable/Sets/Hidden/Data.lean
+commands readable/Sets/Hidden/Entries.lean
+commands readable/Sets/Hidden/Filed.lean
+commands readable/Sets/Hidden/Known.lean
+commands readable/Sets/Hidden/Model.lean
+commands readable/Sets/Hidden/Once.lean
+commands readable/Sets/Hidden/Rules/Tables.lean
+commands readable/Sets/Hidden/Site.lean
+commands readable/Sets/Hidden/Sketch.lean
+commands readable/Sets/Hidden/Spec.lean
+commands readable/Sets/Hidden/Terms.lean
+commands readable/Sets/Hidden128K/Data.lean
+commands readable/Sets/Hidden128K/Entries.lean
+commands readable/Sets/Hidden128K/Filed.lean
+commands readable/Sets/Hidden128K/Known.lean
+commands readable/Sets/Hidden128K/Model.lean
+commands readable/Sets/Hidden128K/Once.lean
+commands readable/Sets/Hidden128K/Rules/Bridged.lean
+commands readable/Sets/Hidden128K/Rules/Tables.lean
+commands readable/Sets/Hidden128K/Site.lean
+commands readable/Sets/Hidden128K/Sketch.lean
+commands readable/Sets/Hidden128K/Spec.lean
+commands readable/Sets/Hidden128K/Terms.lean
+commands readable/Sets/Hidden8K/Data.lean
+commands readable/Sets/Hidden8K/Entries.lean
+commands readable/Sets/Hidden8K/Known.lean
+commands readable/Sets/Hidden8K/Model.lean
+commands readable/Sets/Hidden8K/Once.lean
+commands readable/Sets/Hidden8K/Rules/Tables.lean
+commands readable/Sets/Hidden8K/Site.lean
+commands readable/Sets/Hidden8K/Sketch.lean
+commands readable/Sets/Hidden8K/Spec.lean
+commands readable/Sets/Hidden8K/Terms.lean
+commands readable/Sets/HiddenBf16/Spec.lean
+commands readable/Sets/HiddenBf16/Terms.lean
+commands readable/Sets/HiddenBf168K/Terms.lean
+commands readable/Third/Exponents.lean
+commands readable/Third/HonestLogic.lean
+commands readable/Third/Logic.lean
+commands readable/Third/Luck.lean
+commands readable/Third/Rule.lean
+commands readable/Third/Transcript.lean
+commands readable/Third/Twin.lean
+commands readable/Top.lean
+commands readable/TopTwin.lean
+commands readable/out/written/Sets/Bf1616K128K/Run/Copies.lean
+commands readable/tools/Again.lean
+commands readable/tools/Back.lean
+commands readable/tools/Closed.lean
+commands readable/tools/Doors.lean
+commands readable/tools/Imports.lean
+commands readable/tools/Replay.lean
+door FV.Guarantee.alone
+door FV.Twin.mark_eq
+door KL.Bond.built
+door KL.Door
+door KL.Door.casesOn
+door KL.Door.mk
+door KL.Door.mk._flat_ctor
+door KL.Door.mk.inj
+door KL.Door.mk.injEq
+door KL.Door.mk.noConfusion
+door KL.Door.mk.sizeOf_spec
+door KL.Door.opened
+door KL.Door.opened_lets
+door KL.Door.opened_lets._simp_1
+door KL.Door.rec
+door KL.Door.recOn
+door KL.Door.shut
+door KL.Door.weigh_opened
+door KL.Final.Intake
+door KL.Final.Intake.casesOn
+door KL.Final.Intake.door
+door KL.Final.Intake.mk
+door KL.Final.Intake.mk._flat_ctor
+door KL.Final.Intake.mk.noConfusion
+door KL.Final.Intake.rec
+door KL.Final.Intake.recOn
+door KL.Final.OnRequests.Proof.either
+door KL.Final.OnRequests.Proof.heard
+door KL.Final.OnRequests.Proof.ofCalls
+door KL.Final.OnRequests.Proof.steps
+door KL.Final.OnRequests.program_isItsSteps
+door KL.Final.OnRequests.program_runsTheSteps
+door KL.Final.fromTexts
+door KL.Klp.Rooms.main
+door KL.Klv.SlotsRead
+door KL.Klv.SlotsRead.casesOn
+door KL.Klv.SlotsRead.mk
+door KL.Klv.SlotsRead.mk._flat_ctor
+door KL.Klv.SlotsRead.mk.noConfusion
+door KL.Klv.SlotsRead.rec
+door KL.Klv.SlotsRead.recOn
+door KL.Klv.instSlotsRead
+door KL.Klv.verdicts_calls
+door KL.Klv.verifyHeld_eq
+door KL.Klv.verifyKept_eq
+door KL.Main.Built
+door KL.Main.Built.casesOn
+door KL.Main.Built.mk
+door KL.Main.Built.mk._flat_ctor
+door KL.Main.Built.mk.noConfusion
+door KL.Main.Built.rec
+door KL.Main.Built.recOn
+door KL.Main.instBuilt
+door KL.Main.verify
+door KL.Part.door
+door KL.Part.door._default
+door KL.alone_open
+door KL.counted_open
+entries Aeneas.Std.globalSimpExt
+entries Aeneas.Step.stepSimpExt
+entries Consts.copies
+entries Lean.Compiler.CSimp.ext
+entries Lean.Compiler.LCNF.Specialize.specCacheExt
+entries Lean.Compiler.LCNF.UnreachableBranches.functionSummariesExt
+entries Lean.Compiler.LCNF.baseExt
+entries Lean.Compiler.LCNF.ctorLayoutExt
+entries Lean.Compiler.LCNF.impureSigExt
+entries Lean.Compiler.LCNF.impureTrivialStructureInfoExt
+entries Lean.Compiler.LCNF.impureTypeExt
+entries Lean.Compiler.LCNF.monoExt
+entries Lean.Compiler.LCNF.monoTypeExt
+entries Lean.Compiler.LCNF.specExtension
+entries Lean.Compiler.LCNF.trivialStructureInfoExt
+entries Lean.Compiler.implementedByAttr
+entries Lean.Compiler.inlineAttrs
+entries Lean.Compiler.nospecializeAttr
+entries Lean.Compiler.specializeAttr
+entries Lean.Elab.Command.commandElabAttribute
+entries Lean.Elab.PartialFixpoint.eqnInfoExt
+entries Lean.Elab.Structural.eqnInfoExt
+entries Lean.Elab.Tactic.tacticElabAttribute
+entries Lean.Elab.Term.elabAsElim
+entries Lean.Elab.Term.termElabAttribute
+entries Lean.Elab.WF.eqnInfoExt
+entries Lean.Elab.macroAttribute
+entries Lean.IR.declMapExt
+entries Lean.Linter.deprecatedAttr
+entries Lean.Linter.lintLogExt
+entries Lean.Meta.Ext.extExtension
+entries Lean.Meta.Grind.grindExt
+entries Lean.Meta.Match.Extension.extension
+entries Lean.Meta.coeExt
+entries Lean.Meta.completionBlackListExt
+entries Lean.Meta.congrKindsExt
+entries Lean.Meta.eqnOptionsExt
+entries Lean.Meta.funIndInfoExt
+entries Lean.Meta.instanceExtension
+entries Lean.Meta.matcherLikeExt
+entries Lean.Meta.simpExtension
+entries Lean.Meta.sparseCasesOnInfoExt
+entries Lean.Meta.unificationHintExtension
+entries Lean.Parser.parserExtension
+entries Lean.PrettyPrinter.Delaborator.appUnexpanderAttribute
+entries Lean.aliasExtension
+entries Lean.auxParentProjInfoExt
+entries Lean.auxRecExt
+entries Lean.backwardDefeqAttr
+entries Lean.classExtension
+entries Lean.declRangeExt
+entries Lean.defeqAttr
+entries Lean.deprecatedModuleExt
+entries Lean.docStringExt
+entries Lean.exportedAxiomsExt
+entries Lean.extraModUses
+entries Lean.indirectModUseExt
+entries Lean.inheritDocStringExt
+entries Lean.matchPatternAttr
+entries Lean.metaExt
+entries Lean.methodSpecsAttr
+entries Lean.modPkgExt
+entries Lean.moduleDocExt
+entries Lean.namespacesExt
+entries Lean.neverExtractAttr
+entries Lean.noConfusionExt
+entries Lean.noncomputableExt
+entries Lean.projectionFnInfoExt
+entries Lean.protectedExt
+entries Lean.regularInitAttr
+entries Lean.sparseCasesOnExt
+entries Lean.structureExt
+entries Mathlib.Tactic.ToAdditive.translations
+entries Readable.Advised.denRules
+entries Readable.Direct.Dy.denRules
+entries Readable.Direct.Mod.denRules
+entries Readable.Direct.Thd.denRules
+entries Readable.Direct.denRules
+entries Readable.Gauge.denRules
+entries Simps.structureExt
+entries recExt
+entries reducibilityCore
+entries rustTraitDeclsArray
+entries rust_loop
+entries rust_loop_body
+entries simpsAttr
+entries sineQueNon
+entries specMap
+entries specStatementRegistrationExtension
+entries stepMap
+entries symbolFrequency
+hint KL.Spec.Batch.hint._@.KL.SpecLayout.1192387851._hygCtx._hyg.3
+instance Closeness.Hide.instFintypeUInt8_closeness
+instance Closeness.Hide.instNonemptyUInt8_closeness
+instance Consts.Ascii.instToExprString_lots
+instance Consts.Class.instQuoteCharMkStr1_consts
+instance Consts.Digest.instToExprUInt64_consts
+instance Consts.instHashableSum_lots.{u_1, u_2}
+instance Consts.instToExprArray_consts
+instance Consts.instToExprInt_consts
+instance Consts.instToExprNat_consts
+instance Consts.instToExprSum_lots.{u, v}
+instance Cube.instNonemptyFin65536
+instance Cube2.instNonemptyFin64
+instance FlashProve.Compiler.Star.instCountableUInt8
+instance HashCore.Game.instFiniteUInt8_hashCoreProof
+instance HashCore.instFintypeBitVec
+instance KL.Bridge.instIsDomainZModOfNatNat_kL
+instance KL.Bridge.instLawfulBEqByteArray_kL
+instance KL.Eval.instCoeFunVecForallNat
+instance KL.Even.instCoeForallListNatIntShown
+instance KL.Even.instCoeFunShownForallListNatInt
+instance KL.Final.Sets.instCoeOneModelOneFrame
+instance KL.Final.instCoeOutSetupPublicFiles
+instance KL.Menu.Views.instCoeStringView
+instance KL.Menu.Views.instCoeValueView
+instance KL.Says.Fix.instCoeDecimalReal_kL
+instance KL.Spec.Batch.instCoeOutTiledBroad
+instance KL.Spec.Batch.instCoeOutWideBroad
+instance KL.Spec.Dy.instCoeEx
+instance KL.Tape.instDecidableEqByteArray_kL
+instance KL.Word.instDecidableEqByteArray
+instance KL.instFactPrimeOfBig
+instance Readable.Advised.instCoeFunArrVValues
+instance Readable.Advised.instCoeVV
+instance Readable.Assoc.instCoeFunForallOption_direct
+instance Readable.Direct.Dy.instCoeFunArrVForallListNatF
+instance Readable.Direct.Dy.instCoeFunCoinVForallNatF
+instance Readable.Direct.Dy.instCoeFunLeafVForallListNatF
+instance Readable.Direct.Dy.instCoeVV
+instance Readable.Direct.Halved.toRatCast
+instance Readable.Direct.Mod.instCoeFunArrVForallListNatF
+instance Readable.Direct.Mod.instCoeFunCoinVForallNatF
+instance Readable.Direct.Mod.instCoeFunLeafVForallListNatF
+instance Readable.Direct.Mod.instCoeVV
+instance Readable.Direct.Super.instFactMemStringListConsNil_direct
+instance Readable.Direct.Super.instFactMemStringListConsNil_direct_1
+instance Readable.Direct.Super.instFactMemStringListConsNil_direct_2
+instance Readable.Direct.Thd.instCoeFunArrVForallListNatF
+instance Readable.Direct.Thd.instCoeFunCoinVForallNatF
+instance Readable.Direct.Thd.instCoeFunLeafVForallListNatF
+instance Readable.Direct.instCoeFirstV
+instance Readable.Direct.instCoeFunArrVForallListNatF
+instance Readable.Direct.instCoeFunCoinVForallNatF
+instance Readable.Direct.instCoeFunLeafVForallListNatF
+instance Readable.Direct.instCoeUnitFirst
+instance Readable.Direct.instCoeVV
+instance Readable.Ex.instCoeInt
+instance Readable.Gauge.instCoeFunArrVValues
+instance Readable.Gauge.instCoeVV
+instance Readable.Kernel.Control.instInhabitedStateT.{u_1}
+instance Readable.Menu.Hybrid.instCoeFunPartForallStringTensor
+instance Readable.instCoeAtomTensor
+instance Readable.instCoeCoinEExE
+instance Readable.instCoeCoinEx
+instance Readable.instCoeFunArrForallListIxEx
+instance Readable.instCoeFunCoinForallIxEx
+instance Readable.instCoeFunGridForallStringTensor
+instance Readable.instCoeFunLeafEForallListIxExE
+instance Readable.instCoeFunLeafForallListIxEx
+instance Readable.instCoeLeafArr
+instance Readable.instCoeNatIx
+instance Readable.instCoePlainSeated
+instance Readable.instCoeTiedLeafLeaf
+instance Statements.instCoeMatchesShaped
+opaque Blend.moves128._number_1
+opaque Blend.moves256._number_1
+opaque Blend.moves32._number_1
+opaque Blend.moves64._number_1
+opaque Consts.Class.lift
+opaque Consts.Class.opened
+opaque Consts.Class.quicker
+opaque Consts.Class.quicker.close
+opaque Consts.Class.quicker.gather
+opaque Consts.below
+opaque Consts.copies
+opaque Consts.copy
+opaque Consts.inPieces
+opaque Consts.instToExprValue_consts.toExpr
+opaque Consts.lift
+opaque Consts.members
+opaque Consts.noDefault
+opaque Consts.opened
+opaque Consts.overTree
+opaque Consts.planted
+opaque Consts.quicker
+opaque Consts.quicker.close
+opaque Consts.quicker.gather
+opaque Consts.quotedTree
+opaque Consts.swifter
+opaque Consts.swifter.close
+opaque Consts.swifter.gather
+opaque FV.Low.Contract.Plan.eliminate
+opaque FV.Low.Contract.Plan.grow
+opaque FV.Low.Contract.Plan.together
+opaque FV.Low.Contract.joined
+opaque FV.Low.Encode.seat
+opaque Floats.behind1024._number_1
+opaque Floats.behind2048._number_1
+opaque Floats.behind4096._number_1
+opaque KL.Bridge.below
+opaque KL.Bridge.depth
+opaque KL.Bridge.under
+opaque KL.Bridge.untilEnd
+opaque KL.Dist.Tr.getText
+opaque KL.Dist.Tr.putText
+opaque KL.Dsl.Catalog.instToExprValue.toExpr
+opaque KL.Dsl.Value.misses
+opaque KL.Dsl.instReprExpr.repr
+opaque KL.Dsl.instReprFormula.repr
+opaque KL.Dsl.instReprValue.repr
+opaque KL.Eval.named
+opaque KL.Even.merge.climb
+opaque KL.Fuse.Pad.take
+opaque KL.Fuse.behind
+opaque KL.Klv.readActs
+opaque KL.Klv.readRow
+opaque KL.Klv.ungap
+opaque KL.Main.checksum
+opaque KL.Main.dry
+opaque KL.Ops.getText
+opaque KL.Ops.putText
+opaque KL.Parse.alike
+opaque KL.Parse.key
+opaque KL.Parse.line
+opaque KL.Parse.many
+opaque KL.Parse.numbers
+opaque KL.Parse.past
+opaque KL.Parse.pastAffs
+opaque KL.Parse.pastSubs
+opaque KL.Parse.pushed
+opaque KL.Parse.skip
+opaque KL.Parse.small
+opaque KL.Parse.stop
+opaque KL.Rw.getText
+opaque KL.Rw.putText
+opaque KL.Says.reached
+opaque KL.Shell.relay
+opaque KL.Shell.watch
+opaque KL.Step.getText
+opaque KL.Step.putText
+opaque Quick.byCases
+opaque Quick.copy
+opaque Quick.front
+opaque Readable.Advised.Scope.atoms
+opaque Readable.Advised.Scope.twin
+opaque Readable.Advised.bare
+opaque Readable.Advised.denRules
+opaque Readable.Advised.unlift
+opaque Readable.Direct.Dy.Scope.atoms
+opaque Readable.Direct.Dy.Scope.twin
+opaque Readable.Direct.Dy.bare
+opaque Readable.Direct.Dy.denRules
+opaque Readable.Direct.Dy.unlift
+opaque Readable.Direct.Mod.Scope.atoms
+opaque Readable.Direct.Mod.Scope.twin
+opaque Readable.Direct.Mod.bare
+opaque Readable.Direct.Mod.denRules
+opaque Readable.Direct.Mod.unlift
+opaque Readable.Direct.Scope.atoms
+opaque Readable.Direct.Scope.twin
+opaque Readable.Direct.Thd.Scope.atoms
+opaque Readable.Direct.Thd.Scope.twin
+opaque Readable.Direct.Thd.bare
+opaque Readable.Direct.Thd.denRules
+opaque Readable.Direct.Thd.unlift
+opaque Readable.Direct.bare
+opaque Readable.Direct.denRules
+opaque Readable.Direct.muted
+opaque Readable.Direct.unlift
+opaque Readable.Gauge.Scope.atoms
+opaque Readable.Gauge.Scope.twin
+opaque Readable.Gauge.apart
+opaque Readable.Gauge.bare
+opaque Readable.Gauge.denRules
+opaque Readable.Gauge.unlift
+opaque Readable.Kernel.Advice.«_aux_Run_Advice___elabRules_Readable_Kernel_Advice_command#cut_advice___1».unsafe_impl_2
+opaque Readable.Kernel.Gauged.«_aux_Run_GaugeCommit___elabRules_Readable_Kernel_Gauged_command#cut_gauged_____1».unsafe_impl_2
+opaque Readable.Kernel.Walk.conclude.all
+opaque Readable.Kernel.Walk.dry
+opaque Readable.Kernel.Walk.dry.go
+opaque Readable.Kernel.Walk.head
+opaque Readable.Kernel.Walk.sitesIn
+opaque Readable.Kernel.Walk.«_aux_Run_Parts___elabRules_Readable_Kernel_Walk_command#close__/___1».unsafe_impl_2
+opaque Readable.Kernel.Walk.«_aux_Run_Parts___elabRules_Readable_Kernel_Walk_command#refine___1».unsafe_impl_2
+opaque Readable.Kernel.derive
+opaque Readable.Kernel.«_aux_Run_Chain___elabRules_Readable_Kernel_command#cut_chain____1».unsafe_impl_2
+opaque Readable.Kernel.«_aux_Run_ClassKeys___elabRules_Readable_Kernel_command#cut_plain_____1».unsafe_impl_2
+opaque Readable.Kernel.«_aux_Run_Classes___elabRules_Readable_Kernel_command#cut_class_____1».unsafe_impl_2
+opaque Readable.Kernel.«_aux_Run_Commit___elabRules_Readable_Kernel_command#cut_commit_____1».unsafe_impl_2
+opaque Readable.Kernel.«_aux_Run_Far___elabRules_Readable_Kernel_command#cut_far_____1».unsafe_impl_2
+opaque Readable.Kernel.«_aux_Run_Floats___elabRules_Readable_Kernel_command#cut_floats____1».unsafe_impl_2
+opaque Readable.Kernel.«_aux_Run_Gauges___elabRules_Readable_Kernel_command#cut_gauge_____1».unsafe_impl_2
+opaque Readable.Kernel.«_aux_Run_Texts___elabRules_Readable_Kernel_command#cut_____1».unsafe_impl_2
+opaque Readable.Kernel.«_aux_Run_Texts___elabRules_Readable_Kernel_command#prove__/___1».unsafe_impl_2
+opaque Readable.Menu.Said.valueOf
+opaque Readable.Roll.spelt
+opaque StatementLanguage.Policy.getText
+opaque StatementLanguage.Policy.putText
+opaque StatementLanguage.Regex.getText
+opaque StatementLanguage.Regex.putText
+opaque StatementLanguage.instReprTerm.repr
+opaque kind.carryless
+opaque kind.lanes
+opaque kind.narrow
+opaque kind.pairs
+opaque quick.log
+syntax command Certs.commandTables_ 12587916243744761782
+syntax command Certs.commandTwin_ 219648229067895233
+syntax command Consts.Class.«command#raise_» 6532954930125099295
+syntax command Consts.Class.«command#refold_» 14623636163900456847
+syntax command Consts.«command#copy_» 3090119606039539776
+syntax command Consts.«command#joined_» 1142236648048629883
+syntax command Consts.«command#known___» 7516249785170798042
+syntax command Consts.«command#known_» 12531791408156837482
+syntax command Consts.«command#lift_but__» 2260998330563512237
+syntax command Consts.«command#lift_» 6781086488460042898
+syntax command Consts.«command#memo_» 12238231596116322595
+syntax command Consts.«command#pieces___» 11374452286638187901
+syntax command Consts.«command#surveyed___» 5693966088948208744
+syntax command Consts.«command#surveyed_» 9330735510770576489
+syntax command KL.Dist.Fast.commandAgain_ 13380890455312958314
+syntax command KL.Eval.commandLoadable_ 8862218192874757917
+syntax command KL.Parse.commandText_of_ 6763708381690171462
+syntax command Quick.«command#deriveStrictLate_:=__» 12986611887960870015
+syntax command Readable.Advised.commandTwinA_ 15554683400197440872
+syntax command Readable.Advised.commandTwin_overA_ 11145713583980254829
+syntax command Readable.Advised.commandTwin_pageA_ 11183499252757304364
+syntax command Readable.Advised.commandTwin_structureA_ 13484259656003759643
+syntax command Readable.Direct.Dy.commandInheritD_ 7339718013009444807
+syntax command Readable.Direct.Dy.commandInherit_structureD_ 7072615738644623026
+syntax command Readable.Direct.Dy.commandInherit_typeD_ 1470374971970822915
+syntax command Readable.Direct.Dy.commandTwinD_ 12616815327053557071
+syntax command Readable.Direct.Dy.commandTwin_pageD_ 1795030364696197118
+syntax command Readable.Direct.Dy.commandTwin_structureD_ 4891697840895859654
+syntax command Readable.Direct.Mind.«commandAt_hint__:_=>_» 16432336005542074403
+syntax command Readable.Direct.Mod.commandInheritM_ 8606546433075154094
+syntax command Readable.Direct.Mod.commandInherit_structureM_ 14807920821604464760
+syntax command Readable.Direct.Mod.commandInherit_typeM_ 9401711530409925203
+syntax command Readable.Direct.Mod.commandTwinM_ 4424971389953281421
+syntax command Readable.Direct.Mod.commandTwin_pageM_ 536819611057617716
+syntax command Readable.Direct.Mod.commandTwin_structureM_ 3003751508005264606
+syntax command Readable.Direct.Thd.commandInheritT_ 5278759048794732246
+syntax command Readable.Direct.Thd.commandInherit_structureT_ 12115143809034533776
+syntax command Readable.Direct.Thd.commandInherit_typeT_ 7631021098814236797
+syntax command Readable.Direct.Thd.commandTwinT_ 12933756529647733614
+syntax command Readable.Direct.Thd.commandTwin_pageT_ 11762083484772992335
+syntax command Readable.Direct.Thd.commandTwin_structureT_ 1278316044176150846
+syntax command Readable.Direct.commandMute_ 3331821377673787353
+syntax command Readable.Direct.commandTwin_ 11241057644916685852
+syntax command Readable.Direct.commandTwin_over_ 6564075132314516186
+syntax command Readable.Direct.commandTwin_page_ 5730931833232713900
+syntax command Readable.Direct.commandTwin_structure_ 14354020180648662777
+syntax command Readable.Gauge.commandTwinG_ 6806226197101278952
+syntax command Readable.Gauge.commandTwin_overG_ 7049326037285154427
+syntax command Readable.Gauge.commandTwin_pageG_ 3963074564683038092
+syntax command Readable.Gauge.commandTwin_structureG_ 11548267999411208210
+syntax command Readable.Kernel.Advice.«command#cut_advice__» 13971862817409322965
+syntax command Readable.Kernel.Gauged.«command#cut_gauged____» 14683012901657584593
+syntax command Readable.Kernel.Walk.«command#close__/__» 7829674817413968013
+syntax command Readable.Kernel.Walk.«command#refine__» 10369792556326601149
+syntax command Readable.Kernel.«command#conclude__» 3926664466033400621
+syntax command Readable.Kernel.«command#control_» 6432856677284999406
+syntax command Readable.Kernel.«command#cut____» 15878677906451619216
+syntax command Readable.Kernel.«command#cut_chain___» 12266062534839819189
+syntax command Readable.Kernel.«command#cut_class____» 2382897955589233942
+syntax command Readable.Kernel.«command#cut_commit____» 7622846971481968078
+syntax command Readable.Kernel.«command#cut_far____» 2570939065932539110
+syntax command Readable.Kernel.«command#cut_floats___» 13695784343238946753
+syntax command Readable.Kernel.«command#cut_gauge____» 16701009693296843157
+syntax command Readable.Kernel.«command#cut_plain____» 7538160157181542154
+syntax command Readable.Kernel.«command#plain_» 5512177965728898954
+syntax command Readable.Kernel.«command#prove__/__» 13355147865535618326
+syntax command Readable.Kernel.«command#rise_/_» 381596762564724598
+syntax command Readable.Kernel.«command#steer_» 7422027156411459035
+syntax term Certs.«termCertificate%_» 8624506944733993565
+syntax term Consts.Class.«termChars%_» 5824780296127609173
+syntax term Cube2.Ck.V.«term_%._» 16842614867121008328
+syntax term Cube2.Ck.V.«term_*._» 10920711654897257920
+syntax term Cube2.Ck.V.«term_+._» 8458713881720457670
+syntax term Cube2.Ck.V.«term_-._» 7001800005133820528
+syntax term Cube2.Ck.V.«term_/._» 7194081027615046263
+syntax term Cube2.Ck.V.«term_<<._» 13127217683920992558
+syntax term Cube2.Ck.V.«term_>>._» 14770578496792298881
+syntax term Cube2.Ck.V.«term_^._» 4560481561465061247
+syntax term Cube2.Ck.V.«term♮_» 15204918932648187927
+syntax term KL.Broad.termListed 17143888516814859457
+syntax term KL.Eval.Bf16.termHas__ 15670973739724733625
+syntax term KL.Eval.Int.termAmplitudesByPair 4905761634885722897
+syntax term KL.Eval.Int.termCodedProjection 16121285696825979546
+syntax term KL.Eval.Int.termOneAmplitude 17605299489042491320
+syntax term KL.Eval.Int.termPlainProjection 922084285948802150
+syntax term KL.Eval.«termSerial%_» 12339637136845249205
+syntax term KL.Main.«termChecksum%_» 11316157708704454157
+syntax term KL.Reach.MambaRules.termWhole₁ 5467564712966722367
+syntax term KL.Reach.MambaRules.termW₁ 13550402213189610093
+syntax term KL.Reach.MambaRules.termγ₁ 11632052136594140449
+syntax term KL.Reach.MambaRules.termρ₁ 1747618711067403853
+syntax term KL.Reach.MambaRules.termτ₁ 14708072771254441787
+syntax term KL.Super.MambaRules.termW₀ 6108957994806562227
+syntax term KL.Super.MambaRules.termρ₀ 5648805499724536324
+syntax term KL.Super.MambaRules.termτ₀ 2395135826869921945
+syntax term KL.Wide.termInside 16232885461161666507
+syntax term KSum.termℕ 198465704091211156
+syntax term KSum.«term∏_∈Range_,_» 9026195624749813024
+syntax term KSum.«term∑_∈Range_,_» 12762347655005896238
+syntax term Proofs.Blind.Kernel.«termSame%_» 6119566235569369055
+syntax term Proofs.Framing.«termKernel%_» 15845480486075454347
+syntax term Readable.Advised.termIgnored_ 17715518571023666826
+syntax term Readable.Advised.«termValue%_» 9979373383128865829
+syntax term Readable.Direct.Dy.termNames_ofD 11259872641665460311
+syntax term Readable.Direct.termNames_of 18232288423546783898
+syntax term Readable.Direct.termStands 1817443671924774891
+syntax term Readable.Direct.«term_∌_» 4154033002371896268
+syntax term Readable.Direct.«term_≺_» 2824841152420780329
+syntax term Readable.Direct.«term_≼_» 5891499606815180873
+syntax term Readable.Gauge.termUnseen_ 5310863717748241879
+syntax term Readable.Kernel.«termControl%___» 16650517147463981503
+syntax term Readable.Kernel.«termRightly%» 5751265597842714944
+syntax term Readable.Menu.termKeys!_ 4733698939062709585
+syntax term Readable.«termArrE_<_,;_» 12110954612477305633
+syntax term Readable.«termArr_<_,;_» 7017737901188880407
+syntax term Readable.«termChoices%_» 6017419742864824415
+syntax term Readable.«termSumE_<_,;_» 6271815051938109572
+syntax term Readable.«termSum_<_,;_» 4444209021507732525
+syntax term Tie.«term_⦃_=>_⦄ok» 11453619725582206073
+syntax term Tie.«term_⦃_⦄ok» 1166065210900647021
+syntax term «termAtFiles%_» 15249284493801884024
+syntax term «termByKernel%_» 12112583429149547234
+syntax term «termMethods%_» 9491151678766777317
+syntax term «termUnfolded%__» 14017617424768379039
+takes Emit.Guarantee Proofs.Closed
+takes Emit.Guarantee Proofs.Closed.V
+takes Emit.Guarantee Proofs.Closed.cut
+takes Emit.Guarantee Proofs.Closed.indexCommitments
+takes Emit.Guarantee Proofs.Closed.parts
+takes Emit.Guarantee Proofs.Closed.runKeyed
+takes Emit.Guarantee Proofs.Closed.separated
+takes Emit.Guarantee Proofs.ClosedTwin
+takes Emit.Guarantee Proofs.ClosedTwin.runTwinKeyed
+takes Emit.Guarantee Proofs.ClosedTwin.toSameWeightsVerifierDescription
+takes Emit.Guarantee Proofs.Extra.EqualStamps.keyIn
+takes Emit.Guarantee Readable.Emit.Accepts
+takes Emit.Guarantee Readable.Emit.Collide
+takes Emit.Guarantee Readable.Emit.head
+takes Emit.Guarantee Readable.Emit.slotsOf
+takes Emit.Guarantee Readable.Emit.twinHead
+takes Emit.Guarantee Readable.Room
+takes Emit.Guarantee Readable.Room.In
+takes Emit.Guarantee Readable.Room.Twins
+takes Emit.Guarantee Readable.Room.bytecode
+takes Emit.Guarantee Readable.Room.emitted
+takes Emit.Guarantee Readable.Room.setup
+takes Emit.Guarantee Readable.filesOn
+takes Emit.Same Readable.Committed.alone
+takes Emit.Same Readable.Hidden.mk
+takes Emit.Same Readable.Hiding.mk
+takes Emit.Same Readable.Key
+takes Emit.Same Readable.Key.digest
+takes Emit.Same Readable.Key.hashed
+takes Emit.Same Readable.Key.kept
+takes Emit.Same Readable.Key.readsBack
+takes Emit.Same Readable.Key.side
+takes Emit.Same Readable.Key.unlabelled
+takes Emit.Same Readable.Labels
+takes Emit.Same Readable.Labels.batchIndexLabel
+takes Emit.Same Readable.Labels.batchLabel
+takes Emit.Same Readable.Labels.files
+takes Emit.Same Readable.Labels.proofLabel
+takes Emit.Same Readable.Labels.states
+takes Emit.Same Readable.Room
+takes Emit.Same Readable.Room.emitted
+takes Emit.Same Readable.Room.key
+takes Emit.Same Readable.Room.labels
+takes Emit.Same Readable.Room.root
+takes Emit.Same Readable.Room.twin
+takes Emit.Same Readable.Room.twinLabels
+takes Emit.Same Readable.Rooted
+takes Emit.Same Readable.Toss
+takes Proofs.Bridge.Boxes Statements.Surface.ProofBound.chosen
+takes Proofs.Bridge.Boxes Statements.Surface.SharedProof.old
+takes Proofs.Family.IsPublished Proofs.Closed
+takes Proofs.Family.IsPublished Proofs.Closed.Partly
+takes Proofs.Family.IsPublished Proofs.Closed.V
+takes Proofs.Family.IsPublished Proofs.Closed.Whole
+takes Proofs.Family.IsPublished Proofs.Closed.claim
+takes Proofs.Family.IsPublished Proofs.Closed.separated
+takes Proofs.Family.IsPublished Readable.ExpandedTwin
+takes Proofs.Family.IsPublished Readable.ExpandedTwin.protocol
+takes Proofs.Family.IsPublished Readable.Room
+takes Proofs.Family.IsPublished Readable.Room.In
+takes Proofs.Family.IsPublished Readable.Room.bytecode
+takes Proofs.Family.IsPublished Readable.Room.root
+takes Proofs.Family.IsPublished Readable.Room.setup
+takes Proofs.Family.IsPublished Readable.Room.written
+takes Proofs.Family.IsPublished Readable.Rooted
+takes Proofs.Family.IsPublished Readable.Spoken
+takes Proofs.Family.IsPublished Readable.SpokenTogether
+takes Proofs.Family.IsPublished Readable.twinVerifierOf
+takes Proofs.Family.IsPublished Readable.verifierOf
+takes Proofs.Family.IsPublished Statements.Published.Expands
+takes Proofs.Family.Joined Readable.Room
+takes Proofs.Family.Joined Readable.Room.Agree
+takes Proofs.Family.Joined Readable.Room.conforms
+takes Proofs.Family.Joined Readable.Room.twinConforms
+takes Proofs.Family.Programs Proofs.Closed.V
+takes Proofs.Family.Programs Proofs.Closed.pack
+takes Proofs.Family.Programs Proofs.ClosedTwin
+takes Proofs.Family.Programs Readable.Entrant.toRoster
+takes Proofs.Family.Programs Readable.Room
+takes Proofs.Family.Programs Readable.Room.written
+takes Proofs.Family.Programs Readable.Rooted
+takes Proofs.Family.Programs Readable.Roster
+takes Proofs.Family.Programs Readable.Roster.Built
+takes Proofs.Family.Programs Readable.Roster.Built.closed
+takes Proofs.Family.Programs Readable.Roster.Built.closedTwin
+takes Proofs.Family.Programs Readable.Roster.HasRoot
+takes Proofs.Family.Programs Readable.Roster.spec
+takes Proofs.Family.Programs Statements.Published.family
+takes Statements.Code.CompareBoxes Readable.Room
+takes Statements.Code.CompareBoxes Readable.Room.written
+takes Statements.Code.Earlier.PublishedRooms Readable.Room
+takes Statements.Code.Earlier.PublishedRooms Readable.filesOn
+takes Statements.Code.Earlier.PublishedRooms Sets.Bf16.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Bf1616K128K.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Bf164KClassifier.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Bf168K.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Bf168KAlone.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Bf168KPacked.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Bf16Alone.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Bf16Classifier.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Bf16Packed.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Fastest.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Fastest256K.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Fastest8K.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Fastest8KClassifier.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Fastest8KPacked.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.FastestClassifier.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.FastestPacked.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.FastestQuiet.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Hidden.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Hidden128K.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.Hidden8K.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.HiddenBf16.rooms
+takes Statements.Code.Earlier.PublishedRooms Sets.HiddenBf168K.rooms
+takes Statements.Code.Earlier.PublishedRooms import Proofs.Earlier.Published
+takes Statements.Code.Earlier.PublishedRooms import Sets.Bf16.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Bf1616K128K.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Bf1616K128KTotals.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Bf164KClassifier.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Bf168K.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Bf168KAlone.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Bf168KPacked.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Bf16Alone.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Bf16Classifier.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Bf16Packed.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Fastest.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Fastest256K.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Fastest8K.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Fastest8KClassifier.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Fastest8KPacked.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.FastestClassifier.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.FastestPacked.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.FastestQuiet.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Hidden.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Hidden128K.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.Hidden8K.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.HiddenBf16.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Sets.HiddenBf168K.Rooms
+takes Statements.Code.Earlier.PublishedRooms import Top.Published
+takes Statements.Code.LinkedBoxes Proofs.linkedAt
+takes Statements.Code.LinkedBoxes import Proofs.Family.BuiltLinked
+takes Statements.Code.PublishedBoxes Readable.Expanded.protocol
+takes Statements.Code.PublishedBoxes Readable.Room
+takes Statements.Code.PublishedBoxes Readable.verifierOf
+takes Statements.Code.PublishedBoxes Statements.ExplicitProtocol.rejecting
+takes Statements.Code.PublishedBoxes Statements.Published.Expands
+takes Statements.Code.PublishedBoxes Statements.Published.expanded
+takes Statements.Code.PublishedBoxes Statements.Published.jointProvers
+takes Statements.Code.PublishedBoxes import Proofs.Family.Built
+takes Statements.Code.PublishedClasses Sets.Bf16.contents
+takes Statements.Code.PublishedClasses Sets.Bf16.spec
+takes Statements.Code.PublishedClasses Sets.Bf1616K128K.contents
+takes Statements.Code.PublishedClasses Sets.Bf1616K128K.spec
+takes Statements.Code.PublishedClasses Sets.Bf16Alone.contents
+takes Statements.Code.PublishedClasses Sets.Bf16Alone.spec
+takes Statements.Code.PublishedClasses Sets.Bf16Classifier.contents
+takes Statements.Code.PublishedClasses Sets.Bf16Classifier.spec
+takes Statements.Code.PublishedClasses Sets.Fastest.contents
+takes Statements.Code.PublishedClasses Sets.Fastest.spec
+takes Statements.Code.PublishedClasses Sets.FastestClassifier.contents
+takes Statements.Code.PublishedClasses Sets.FastestClassifier.spec
+takes Statements.Code.PublishedClasses Sets.FastestQuiet.contents
+takes Statements.Code.PublishedClasses Sets.FastestQuiet.spec
+takes Statements.Code.PublishedClasses Sets.Hidden.contents
+takes Statements.Code.PublishedClasses Sets.Hidden.spec
+takes Statements.Code.PublishedClasses Sets.Hidden128K.contents
+takes Statements.Code.PublishedClasses Sets.Hidden128K.spec
+takes Statements.Code.PublishedClasses Sets.Hidden8K.contents
+takes Statements.Code.PublishedClasses Sets.Hidden8K.spec
+takes Statements.Code.PublishedClasses Sets.HiddenBf16.contents
+takes Statements.Code.PublishedClasses Sets.HiddenBf16.spec
+takes Statements.Code.PublishedClasses import Sets.Bf16.Spec
+takes Statements.Code.PublishedClasses import Sets.Bf1616K128K.Spec
+takes Statements.Code.PublishedClasses import Sets.Bf16Alone.Spec
+takes Statements.Code.PublishedClasses import Sets.Bf16Classifier.Spec
+takes Statements.Code.PublishedClasses import Sets.Fastest.Spec
+takes Statements.Code.PublishedClasses import Sets.FastestClassifier.Spec
+takes Statements.Code.PublishedClasses import Sets.FastestQuiet.Spec
+takes Statements.Code.PublishedClasses import Sets.Hidden.Spec
+takes Statements.Code.PublishedClasses import Sets.Hidden128K.Spec
+takes Statements.Code.PublishedClasses import Sets.Hidden8K.Spec
+takes Statements.Code.PublishedClasses import Sets.HiddenBf16.Spec
+takes Statements.Code.RestrictedBoxes Proofs.narrowAt
+takes Statements.Code.RestrictedBoxes Proofs.restrictedAt
+takes Statements.Code.RestrictedBoxes import Proofs.Family.BuiltRestricted
+takes Statements.Code.RustBox Readable.Room
+takes Statements.Code.RustBox Readable.Room.bytecode
+takes Statements.Code.RustBox import Emit.Bytecode
+takes Statements.Code.SlotsBoxes Readable.Room
+takes Statements.Code.SlotsBoxes Readable.verifierOf
+takes Statements.Code.TwinsBoxes Readable.ExpandedTwin.protocol
+takes Statements.Code.TwinsBoxes Readable.Room
+takes Statements.Code.TwinsBoxes Readable.twinVerifierOf
+takes Statements.Code.TwinsBoxes Statements.ExplicitSameWeights.rejecting
+takes Statements.Code.TwinsBoxes Statements.Published.Expands
+takes Statements.Code.TwinsBoxes Statements.Published.expandedTwin
+takes Statements.Code.TwinsBoxes import Proofs.Family.BuiltTwins
+takes Statements.Surface.Code.Classes Sets.Bf16.contents
+takes Statements.Surface.Code.Classes Sets.Bf16.spec
+takes Statements.Surface.Code.Classes Sets.Bf1616K128K.contents
+takes Statements.Surface.Code.Classes Sets.Bf1616K128K.spec
+takes Statements.Surface.Code.Classes Sets.Bf16Alone.contents
+takes Statements.Surface.Code.Classes Sets.Bf16Alone.spec
+takes Statements.Surface.Code.Classes Sets.Bf16Classifier.contents
+takes Statements.Surface.Code.Classes Sets.Bf16Classifier.spec
+takes Statements.Surface.Code.Classes Sets.Fastest.contents
+takes Statements.Surface.Code.Classes Sets.Fastest.spec
+takes Statements.Surface.Code.Classes Sets.FastestClassifier.contents
+takes Statements.Surface.Code.Classes Sets.FastestClassifier.spec
+takes Statements.Surface.Code.Classes Sets.FastestQuiet.contents
+takes Statements.Surface.Code.Classes Sets.FastestQuiet.spec
+takes Statements.Surface.Code.Classes Sets.Hidden.contents
+takes Statements.Surface.Code.Classes Sets.Hidden.spec
+takes Statements.Surface.Code.Classes Sets.Hidden128K.contents
+takes Statements.Surface.Code.Classes Sets.Hidden128K.spec
+takes Statements.Surface.Code.Classes Sets.Hidden8K.contents
+takes Statements.Surface.Code.Classes Sets.Hidden8K.spec
+takes Statements.Surface.Code.Classes Sets.HiddenBf16.contents
+takes Statements.Surface.Code.Classes Sets.HiddenBf16.spec
+takes Statements.Surface.Code.Interpreter Proofs.Closed.runKeyed
+takes Statements.Surface.Code.Interpreter Proofs.ClosedTwin.runTwinKeyed
+takes Statements.Surface.Code.Interpreter import Proofs.Closed.AnyKeys
+takes Statements.Surface.Code.Interpreter import Proofs.Closed.TwinKeys
+takes Statements.Surface.Code.Programs Readable.Committed.alone
+takes Statements.Surface.Code.Programs Readable.Key
+takes Statements.Surface.Code.Programs Readable.Key.safeguard
+takes Statements.Surface.Code.Programs Readable.Key.unlabelled
+takes Statements.Surface.Code.Programs Readable.Key.weights
+takes Statements.Surface.Code.Programs Readable.Labels
+takes Statements.Surface.Code.Programs Readable.Labels.files
+takes Statements.Surface.Code.Programs Readable.Labels.states
+takes Statements.Surface.Code.Programs Readable.Room
+takes Statements.Surface.Code.Programs Readable.Room.key
+takes Statements.Surface.Code.Programs Readable.Room.labels
+takes Statements.Surface.Code.Programs Readable.Room.text
+takes Statements.Surface.Code.Programs Readable.Room.twinning
+takes Statements.Surface.Code.Programs Readable.Room.written
+takes Theorems.PublishedExpand Statements.Published.Expands
+takes Top Readable.Committed.commit
+takes Top Readable.Conform.Author
+takes Top Readable.Conform.conform
+takes Top Readable.Conform.filesIn
+takes Top Readable.Conform.inputsOf
+takes Top Readable.Conform.instCircuits
+takes Top Readable.Conform.whole
+takes Top Readable.Free
+takes Top Readable.Free.files
+takes Top Readable.Free.indexCommitments
+takes Top Readable.Free.mk
+takes Top Readable.Free.safeguard
+takes Top Readable.Free.weights
+takes Top Readable.Inputs
+takes Top Readable.Inputs.hottest
+takes Top Readable.Inputs.lineup
+takes Top Readable.Inputs.scores
+takes Top Readable.Inputs.slots
+takes Top Readable.Inputs.terms
+takes Top Readable.Key
+takes Top Readable.Key.BatchComputes
+takes Top Readable.Key.CommitComputes
+takes Top Readable.Key.batch
+takes Top Readable.Key.parameters
+takes Top Readable.Key.safeguard
+takes Top Readable.Key.shape
+takes Top Readable.Key.shared
+takes Top Readable.Key.weights
+takes Top Readable.Named
+takes Top Readable.Named.mk
+takes Top Readable.Program
+takes Top Readable.Program.oneFile
+takes Top Readable.key
+takes Top Readable.translatedOf
+takes TopRooms Readable.Committed.commit
+takes TopRooms Readable.Key
+takes TopRooms Readable.Key.batch
+takes TopRooms Readable.Key.compares
+takes TopRooms Readable.Key.decides
+takes TopRooms Readable.Key.safeguard
+takes TopRooms Readable.Key.weights
+takes TopRooms Readable.Program
+takes TopRooms Readable.Room
+takes TopRooms Readable.Room.describes
+takes TopRooms Readable.Room.labels
+takes TopRooms Readable.Room.lists
+takes TopRooms Readable.Room.root
+takes TopRooms Readable.Room.twin
+takes TopRooms Readable.Room.twinDescribes
+takes TopRooms Readable.Room.twinLabels
+takes TopRooms Readable.Rooted
+takes TopTwin Readable.Choices
+takes TopTwin Readable.Committed
+takes TopTwin Readable.Committed._sizeOf_inst
+takes TopTwin Readable.Conform.Author
+takes TopTwin Readable.Conform.Author.choices
+takes TopTwin Readable.Conform.conformTwin
+takes TopTwin Readable.Conform.filesIn
+takes TopTwin Readable.Conform.inputsOf
+takes TopTwin Readable.Conform.instCircuits
+takes TopTwin Readable.Conform.joined
+takes TopTwin Readable.Conform.twinned
+takes TopTwin Readable.Free
+takes TopTwin Readable.Free._sizeOf_inst
+takes TopTwin Readable.Free.files
+takes TopTwin Readable.Free.indexCommitments
+takes TopTwin Readable.Free.mk
+takes TopTwin Readable.Free.weights
+takes TopTwin Readable.Inputs
+takes TopTwin Readable.Inputs._sizeOf_inst
+takes TopTwin Readable.Key
+takes TopTwin Readable.Key.CommitComputes
+takes TopTwin Readable.Key._sizeOf_inst
+takes TopTwin Readable.Key.twinParameters
+takes TopTwin Readable.Key.weights
+takes TopTwin Readable.Named
+takes TopTwin Readable.Named.mk
+takes TopTwin Readable.Worded
+takes TopTwin Readable.Worded.free
+takes TopTwin Readable.Worded.inputs
+takes TopTwin Readable.Worded.keys
+takes TopTwin Readable.Worded.laid
+takes TopTwin Readable.checker
+takes TopTwin Readable.described
+takes TopTwin Readable.fromText
+takes TopTwin Readable.twinKey
+takes TopTwin Readable.twinOf

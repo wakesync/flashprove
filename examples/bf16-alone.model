@@ -1,0 +1,24 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# Models like Llama in bf16, up to these sizes, on a commitment that no long key shares.
+model Bf16 {
+  numerics = bf16
+  vocab = 262144
+  used_tokens = private
+  context = 8192
+  softmax = exact_scores
+  private d_model <= 6144
+  private heads <= 48
+  private kv_heads <= 16
+  private d_expert <= 9216
+  private experts <= 152
+  private eps
+  private depth <= 51
+  norm = RMSNorm(eps = eps)
+  mlp = MLP(hidden = private <= 18432, act = silu, gated)
+  half = MLP(hidden = d_expert, act = silu, gated)
+  moe = MoE(experts = experts, top_k = 1, router = sigmoid, weight = on_input, expert = half, shared = half)
+  rope = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = RoPE(theta = 500000))
+  plain = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = none)
+  late = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = none, temperature = log_position(scale = 0.1, floor = 8192, rounding = joint))
+  layers = depth * [[rope | plain | late, mlp | moe]]
+}

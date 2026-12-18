@@ -1,0 +1,18 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# Llama 4 Maverick (Meta), the text model, as a source. Left out: the vision encoder and its adapter.
+model Maverick {
+  vocab = 202048
+  d_model = 5120
+  context = 1048576
+  start_token = 200000
+  norm = RMSNorm(eps = 1e-5)
+
+  local = Attention(heads = 40, kv_heads = 8, head_dim = 128, pos = RoPE(theta = 500000), mask = chunked(8192))
+  global = Attention(heads = 40, kv_heads = 8, head_dim = 128, pos = none,
+                     temperature = log_position(scale = 0.1, floor = 8192))
+  half = MLP(hidden = 8192, act = silu, gated)
+  mlp = MLP(hidden = 16384, act = silu, gated)
+  moe = MoE(experts = 128, top_k = 1, router = sigmoid, weight = on_input, expert = half, shared = half)
+
+  layers = 12 * [[local, mlp], [local, moe], [local, mlp], [global, moe]]
+}

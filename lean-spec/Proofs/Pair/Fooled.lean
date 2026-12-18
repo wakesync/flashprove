@@ -1,0 +1,62 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+import Statements.RarelyFooled
+import Proofs.Core.Fooled
+
+/-! The games with a picker, for any indexer and any commitments. -/
+
+noncomputable section
+open scoped ENNReal Classical
+namespace Proofs.Pair
+open Statements Proofs.Core Proofs.Games KL.Picked
+open VerifiableInference.RandomizedOracleAlgorithm
+
+theorem fooled {Parameters Cs : Type} {Keys Answer : Parameters → Type} {ix : ∀ x, DeterministicAlgorithm (Option (Keys x))} {X : Type} {Wins δ} (game : KL.Picked.Game 8 (X := X) Wins δ) {loud all}
+    (index : ∀ pp, Asks (ix pp).toSrc.asExperimentStep loud all) {ε : ℕ → ℝ≥0∞} (le : ∀ n, δ (n + loud) (n + all) ≤ ε n) (name : Cs → List Commitment) (short : ∀ C, (name C).length ≤ 8)
+    {check : ∀ pp, Keys pp → Cs → Answer pp → DeterministicAlgorithm Bool} {Wrong : ∀ pp, Cs → Trace → Answer pp → Prop}
+    (sends : ∀ pp keys C (a : Answer pp), ∃ x : Option X, ∀ h Q, keys ∈ (ix pp).evaluate h → DeterministicAlgorithm.evaluate h (check pp keys C a) = true →
+      Wrong pp C Q a → ∃ y ∈ x, Wins h (name C) Q y) :
+    Statements.RarelyFooled ix ε check Wrong := by
+  intro n₀ n₁ n₂ picker
+  choose sent wins using sends
+  let Out := Option (Σ pp, Keys pp × (Cs × Bounded n₂ (Answer pp)))
+  let first : RandomizedAlgorithm Out := picker.1 >>= fun x => (ix x.1).toRandomized >>= fun made =>
+    made.elim (pure none) fun keys => (x.2 keys).1 >>= fun c => pure (some ⟨x.1, keys, c⟩)
+  have run : picker.run ix = first.withTrace := congrArg RandomizedAlgorithm.withTrace (bind_congr fun ⟨_, _⟩ => bind_congr fun | none | some _ => rfl)
+  rw [run]
+  let prover (c : Out) : RandomizedAlgorithm (Option X) := c.elim (pure none) fun c => sent c.1 c.2.1 c.2.2.1 <$> c.2.2.2.1
+  have few {α n} {a : RandomizedAlgorithm α} (k : a.QueryBound n) : Asks a.toSrc n n := .of ((RandomizedAlgorithm.queryBound_toSrc ..).2 k)
+  have bind {α β l n l' n'} {a : RandomizedAlgorithm α} {f : α → RandomizedAlgorithm β} (u : Asks a.toSrc l n) (v : ∀ x, Asks (f x).toSrc l' n') : Asks (a >>= f).toSrc (l + l') (n + n') := by
+    rw [RandomizedAlgorithm.toSrc_bind]; exact u.bind v
+  refine le_trans (MeasureTheory.lintegral_mono fun h => ?_) ((game (n₀ + (loud + (n₁ + 0)) + 0) (n₀ + (all + (n₁ + 0)) + 0) n₂ Out Unit _ ((·, ()) <$> first).toSrc.toCommitAndProve
+    (fun c => (prover c.1).toSrc.toCommitAndProve) ?_ (fun c => (queryBound_toCommitAndProve ..).2 ((RandomizedAlgorithm.queryBound_toSrc ..).2 ?_))
+    (fun c => c.1.elim [] fun c => name c.2.2.1) (fun _ a => a) fun c => ?_).trans (le_of_eq_of_le (congrArg₂ δ (by omega) (by omega)) (le _)))
+  · rw [KL.Keyed.Proof.Sound.stages, run_toCommitAndProve_withTrace, RandomizedAlgorithm.run_withTrace_toSrc, Steps.logged_map, PMF.bind_map, RandomizedAlgorithm.run_bind]
+    refine bind_le_on (first.withTrace.run h) fun ⟨c, Q⟩ m => ?_
+    replace m : c ∈ (first.run h).support := log_support m
+    obtain _ | ⟨pp, keys, C, next⟩ := c
+    · simp
+    have made : keys ∈ (ix pp).evaluate h := by
+      simp only [first, RandomizedAlgorithm.run_bind, PMF.mem_support_bind_iff, DeterministicAlgorithm.run_toRandomized, PMF.mem_support_pure_iff, exists_eq_left] at m
+      obtain ⟨⟨pp', next⟩, -, m⟩ := m
+      dsimp only at m
+      cases e : (ix pp').evaluate h <;> rw [e] at m
+      · cases (PMF.mem_support_pure_iff ..).1 m
+      simp only [Option.elim_some, RandomizedAlgorithm.run_bind, PMF.mem_support_bind_iff, RandomizedAlgorithm.run_pure, PMF.mem_support_pure_iff] at m
+      obtain ⟨_, -, ⟨⟩⟩ := m; exact e
+    simp only [prover, Function.comp, Option.elim_some, run_toCommitAndProve, RandomizedAlgorithm.run_toSrc, RandomizedAlgorithm.run_bind, RandomizedAlgorithm.run_map, PMF.bind_map,
+      DeterministicAlgorithm.run_toRandomized, PMF.pure_bind, RandomizedAlgorithm.run_pure]
+    refine outer_bind_le _ fun a => ?_
+    simp only [Function.comp, PMF.toOuterMeasure_pure_apply]
+    split
+    · next k => rw [if_pos (by exact wins pp keys C a h Q made k.1 k.2)]
+    · exact bot_le
+  · rw [ofCommitAndProve_toCommitAndProve]
+    refine bind (bind (few picker.2) fun ⟨pp, next⟩ => bind (DeterministicAlgorithm.toSrc_toRandomized _ ▸ index pp) ?_) fun _ => .done _
+    rintro (_ | keys)
+    exacts [(Asks.done _).mono (Nat.zero_le _) (Nat.zero_le _), bind (few (next keys).2) fun _ => .done _]
+  · obtain ⟨_ | c, _⟩ := c
+    exacts [by cases n₂ <;> trivial, (queryBound_map ..).2 c.2.2.2.2]
+  · obtain ⟨_ | c, _⟩ := c; exacts [Nat.zero_le _, short _]
+
+end Proofs.Pair

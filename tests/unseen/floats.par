@@ -1,0 +1,7 @@
+protocol Floats {
+  commitment = Commitment(field = prime128_binary128, code = reed_solomon, hash = blake2b, security = 128, proofs = 16000)
+  work = 23
+  batching = whole
+  keys = [Key(length = 2304, slots = 16)]
+  shown = [batch_count, places, lengths, renewals]
+}

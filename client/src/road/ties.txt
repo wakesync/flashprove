@@ -1,0 +1,7 @@
+booked default
+8192 score 1 toy ints 1
+4096 score 1 toy exact 1
+8192 score 1 toy ints 1 joined 2
+8192 score 1 200000 1780e61d624538f010cfe4f60c41c2851341996193b08450bba19bcf3d7cb2e7 # fastest
+4096 score 1 null 738c5cc1a7871a292378813e6a4ca412a5c19ae20f5d8bdaa7a19f6deb14457e 2e3ebcba6e563d5370463161815e1140aafb544aeebf2306a1cb2fc18a90fc3e # bf16
+4096 score 1 null ff0f8fcaad775e14a6cdebc2da2eda605d85a21a3987e4c349408eb4c247468b # bf16-alone

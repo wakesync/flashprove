@@ -1,0 +1,22 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# The shape of Llama 4 Maverick in integers. All but the weights is public.
+# Each block ends in a residual sum and an RMSNorm, whose numbers are in the file of constants.
+model Fastest {
+  numerics = int_transformer
+  # Formats, and numbers that were fitted to the weights. ./fp convert writes them, and ./fp full puts them in.
+  constants = file("fastest.constants", 0x80ee3f308bd1997cb180b5551d1d7a5cdb241df323cb17d2740cf904678af757)
+  range_check = keygen
+  vocab = 202048
+  d_model = 5120
+  context = 262144
+
+  soft = blockwise(exp18, chunk = 8192, block = 2048)
+  local = Attention(heads = 40, kv_heads = 8, head_dim = 128, first_kv = int(23), softmax = soft,
+                    pos = RoPE(theta = 500000, table = nearest, period = 8192), mask = chunked(8192))
+  global = Attention(local, pos = none, mask = causal, temperature = log_position(scale = 0.1, floor = 8192))
+  half = MLP(hidden = 8192, gated, act = piecewise)
+  mlp = MLP(hidden = 16384, gated, act = piecewise)
+  moe = MoE(experts = 128, top_k = 1, weight = on_input, gate = sigmoid10, expert = half, shared = half)
+  head = Head(proj = CodedLinear)
+  layers = 12 * [[local, mlp], [local, moe], [local, mlp], [global, moe]]
+}

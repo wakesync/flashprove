@@ -1,0 +1,11 @@
+protocol Hidden128K {
+  commitment = Commitment(field = prime128_binary128, code = reed_solomon, hash = blake2b, security = 128, proofs = 17000,
+                          circuit = [17, 6, 13, 54, 33])
+  work = 23
+  batching = whole
+  keys = [Key(name = "to16K", length = 16384, slots = 8, circuit = [16, 5, 41, 62, 71]),
+          Key(name = "to32K", length = 32768, slots = 4, circuit = [16, 5, 44, 72, 72]),
+          Key(name = "to64K", length = 65536, slots = 2, circuit = [16, 6, 51, 74, 73]),
+          Key(name = "to128K", length = 131072, slots = 1, circuit = [17, 3, 32, 48, 38])]
+  shown = [batch_count, places, lengths, renewals]
+}

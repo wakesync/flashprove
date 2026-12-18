@@ -1,0 +1,7 @@
+examples/bf16-alone.model
+examples/bf16-alone.constraints
+examples/bf16-8K-alone.par
+readable/Sets/Bf16Alone/choices/ranges
+readable/Sets/Bf168K/choices/to1K
+readable/Sets/Bf168K/choices/to2K
+readable/Sets/Bf168K/choices/to4K

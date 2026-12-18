@@ -1,0 +1,27 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# Two families, for the class of TINY=1 tests/menu.py. tests/narrowed.py puts the frame's own blocks in place of the lines with "frame".
+model Transformer {
+  used_tokens = private
+  private d_model <= 256 step 256
+  private heads <= 8 step 4
+  private kv_heads <= 4 step 4
+  private depth <= 3
+  private experts = 16 | 8
+  frame ints
+  attn = Attention(own_Attention, heads = heads, kv_heads = kv_heads, pos = none | angles)
+  mlp = MLP(own_MLP, hidden = private <= 256 step 128)
+  moe = MoE(own_MoE, experts = experts, expert = MLP(own_expert, hidden = 128), shared = MLP(own_shared, hidden = private <= 384 step 128))
+  layers = depth * [[attn, mlp | moe]]
+}
+
+model Hybrid {
+  used_tokens = private
+  d_model = 256
+  frame super
+  m = Mamba2(own_Mamba2, heads = 2, groups = 1, precision = high | low)
+  a = Attention(own_Attention, heads = 4, kv_heads = 1)
+  e = MoE(own_MoE, experts = 2, top_k = 1, expert = MLP(own_expert, hidden = 256), shared = MLP(own_shared, hidden = 256))
+  layers = [[m, a], e, [m, e]] | [[m, a]]
+}
+
+model Tiny = Transformer | Hybrid

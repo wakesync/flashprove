@@ -1,0 +1,11 @@
+protocol LongBf16 {
+  commitment = Commitment(field = prime128_binary128, code = reed_solomon, hash = blake2b, security = 128, proofs = 16000,
+                          circuit = [13, 7, 30, 36, 4])
+  work = 24
+  batching = whole
+  keys = [Key(name = "bf16-16K", length = 16384, slots = 8),
+          Key(name = "bf16-32K", length = 32768, slots = 4),
+          Key(name = "bf16-64K", length = 65536, slots = 2),
+          Key(name = "bf16-128K", length = 131072, slots = 1)]
+  shown = [batch_count, places, lengths, program, renewals]
+}

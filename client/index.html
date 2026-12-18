@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- Copyright 2026 Anthropic PBC
+     SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Check replies</title>
+<style>
+  body { font: 1rem/1.5 system-ui; max-width: 42rem; margin: 2rem auto; padding: 0 1rem }
+  fieldset { border: 0; margin: 0; padding: 0 }
+  label { display: grid; margin: 1rem 0 }
+  label:has([type=checkbox]) { display: block }
+  pre { white-space: break-spaces; overflow-wrap: anywhere }
+  pre div { padding-left: 4ch; text-indent: -4ch; max-height: 15rem; overflow: auto; border-bottom: 1px solid #8884 }
+  h3 { overflow-wrap: anywhere; position: sticky; top: 0; z-index: 1; background: CanvasText; color: Canvas; max-height: 40vh; overflow: auto }
+</style>
+<h1>Check replies</h1>
+<p>The check runs in this tab, and uploads nothing. It gives the verdict of check.py, without Lean's verifier. The dark bar on top has the verdict, and the lines below can hold the provider's text. It sees folders as they were when you picked them. This browser keeps what it has found.
+<form method="dialog"><fieldset name="all">
+  <h2>Your own</h2>
+  <label>Your home folder (never one from someone else, nor an unpacked key with a file pins), or a verifier key's folder from someone whom you trust <input name="own" type="file" webkitdirectory required></label>
+  <label>With a key: the file of commitments and the key's digest <input name="pins" type="file"></label>
+  <label>With a key: your requests and their replies <input name="requests" type="file"></label>
+  <label>With a key: the folder text, if the file has its digest <input name="text" type="file" webkitdirectory></label>
+  <label>The folder of the verifier's programs, from anyone. Without it, if no home has them, they are fetched, which tells this page's server the key <input name="programs" type="file" webkitdirectory></label>
+  <label><input name="once" type="checkbox"> Check the commit proofs alone (with a key: in the provider's public folder)</label>
+  <label><input name="exact" type="checkbox"> Only exact replies pass</label>
+  <label><input name="take_padded" type="checkbox"> Don't look for padded replies</label>
+  <label><input name="close" type="checkbox"> End this group of requests</label>
+  <label><input name="toy" type="checkbox" autocomplete="off"> Allow toys, whose proofs have no security</label>
+  <h2>From the provider</h2>
+  <label>The folder with the answer, or with several <input name="given" type="file" webkitdirectory></label>
+  <button>Check</button>
+</fieldset></form>
+<h3 role="status"></h3>
+<pre></pre>
+<script type="module">
+  import { check, hex, named } from "./check.mjs";
+  import { ask, CORES, served } from "./out/door.mjs";
+  const [form] = document.forms;
+  // A reply is the provider's text: the verdict stays in view above it, each line has a box of its own, and only the road starts one at the left edge.
+  const show = (...lines) => {
+    const rows = lines.map(x => Object.assign(document.createElement("div"), { textContent: (x.length >> 17 ? x.slice(0, 2 ** 17) + " (cut here)" : x).replace(/[^\P{C}\n]|[^\P{Z} ]|\p{M}{9,}/gu, "\ufffd") }));
+    document.querySelector("h3").textContent = rows.at(-1)?.textContent ?? "";
+    document.querySelector("pre").replaceChildren(...rows);
+  };
+  const parts = Promise.all(["road.wasm", "out/fv.wasm", "out/programs.sums"].map(name => fetch(name).then(x => x.arrayBuffer())));
+
+  async function run() {
+    const [own, given, text, programs] = ["own", "given", "text", "programs"].map(key => [...form[key].files].map(file => [file.webkitRelativePath, file]));
+    const files = named(own, given, Object.fromEntries(["pins", "requests"].map(key => [key, form[key].files[0]])), form.once.checked, text, programs);
+    const [road, wasm, list] = await parts;
+    if (!programs.length && ![...files.keys()].some(name => name.startsWith("fv-"))) await served(list, files).catch(() => {});
+    const { vouched, ...pins } = JSON.parse(await files.get("pins").text());
+    const place = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(pins)))), home = !files.has("requests") && [...files.keys()].some(name => name.startsWith("keep/"));
+    const kept = await (await navigator.storage.getDirectory().catch(() => { throw Error("this window can't keep files. Use one that isn't private.") })).getDirectoryHandle(place, { create: true });
+    const brought = await files.get("notes")?.text() ?? "";
+    files.delete("notes");
+    for await (const [name, file] of kept) {  // A write that broke off leaves an empty file, or a part beside it.
+      const x = await file.getFile();
+      if (x.size && !name.endsWith(".crswap") && !files.has(decodeURIComponent(name))) files.set(decodeURIComponent(name), x);
+    }
+    const keep = async (name, text) => new Blob([text]).stream().pipeTo(await (await kept.getFileHandle(encodeURIComponent(name), { create: true })).createWritable());
+    const store = { notes: [...new Set([brought, await files.get("notes")?.text()].join("\n").split("\n"))].join("\n") + "\n", keep: (name, text) => (home || /^(notes$|heads\/)/.test(name)) && keep(name, text) };
+    const { lines } = await check({ road, proved: { ask, CORES, wasm, list } }, files, { once: form.once.checked, close: form.close.checked, exact: form.exact.checked, take_padded: form.take_padded.checked, show: home, toy: form.toy.checked }, store);
+    return lines;
+  }
+
+  form.oninput = form.own.oninvalid = () => show();
+  form.onsubmit = async () => {
+    const began = performance.now();
+    form.all.disabled = true;
+    show("Checking");
+    const lines = await run().catch(why => ["NO VERDICT: " + why.message]);
+    show(Math.round(performance.now() - began) + " ms", ...lines);
+    for (const x of form.querySelectorAll("[type=file]")) x.value = "";  // A browser lists a folder once, so a later check picks anew.
+    form.all.disabled = form.close.checked = false;
+  };
+</script>

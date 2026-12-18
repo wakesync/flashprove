@@ -1,0 +1,80 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+/- The axioms under the earlier forms of the theorems of the page. Proofs/Bridge/Back proves them from the forms on the page, with the exceptions that it names. -/
+import Theorems.CoreComplete
+import Proofs.Earlier.Theorems.Published
+import Proofs.Earlier.Theorems.PublishedGames
+import Proofs.Earlier.Theorems.PublishedGamesClasses
+import Proofs.Earlier.Theorems.PublishedGamesJoint
+import Proofs.Earlier.Theorems.PublishedGamesRestricted
+import Proofs.Earlier.Theorems.PublishedGamesRunning
+import Proofs.Earlier.Theorems.PublishedGamesRust
+import Proofs.Earlier.Theorems.PublishedGamesSlots
+import Proofs.Earlier.Theorems.PublishedGamesTwins
+import Proofs.Earlier.Theorems.PublishedGamesTwinsCompare
+import Proofs.Earlier.Theorems.PublishedRequests
+import Proofs.Earlier.Theorems.PublishedRunning
+import Proofs.Earlier.Theorems.PublishedSample
+import Proofs.Earlier.Theorems.PublishedSlots
+import Proofs.Earlier.Theorems.PublishedTwins
+#print axioms Statements.checkAllInSteps
+#print axioms Statements.publishedSecretsAreMembers
+#print axioms Statements.publishedKeysPass
+#print axioms Statements.publishedClaimsAreNotEmpty
+#print axioms Statements.publishedArgumentsAreKnowledgeSound
+#print axioms Statements.publishedArgumentsAreComplete
+#print axioms Statements.publishedArgumentsAreZeroKnowledge
+#print axioms Statements.explicitVerifiersDecideAsCompiled
+#print axioms Statements.publishedClassesAreOfFiles
+#print axioms Statements.publishedWeightsAreInteroperable
+#print axioms Statements.publishedBlocksShareValidRequest
+#print axioms Statements.publishedSublayerTypesShareValidRequest
+#print axioms Statements.jointProversAreCompleteAndZeroKnowledge
+#print axioms Statements.staggeredProversAreCompleteAndZeroKnowledge
+#print axioms Statements.jointProversMayDiscloseLater
+#print axioms Statements.jointProversMayOpenSlots
+#print axioms Statements.batchProversHaveQueryBounds
+#print axioms Statements.linkedProversAreCompleteAndZeroKnowledge
+#print axioms Statements.linkedProversMayDiscloseLater
+#print axioms Statements.linkedProversHideUnderPublishedReference
+#print axioms Statements.restrictedProversAreCompleteAndZeroKnowledge
+#print axioms Statements.restrictedBoundEnforcingProversAreZeroKnowledge
+#print axioms Statements.linkedProversFindBatchesProvable
+#print axioms Statements.sameSimulatorGivesIndistinguishability
+#print axioms Statements.secretSeedsPreserveZeroKnowledge
+#print axioms Statements.mixingPreservesZeroKnowledge
+#print axioms Statements.abortingAndPrecomputingPreserveZeroKnowledge
+#print axioms Statements.onlyRenewalStepsChangeProverStates
+#print axioms Statements.publishedBoundEnforcingProversAreZeroKnowledge
+#print axioms Statements.delayedDisclosurePreservesProofs
+#print axioms Statements.refusalsPreserveZeroKnowledge
+#print axioms Statements.missingProofsAreRejected
+#print axioms Statements.fewInstancesLeakLittle
+#print axioms Statements.rustVerifierAcceptsNoMore
+#print axioms Statements.acceptedOutputsAreOneOfFew
+#print axioms Statements.cachedVerifierAcceptsNoMore
+#print axioms Statements.publishedCommitProofsAreSoundOnMatrices
+#print axioms Statements.commitmentsAnnouncedInStages
+#print axioms Statements.publishedSlotsBindRequests
+#print axioms Statements.publishedKnowledgeSoundBesideBitsCheck
+#print axioms Statements.publishedChecksCombineByBatchDigest
+#print axioms Statements.explicitSlotVerifiersDecideAsCompiled
+#print axioms Statements.publishedSlotOpeningIsZeroKnowledge
+#print axioms Statements.publishedLateSlotOpeningIsZeroKnowledge
+#print axioms Statements.publishedSameWeightsArgumentsAreKnowledgeSound
+#print axioms Statements.publishedSameWeightsArgumentsAreCompleteAndZeroKnowledge
+#print axioms Statements.publishedArgumentsMeetOlderNotion
+#print axioms Statements.publishedExactScoresMeetFirstNotion
+#print axioms Statements.publishedRequestsFollowClaims
+#print axioms Statements.disclosureNeedsNoQueries
+#print axioms Statements.publishedSharedWeightsRepresentMembers
+#print axioms Statements.publishedClassIsTheSample
+#print axioms Statements.publishedWeightsAreFew
+#print axioms Statements.verificationSplitsInTwoChecks
+#print axioms Statements.slotOpeningNeedsNoQueries
+#print axioms Statements.publishedSameWeightsVerifiersAreTheVerifiers
+#print axioms Statements.commitmentFixesCommitKeyLabel
+#print axioms Statements.revealedValuesAreBounded
+#print axioms Statements.passingRecordGroupsBoundGaps
+#print axioms Statements.someRecordGroupPasses
+#print axioms Statements.requestSegmentsCover

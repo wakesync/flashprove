@@ -1,0 +1,8 @@
+protocol Unseen {
+  commitment = Commitment(field = prime128_binary128, code = reed_solomon, hash = blake2b, security = 128, proofs = 12000)
+  work = 23
+  batching = whole
+  keys = [Key(name = "short", length = 1024, slots = 24),
+          Key(name = "long", length = 3072, slots = 16)]
+  shown = [batch_count, places, lengths, renewals]
+}

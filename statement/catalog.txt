@@ -1,0 +1,151 @@
+# The constructors of all languages (spec/MODELS.md, CONSTRAINTS.md, PARAMETERS.md), with their fields in canonical order.
+# A field is "key: forms" or "key: forms = default". ^ ahead of the key: it may stand first without its name (in range both, in order). ~: variants set it.
+# Forms: a word ends in a dot; pos, nat are under 2^40; uN, iN are integers of N bits, big and int of any size, with [axes] an array of them;
+# size is pos, a variable or private <= B, size0 the same from 0; fmt is int, uint or bytes; | allows a choice, as private. and size do.
+# The default - leaves the field out, and reads as none.
+
+[formats]
+int ^width: pos
+uint ^width: pos
+bytes ^width: pos
+range ^low: int; ^high: int
+
+[real]
+model numerics: real. = real; vocab: pos; used_tokens: all. pos private. = all; d_model: pos var; context: pos; start_token: any. nat = any;
+  norm: RMSNorm; residual_scale: real private. = 1; logit_scale: real private. = 1; head_bias: true. false. = false; layers: layers
+RMSNorm eps: real private.; dim: width. private. = width
+Attention heads: size; kv_heads: size; head_dim: size; pos: none. RoPE private.; mask: causal. chunked window | = causal;
+  temperature: none. log_position private. = none; scale: standard. real private. = standard; kv_map: grouped. private. = grouped;
+  bias: flag; qk_norm: none. RMSNorm | = none; out_norm: none. RMSNorm | = none
+RoPE theta: real private.; scaling: none. llama3 = none
+llama3 factor: real; low_freq_factor: real; high_freq_factor: real; original_context: pos
+chunked ^length: pos
+window ^length: pos
+log_position scale: real; floor: pos; offset: nat = 1
+MLP hidden: size; act: silu. gelu. gelu_tanh. relu2. private.; gated: flag; bias: flag
+MoE experts: size; top_k: size; router: sigmoid. softmax. |; selection_bias: flag; normalize: none. chosen. | = none;
+  gain: real private. = 1; weight: on_output. on_input. | = on_output; latent: none. pos | = none; expert: MLP |; shared: none. MLP | = none
+Mamba2 heads: size; head_dim: size; state: size; conv: size; groups: size
+
+[int_transformer]
+model numerics: int_transformer.; constants: none. file = none; scales: public. private. = public;
+  range_check: keygen. commit_proof.; vocab: pos; used_tokens: all. pos private. = all; d_model: pos var;
+  context: pos; embedding: Embedding; head: Head; layers: layers
+Embedding weights: fmt range; norm: RMSNorm
+RMSNorm eps: u90 private.; target_norm: pos; shift: pos; out: clamped; code: code10x2. code9x3. code11x2. code11x3.; residual_gain: none. u44 private.
+clamped bits: pos; saturating_bits: pos; flag: none. signed. symmetric.
+CodedLinear weights: fmt; max_sum: pos; nonlinearity_bound: none. standard.
+Linear weights: fmt
+Attention heads: size; kv_heads: size; head_dim: pos; qkv: CodedLinear; first_kv: fmt; pos: none. RoPE |; temperature: none. log_position | = none;
+  mask: causal. chunked | = causal; q_scale: u16[heads,64] private.; k_scale: u16[kv_heads,64] private.; q_shift: pos; k_shift: pos; v_shift: pos;
+  q_spectral_bound: none. implied. u46[heads]; k_spectral_bound: none. implied. u46[kv_heads]; score_scale: u22 private. = 1; v: clamped;
+  softmax: exp16 exp18 bit_curve blockwise; pv_scale: u44[heads] private.; pv_shift: pos; min_reciprocal: nat = 0;
+  out: Linear; out_scale: u22 private.; norm: RMSNorm
+RoPE theta: real = -; rotation: i48[64,2] private. = -; scaling: none. llama3 = none; amplitude: u46[64] private.; table: nearest. recurrence.; period: none. pos = none
+llama3 factor: real; low_freq_factor: real; high_freq_factor: real; original_context: pos
+chunked ^length: pos
+log_position scale: real; floor: pos; offset: nat = 1
+exp16 ^shift: pos
+exp18 ^shift: pos
+sigmoid10 ^shift: pos
+sigmoid11 ^shift: pos
+bit_curve shift: nat; offset: int; out_bits: none. pos = none; cells: none. int[_,3] = none; pins: nat = -; lengths: int[_] = -; rule: int[_,_] = -;
+  gates: int[_,_,3]; forms: int[_,_,3]
+blockwise ^curve: exp16 exp18 bit_curve; chunk: pos; block: pos; own_chunk: blocks.; rescale_factors: pos[_]; rescale_bits: nat; guard_bits: nat
+MLP hidden: size; gated: flag; gate_up: CodedLinear; gate_scale: u7[tiles] private.; act: piecewise piecewise_bits; shift: pos;
+  down: Linear; down_scale: u22[tiles] private.; residual_scale: u22 private. = -; norm: RMSNorm = -
+piecewise steps: pos[_,2]; curves: int[tiles,curve]
+piecewise_bits steps: pos[_,2]; coefs: i25[tiles,3,planes] private.
+MoE experts: size; top_k: pos; weight: on_input.; router: Linear; gate: sigmoid10 sigmoid11 bit_curve; expert: MLP; shared: MLP;
+  residual_scale: u22 private.; norm: RMSNorm
+Head proj: CodedLinear Linear; max_logit: pos = -; scale: u7 private.; shift: nat; mask_bits: pos
+
+[int_hybrid]
+model numerics: int_hybrid.; constants: none. file = none; scales: public. private. = public;
+  vocab: pos; used_tokens: all. pos private. = all; d_model: pos var; context: pos;
+  embedding: Embedding; head: Head; layers: layers
+Embedding weights: fmt range; norm: RMSNorm
+RMSNorm out: fmt; overflow: clamp_high_bits.; eps: u69[terms] private.
+Head input: codes.; weights: fmt; scale: u7 private.; shift: nat; max_logit: nat
+Linear weights: fmt; ref_row_norm: nat
+CodedLinear input: fmt; bytes: pos; weights: fmt; ref_row_norm: nat
+PackedLinear weights: fmt; ref_row_norm: nat
+Mamba2 heads: size; groups: size; head_dim: pos; state: pos; conv: pos; precision: high. low. |; in_proj: CodedLinear;
+  out_high: Linear; out_low: Linear; act: silu_tables.; dt_scale: int[heads] private.; gate_scale: int[channels] private.;
+  state_floor: nat[heads] private.; norm_eps: nat private.; scan: standard. extended.; residual_scale: int private.; norm: RMSNorm
+Attention heads: size; kv_heads: size; head_dim: pos; q: CodedLinear; kv: Linear; qkv_out: fmts; out: Linear; pos: none.;
+  mask: causal. = causal; softmax: exp. blockwise; residual_scale: int private.; norm: RMSNorm
+blockwise ^curve: exp.; chunk: pos; block: pos; own_chunk: whole.; rescale_bits: nat; guard_bits: nat
+MoE experts: size; top_k: size; router: sigmoid.; router_proj: Linear; router_scale: i8[experts] private.; selection_bias: flag;
+  normalize: chosen.; weight: on_output. = on_output; gain: int[experts] private.; latent: pos; latent_in: Linear; latent_out: Linear;
+  expert: MLP; shared: MLP; residual_scale: int private.; norm: RMSNorm
+MLP hidden: size; act: relu2_routed. relu2_shared.; up: CodedLinear |; neuron_scale: private. = -; down: Linear PackedLinear; out_scale: int[d_model] private. = -
+
+[int_general]
+model numerics: int_general.; constants: none. file = none; scales: public. private. = public;
+  vocab: pos; used_tokens: all. pos private. = all; d_model: pos var; context: pos;
+  embedding: Embedding; bias_block: nat private.; head: Head; layers: layers
+Embedding weights: fmt range; norm: RMSNorm
+RMSNorm out: fmt; overflow: clamp_high_bits.; eps: u90 private.; min_rms: u34 private.; residual_gain: none. u44 private.
+Head input: values.; weights: fmt; scale: u7 private.; shift: nat; max_logit: nat
+Linear weights: fmt; ref_row_norm: implied.
+CodedLinear input: fmt; bytes: pos; weights: fmt; ref_row_norm: implied.
+Attention heads: size; kv_heads: size; head_dim: pos; qkv: CodedLinear; first_kv: fmt; q_norm: Scale HeadNorm |; k_norm: Scale HeadNorm |;
+  pos: none. RoPE |; q_scale: u16[heads,64] private.; k_scale: u16[heads,64] private.; v_out: fmt; pair_mixing: u22[heads,2] private.;
+  mask: causal. window | = causal; softmax: exp.; pv_scale: u44[heads] private.; pv_shift: pos; min_reciprocal: nat = 0;
+  out: Linear; out_norm: Scale OutNorm |; norm: RMSNorm
+RoPE rotation: private.; amplitude: private.; table: recurrence.; head_sets: pos
+window ^length: size
+Scale ^by: u20 private.
+HeadNorm eps: u90 private.; target: u60 private.; weight: u22[heads,128] private.; norm_groups: u1[heads,heads] private.
+OutNorm eps: u90 private.; target: u60 private.; stats: Linear; parallel: u22 private. = -
+TiledMLP tile: pos; dense_tiles: size; experts: size; expert_tiles: size; top_k: size0; gate_up: CodedLinear;
+  gate_scale: u7[dense_tiles] private.; expert_gate_scale: u7[expert_tiles] private.; act: piecewise_bits; expert_act: piecewise_bits;
+  tile_scale: u11[dense_tiles] private.; expert_tile_scale: u11[expert_tiles] private.; down: Linear; out_norm: Scale OutNorm |; router: Router;
+  residual_scale: u22 private.; norm: RMSNorm
+piecewise_bits coefs: i25[tiles,3,planes] private.
+Router proj: Linear; max_top_k: pos; logit_bias: u46[experts] private.; logit_offset: u46 private.; sigmoid_rank_weight: u22 private.;
+  selection_bias: u22[experts] private.; routing_coefs: u38[7,max_top_k] private.
+
+[bf16]
+model numerics: bf16.; vocab: pos; used_tokens: all. pos private. = all; d_model: pos var; ~context: pos;
+  ~softmax: exact_scores. rounded_scores.; norm: RMSNorm; layers: layers
+RMSNorm eps: big private.; dim: width. private. = width
+Attention heads: size; kv_heads: size; head_dim: pos; pos: none. RoPE private.; temperature: none. log_position private. = none;
+  scale: standard. private. = standard; mask: causal. chunked = causal; kv_map: grouped. private. = grouped
+RoPE theta: real; scaling: none. llama3 = none; period: none. pos = none
+llama3 factor: real; low_freq_factor: real; high_freq_factor: real; original_context: pos
+chunked ^length: pos
+log_position scale: real; floor: pos; offset: nat = 1; rounding: joint. apart.
+MLP hidden: size; act: silu. relu2; gated: flag
+relu2 min_step_bits: nat; clamp_bits: nat
+MoE experts: size; top_k: size; router: sigmoid. sigmoid_lut.; selection_bias: flag; normalize: none. unit. chosen. | = none; weight: on_input. on_output.;
+  latent: pos = -; gain: private. = -; shared_gain: private. = -; input_gains: separate. = -; expert: MLP; shared: MLP
+Mamba2 heads: pos; groups: pos; head_dim: pos; state: pos; conv: pos; bc_bits: pos; dt_clamp: int[2]; decay_cutoff: pos; gate_grid_bits: pos; norm: RMSNorm
+
+[require]
+activations head_weight: pos; causal_weight: nat = 0; max: nat; tail: nat[3]; checkpoints: nat; row_scalars: nat; merge: none. nat = none
+weights pair: nat[3]; last: nat[3]
+causal_heads group: pos; max: nat
+causal_layer group: pos
+
+[constraints]
+Probe at: private. taps; weights: fmt = bytes(2); pool: last_token. any_token. any_token mean. after_question.; window: pos = 1; min_hits: int private. = 1;
+  threshold: int private.; compare: sum_at_least. mean_at_least. mean_at_most. = sum_at_least; bias: none. private. = none
+any_token window: pos = 1; min_hits: int private. = 1
+Question length: pos; expect: nat
+Classifier prompt_length: pos; expect: nat
+Regex ^pattern: text automaton; on: prompt. reply.; control: skipped. read. = skipped
+automaton id: nat = -; states: pos
+Saturation
+Zero
+Piece
+Judge model: file; max_input: pos; prompt_length: pos; question_length: pos; expect: nat; start_token: any. nat = any
+Scored unit_bits: nat; clip: nat; padding: nat; outlier_interval: nat; end_bound: nat; max_temperature: nat; noise: gumbel. = gumbel;
+  sum_levels: levels; outlier_levels: levels
+
+[protocol]
+protocol commitment: Commitment; work: pos; batching: whole. shared.; keys: keys; judge_key: none. Key = none; shown: shown; linked: none. pos = none
+Commitment field: prime128_binary128.; code: reed_solomon.; hash: blake2b.; security: pos; proofs: pos; cards: pos = 8; toy: true. false. = false;
+  circuit: search. pos[5] = search
+Key name: none. text = none; length: pos; slots: pos; byte_price: usual. pos = usual; circuit: search. pos[5] = search; matrices: usual. pos[_,4] = usual

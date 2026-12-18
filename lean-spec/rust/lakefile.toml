@@ -1,0 +1,26 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+name = "rustspec"
+defaultTargets = ["RustSpec", "RustProofs"]
+packagesDir = "../../lean/.lake/packages"
+weakLeanArgs = ["--tstack=200000"]
+
+[leanOptions]
+autoImplicit = false
+backward.isDefEq.respectTransparency.types = false
+
+[[require]]
+name = "spec"
+path = ".."
+
+[[require]]
+name = "proved"
+path = "../../proved"
+
+[[lean_lib]]
+name = "RustSpec"
+globs = ["RustSpec.+"]
+
+[[lean_lib]]
+name = "RustProofs"
+globs = ["RustProofs.+"]

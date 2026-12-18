@@ -1,0 +1,27 @@
+Copyright 2026 Anthropic PBC
+
+This product includes software developed at Anthropic PBC (https://www.anthropic.com/), among it parts of FlashProve 0.16.0. Licence: Apache-2.0 (LICENSE).
+
+Third-party notices. CREDITS.md and CREDITS-FILES.tsv name the files; the licence texts are in LICENSE and ../licenses/, which goes with this folder. Files and parts that are adapted from others' open-source works were modified by Anthropic PBC in 2026. Our changes to files in folders named ThirdParty, and to the adapted parts elsewhere, are under the licence of that work, whatever a head says.
+
+ArkLib. Copyright (c) 2026 ArkLib Contributors; Copyright (c) 2024-2026 ArkLib Contributors. Apache-2.0. Three of the adapted files say "adapted, with permission, from" kz99/rs-ld-mca (Kai Zhe Zheng).
+proximity-prize. Copyright (c) 2026 Proximity Prize Contributors. Apache-2.0.
+Mathlib. Copyright (c) 2016 Jeremy Avigad; 2017, 2018 Johannes Hölzl; 2017, 2018 Mario Carneiro; 2020 Anne Baanen; 2021 Johan Commelin; 2024 Fangming Li; 2025 Jon Eugster. Apache-2.0.
+Lean. Copyright (c) 2016 Jeremy Avigad; 2016, 2020, 2021 Microsoft Corporation; 2024 Lean FRO, LLC. Apache-2.0.
+CompPoly. Copyright 2025 Demerzel Solutions Ltd (t/a Nethermind); Copyright (c) 2026 CompPoly. Apache-2.0.
+cslib. Copyright (c) 2026 Samuel Schlesinger. Apache-2.0.
+VCV-io. Copyright (c) 2024, 2025, 2026 Devon Tuma; 2025, 2026 Quang Dao; 2026 Oleksandr Vovkotrub; 2026 James Waters; 2026 Emile; 2026 VCVio Contributors. Apache-2.0.
+BLAKE2 reference source code package. Copyright 2012, Samuel Neves. CC0 1.0.
+BoringSSL. Copyright (c) 2019, Google Inc. ISC.
+BearSSL. Copyright (c) 2016 Thomas Pornin. MIT.
+vLLM. Copyright contributors to the vLLM project. Apache-2.0.
+Triton. Copyright 2018-2020 Philippe Tillet; Copyright 2020-2022 OpenAI. MIT.
+Hugging Face transformers. Copyright 2018- The Hugging Face team; 2020, 2024 The HuggingFace Team; 2022 HuggingFace Inc. team and BigScience workshop; 2024 The HuggingFace Inc. team; 2024 Microsoft and the HuggingFace Inc. team; 2025 The LLAMA4 and HuggingFace Inc. team; (c) 2025, NVIDIA CORPORATION; 2026 the HuggingFace Team; 2026 HuggingFace Inc. team. Apache-2.0.
+tiktoken. Copyright (c) 2022 OpenAI, Shantanu Jain. MIT (text in ../NOTICE).
+RE2. Copyright 2006, (c) 2009 The RE2 Authors. BSD-3-Clause.
+CPython (Lib/re). Copyright (c) 1998-2001 by Secret Labs AB. CPython's terms (../licenses/CPython-3.12.3.LICENSE).
+The Rust crate regex. Copyright (c) 2014 The Rust Project Developers. MIT or Apache-2.0; taken under Apache-2.0.
+Parts of KL/Dsl*, CcView, Eval*, KL/KeyedNotion, Arch*, Picked*, Library/ZKCP/Definitions.lean and single lines of further files and pages (CREDITS.md, 1), taken or adapted: From Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (personal communication).
+SplitMix64 (splitmix64.c, written in 2015 by Sebastiano Vigna; public domain), xxHash (Copyright (C) 2012-2023 Yann Collet; BSD-2-Clause) and degski64 (Copyright (c) 2018 degski; MIT): values only.
+Llama 4 is licensed under the Llama 4 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.
+Nemotron 3 Super: Licensed by NVIDIA Corporation under the NVIDIA Nemotron Model License.

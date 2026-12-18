@@ -1,0 +1,26 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+name = "proved"
+defaultTargets = ["FV", "lower"]
+packagesDir = "../lean/.lake/packages"
+weakLeanArgs = ["--tstack=200000"]
+
+[[require]]
+name = "kl"
+path = "../lean"
+
+[[lean_lib]]
+name = "Aeneas"
+srcDir = "out/aeneas"
+roots = ["Aeneas", "AeneasMeta"]
+# The defaults of the Lean that Aeneas pins.
+leanOptions = { backward.do.legacy = true, backward.isDefEq.respectTransparency.types = false }
+
+[[lean_lib]]
+name = "FV"
+globs = ["FV.+"]
+leanOptions = { autoImplicit = false, backward.isDefEq.respectTransparency.types = false }
+
+[[lean_exe]]
+name = "lower"
+root = "FV.Exe.Lower"

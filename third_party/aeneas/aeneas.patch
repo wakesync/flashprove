@@ -1,0 +1,128 @@
+diff --git a/Aeneas/Data/Array.lean b/Aeneas/Data/Array.lean
+--- a/Aeneas/Data/Array.lean
++++ b/Aeneas/Data/Array.lean
+@@ -1,2 +1,3 @@
++-- Modified by Anthropic, December 2026. For Lean 4.33.1: one theorem's name gets a prime, since Lean now has the name.
+ import Aeneas.Data.List
+ import Aeneas.Tactic.Simp.SimpIfs
+@@ -110,5 +111,5 @@ theorem getElem_set! {α : Type u}
+ 
+ @[simp, simp_lists_safe]
+-theorem getElem!_set!_ne {α : Type u}
++theorem getElem!_set!_ne' {α : Type u}
+   [Inhabited α] {i j : ℕ} {x : α} {xs : Array α}
+   (h : i ≠ j) :
+diff --git a/Aeneas/Data/Vector.lean b/Aeneas/Data/Vector.lean
+--- a/Aeneas/Data/Vector.lean
++++ b/Aeneas/Data/Vector.lean
+@@ -1,2 +1,3 @@
++-- Modified by Anthropic, December 2026. For Lean 4.33.1: two theorems' names get a prime, since Lean now has the names.
+ import Aeneas.Data.Array
+ 
+@@ -110,5 +111,5 @@ theorem getElem!_set! {α : Type u}
+ 
+ @[simp, simp_lists_safe]
+-theorem getElem_set! {α : Type u}
++theorem getElem_set!' {α : Type u}
+   [Inhabited α] {n i j : ℕ} {x : α} {xs : Vector α n}
+   (hi : i < n ∧ j = i) :
+@@ -129,5 +130,5 @@ theorem getElem!_set!_ne {α : Type u}
+ 
+ @[simp, simp_lists_safe]
+-theorem getElem_set!_ne {α : Type u}
++theorem getElem_set!_ne' {α : Type u}
+   [Inhabited α] {n i j : ℕ} {x : α} {xs : Vector α n}
+   (h : i ≠ j ∧ j < n) :
+diff --git a/Aeneas/Do.lean b/Aeneas/Do.lean
+--- a/Aeneas/Do.lean
++++ b/Aeneas/Do.lean
+@@ -1,3 +1,3 @@
++-- Modified by Anthropic, December 2026. For Lean 4.33.1: the tests that quote a linter's old wording are left out.
+ import Aeneas.Do.Delab
+ import Aeneas.Do.Elab
+-import Aeneas.Do.Tests
+diff --git a/Aeneas/Tactic/Simproc/ReduceZMod/ReduceZMod.lean b/Aeneas/Tactic/Simproc/ReduceZMod/ReduceZMod.lean
+--- a/Aeneas/Tactic/Simproc/ReduceZMod/ReduceZMod.lean
++++ b/Aeneas/Tactic/Simproc/ReduceZMod/ReduceZMod.lean
+@@ -1,2 +1,3 @@
++-- Modified by Anthropic, December 2026. For Lean 4.33.1: Mathlib's new name for the power of a monoid.
+ import Aeneas.Tactic.Simproc.ReduceZMod.Init
+ import Mathlib.Algebra.Algebra.ZMod
+@@ -81,5 +82,5 @@ simproc reduceZModPow
+   (@HPow.hPow _ Nat _
+       (@instHPow _ Nat
+-        (@Monoid.toPow _
++        (@NPow.toPow _ <| @Monoid.toNPow _
+           (@MonoidWithZero.toMonoid _
+             (@Semiring.toMonoidWithZero _
+diff --git a/Aeneas/Tactic/Solver/BvTac/BvTac.lean b/Aeneas/Tactic/Solver/BvTac/BvTac.lean
+--- a/Aeneas/Tactic/Solver/BvTac/BvTac.lean
++++ b/Aeneas/Tactic/Solver/BvTac/BvTac.lean
+@@ -1,2 +1,3 @@
++-- Modified by Anthropic, December 2026. For Lean 4.33.1: the new namespaces of bv_decide.
+ import Aeneas.Tactic.Conv.Bvify
+ import Aeneas.Std
+@@ -8,5 +9,5 @@ open Lean Lean.Meta Lean.Parser.Tactic Lean.Elab.Tactic
+ open Bvify Utils
+ 
+-structure Config extends Lean.Elab.Tactic.BVDecide.Frontend.BVDecideConfig, Bvify.Config where
++structure Config extends Lean.Elab.Tactic.BVDecide.BVDecideConfig, Bvify.Config where
+ 
+ declare_config_elab elabConfig Config
+@@ -80,5 +81,5 @@ elab "bv_tac_preprocess" config:Parser.Tactic.optConfig n:(colGt term)? : tactic
+   bvTacPreprocess (← elabConfig config) (← optElabTerm n)
+ 
+-open Lean.Elab.Tactic.BVDecide.Frontend Lean.Elab in
++open Lean.Meta.Tactic.BVDecide Lean.Elab in
+ /-- `bv_tac n` solves goals about bit-vectors.
+ 
+@@ -119,5 +120,5 @@ elab "bv_tac" config:Parser.Tactic.optConfig n:(colGt term)? : tactic =>
+   IO.FS.withTempFile fun _ lratFile => do
+     let config := config.toBVDecideConfig
+-    let cfg ← BVDecide.Frontend.TacticContext.new lratFile config
++    let cfg ← TacticContext.new lratFile config
+     liftMetaFinishingTactic fun g => do
+       discard <| bvDecide g cfg
+diff --git a/Aeneas/Tactic/Step/Tests.lean b/Aeneas/Tactic/Step/Tests.lean
+--- a/Aeneas/Tactic/Step/Tests.lean
++++ b/Aeneas/Tactic/Step/Tests.lean
+@@ -1,2 +1,3 @@
++-- Modified by Anthropic, December 2026. For Lean 4.33.1: the tests that quote a linter's old wording are left out.
+ import Aeneas.Tactic.Step.Tests.Triple
+ import Aeneas.Tactic.Step.Tests.Coin
+@@ -6,4 +7,3 @@ import Aeneas.Tactic.Step.Tests.MaxRecDepthMetavar
+ import Aeneas.Tactic.Step.Tests.MvcgenSpec
+ import Aeneas.Tactic.Step.Tests.SpecParameters
+-import Aeneas.Tactic.Step.Tests.TupleDestruct
+ import Aeneas.Tactic.Step.Tests.UncurryBind
+diff --git a/AeneasMeta/BvEnumToBitVec.lean b/AeneasMeta/BvEnumToBitVec.lean
+--- a/AeneasMeta/BvEnumToBitVec.lean
++++ b/AeneasMeta/BvEnumToBitVec.lean
+@@ -1,2 +1,3 @@
++-- Modified by Anthropic, December 2026. For Lean 4.33.1: the constants of bv_decide are realised by name.
+ /-
+ Copyright (c) 2025. All rights reserved.
+@@ -4,5 +5,4 @@ Released under Apache 2.0 license as described in the file LICENSE.
+ -/
+ import Lean
+-import Lean.Elab.Tactic.BVDecide.Frontend.Normalize.Enums
+ 
+ /-!
+@@ -45,5 +45,4 @@ namespace Aeneas
+ 
+ open Lean Meta Elab
+-open Lean.Elab.Tactic.BVDecide.Frontend.Normalize
+ 
+ /-- Marker class enabling `deriving BvEnumToBitVec` on an enum inductive.
+@@ -70,9 +69,6 @@ def realizeBvEnumToBitVec (declName : Name) : CoreM Unit := do
+       `bv_decide` only synthesises `enumToBitVec` for such types."
+   enableRealizationsForConst declName
+-  let act : MetaM Unit := do
+-    discard <| getEnumToBitVecFor declName
+-    discard <| getEnumToBitVecLeFor declName
+-    discard <| getEqIffEnumToBitVecEqFor declName
+-  discard <| act.run' {} {}
++  for suffix in ["enumToBitVec", "enumToBitVec_le", "eq_iff_enumToBitVec_eq"] do
++    executeReservedNameAction (.str declName suffix)
+ 
+ /-- `#define_bv_decide_toBitVec T` eagerly realises `bv_decide`'s enum

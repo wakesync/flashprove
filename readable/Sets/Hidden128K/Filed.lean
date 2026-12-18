@@ -1,0 +1,31 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+import Consts.Digest.Hints
+import Sets.Hidden128K.Spec
+open KL.Dsl Consts Consts.Digest
+set_option Elab.async false
+set_option maxRecDepth 1000000
+set_option maxHeartbeats 0
+set_option exponentiation.threshold 100000
+namespace Sets.Hidden128K
+namespace File0
+run_cmd Lean.Elab.Command.liftCoreM (hints "llama-like-128K" ``contents 0 1000)
+noncomputable def fields := fieldsAt contents 0
+theorem read : readOne (file fields) = (digits, .node "constants" fields) :: pieces.flatMap (·.2) ∧ fileDigest (file fields) = digits :=
+  readOne_of (N := whole) (n := size) (M := hashed) (i := 0 + last) (S := state0) (pieces_of (by kern) fun i h => by
+    rw [show fields.length = 87 by clear * -; kern] at h; interval_cases i <;> exact ⟨by quick, by kern, by quick⟩)
+    (by quick) (by kern) ⟨by kern, by kern, by kern⟩ (.next last (by swift) .start) (by swift)
+end File0
+namespace File1
+run_cmd Lean.Elab.Command.liftCoreM (hints "nemotron-like-128K" ``contents 353 1000)
+noncomputable def fields := fieldsAt contents 353
+theorem read : readOne (file fields) = (digits, .node "constants" fields) :: pieces.flatMap (·.2) ∧ fileDigest (file fields) = digits :=
+  readOne_of (N := whole) (n := size) (M := hashed) (i := 0 + last) (S := state0) (pieces_of (by kern) fun i h => by
+    rw [show fields.length = 65 by clear * -; kern] at h; interval_cases i <;> exact ⟨by quick, by kern, by quick⟩)
+    (by quick) (by kern) ⟨by kern, by kern, by kern⟩ (.next last (by swift) .start) (by swift)
+end File1
+noncomputable def data := [file File0.fields, file File1.fields]
+/-- **The contents are those of the files**, which have the digests in the spec. -/
+theorem filed : readFiles data = contents ∧ data.map fileDigest = spec.files.eraseDups := by
+  simp only [data, readFiles, List.flatMap_cons, List.map_cons, File0.read, File1.read]; exact ⟨by kern, by quick⟩
+end Sets.Hidden128K

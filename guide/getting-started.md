@@ -1,163 +1,105 @@
 # Getting started
 
-You can try FlashProve by four routes, from a CPU alone up to the full-size model. Only routes 3 and
-4 make a proof about a model's tokens. Start with route 1.
+Five routes lead from a check on one CPU to serving the whole model, and [README.md](../README.md), "For agents", lists their needs. All calls start in the tree's top folder, under an ordinary account. Times are rough, and at full size of [earlier formats](../HISTORY.md).
 
-No route runs a malicious prover, so a `YES` from these routes [shows only that honest files were
-accepted](../docs/quickstart.md#what-these-routes-show).
+## Who does what
 
-## The four routes
+| Party | Holds | Learns |
+|---|---|---|
+| Provider | the weights and the GPUs | its clients' texts and bits, which it can hand to others without the texts |
+| Client | its own prompts, and from someone it trusts both commitments and two digests | its replies, how near each is to the committed model, the tokenizer, which names the model, and the bits that the safeguards reveal of its requests |
 
-| Route | You need | Time† | Host memory |
-|---|---|---|---|
-| 1. Check a stored proof, CPU | Linux, bash, g++ 13 or later | build about one to two minutes, check under two seconds | 1.6 GB (the compiler took about 1.3 GB, on [other sources](../docs/glossary.md#other-sources)) |
-| 2. Make toy proofs, CPU | The same, and make, python3 | about a minute (one run of the script on this repository's own files, so † does not apply to it: 72 seconds, on a busy machine) | under 1.5 GB (in that run about 0.97 GB in its largest process, the compiler) |
-| 3. A small model, one H100 | See below | build about 29 minutes at 24 CPUs, run about 23 to 30 seconds | 10 GB available |
-| 3 at full size, synthetic weights | The same | about 42 minutes | 280 GB available |
-| 4. Llama 4 Maverick, public weights | The same, and curl, Python 3.13, 245 GB of disk, and a calibration set that you make first | Hours | 330 GB available |
+The commitments are to model and safeguards, and the digests of the *verifier key* (the programs that the verifier runs) and the tokenizer.
 
-The test suite runs the verifier's build and routes 2 and 3 (of route 3 the small model, by the two
-blocks of commands in section 3 of docs/quickstart.md that build and run the example, and not by the
-one-call script, which no row runs, and not the full size) on programs that it builds from these
-sources (rows `build.verifier`, `new.first_look`, `gpu.quick_start` and `gpu.run_target_example` of
-[SUITE.md](../SUITE.md)). The times for routes 1 and 3 and the memory of route 1 come from three
-other runs†, each on one H100 with the shell bound to 24 CPUs. "At 24 CPUs" describes the machine,
-not a need.
+Anyone can make the keys, from a provider's index records or on GPUs (steps 1 to 3 of [ARCHITECTURE.md](../ARCHITECTURE.md)). The provider commits once, with a proof of the weights' format (4), which clients check once (5). vLLM then writes replies, greedy or at temperature 1, with noise from a seed that both sides fix. The prover runs the committed model over a whole batch in one pass, and proves each reply's [score](scores.md) (6). Each client checks the batch's proof with a receipt of its own (7). `./fp` lists one command for each step.
 
-## Before you start
-
-Run every command in bash, from the repository's root, one line at a time. A minimal Ubuntu 24.04,
-as in a container, lacks g++, make, python3 and unzip. This command adds them, as root or with
-`sudo` before each `apt-get`:
+## What this machine can run
 
 ```
-apt-get update && apt-get install -y --no-install-recommends g++ make python3 unzip
+python3 start.py
 ```
 
-It may ask two questions on the time zone, and if root is your only account, make another: [the
-detailed docs](../docs/quickstart.md#install) cover both.
-
-Run everything here from an ordinary account, not under `sudo` or as root. The programs, scripts and
-tests need no root rights, and [as root a fault or a mistake reaches
-further](../docs/limits.md#running-the-programs-safely). Only setting up the machine needs root.
+After the version, each line names a route, and says `ready` or what is missing.
 
 ## Route 1: check a stored proof
 
-This builds `cp_verify`, the C++ verifier that clients run:
-
 ```
-verifier/build.sh
+python3 start.py example
 ```
 
-It ends with `THE VERIFIER IS BUILT:` and the program's path, exit code 0. A long first line that
-begins `build.sh: note:` is a warning, not an error.
-A second build's line that begins `build.sh: overwrote` is not an error either.
+This builds the verifier and checks examples/stored twice. The end reads:
 
-This checks a stored proof for a small model with synthetic weights, which the programs generate
-themselves:
-
-```
-bin/cp_verify examples/accepted-proof/config examples/accepted-proof/ivk examples/accepted-proof/example.req examples/accepted-proof/example.y examples/accepted-proof/example.proof -id "$(cat examples/accepted-proof/ID.txt)"
+```text
+client: PASSED (the safeguard on trust, without Lean, with the proved verifier on all proofs, its programs taken on trust, its theorem leaves out toys, its fast build in part unproved, tokens, seed and limit as given, one by one, toys allowed)
+client, with one byte of the proof changed: NO: ...
+AS EXPECTED
 ```
 
-Its last line is `YES`, with exit code 0.
-That `YES` [shows only](../examples/accepted-proof/README.md#what-the-yes-says) that `cp_verify`
-runs and that these files fit together.
-It says nothing about a served model.
+The brackets say what the check left out, and what [the verifier](client.md#trusting-less) trusts (a plain build lacks the words on the fast one). The example is a *toy*: a small model with synthetic weights and little security. It takes its verifier key and commitments from its own folder, which is fine only for a demonstration.
 
-The example reads the commitment ID, 64 hex digits that identify one commitment, from its own files.
-That is fine only for a demonstration: get a real one from [a party you
-trust](verify-a-proof.md#what-you-need-first). A stored full-size proof, which also needs no GPU, is in
-[examples/full-size/](../examples/full-size/README.md).
-
-## Route 2: make toy proofs
-
-Route 2 self-tests the proof system's library on a toy statement.
+## Route 2: in a browser
 
 ```
-W=$(mktemp -d) && LOOK="$W/look" && echo "LOOK=$LOOK"
-blocks/first_look.sh "${LOOK:?first run the line with mktemp}"
+python3 start.py browser
+python3 start.py browser --serve
 ```
 
-A good run has exit code 0, and its third line from the end begins
-`AS EXPECTED: the honest copy was accepted`. If it stops with `… name a new folder` and exit code 2,
-run both lines again. This is a self-test and nothing more: one program makes and checks the proofs,
-with random values fixed in the source.
+The first builds the verifier for WebAssembly and runs the page's check of the toy under Node. Its last line starts with `PASSED`. The second serves a page on this machine alone, and says which files to give it.
 
-## Route 3: a small model on one H100
-
-You need:
-
-- CUDA 13.2 Update 2 (nvcc 13.2.86) on PATH
-- gcc and g++ 13 first on PATH
-- binutils, flock and python3
-- an x86-64 CPU with the SHA extensions
-- one NVIDIA H100 with 80 GB that nothing else is using
-- a working NVIDIA driver: `nvidia-smi` must list the H100 (tested† with driver 580.178.04; the
-  lowest driver that works is not known)
-- on a machine with several H100s, perhaps NVIDIA's Fabric Manager service ([details](../docs/quickstart.md#3-gpu-a-small-model))
-- the repository and the work directory on a local disk
-
-[The prover's build page](../prover/docs/build.md#install-the-compiler) prints pip lines that
-install that compiler. No other way has been tried.
-
-This script builds `cp_verify` and two GPU programs: `cp_commit`, which commits to a model's
-weights, and `cp_prove`, which proves requests. It then commits to an 8-layer model with synthetic
-weights, proves one 64-token request and checks the proof.
+## Routes 3 and 4: make proofs of a toy
 
 ```
-examples/quickstart-gpu.sh
+python3 start.py demo
+python3 start.py demo --gpus 1
 ```
 
-It can be quiet for over a quarter of an hour. It also logs to `quickstart-gpu.log`, in a directory
-that it names first. A good run ends with exit code 0 and
-`quickstart-gpu: all steps ended as expected; your files are in` and a directory. That shows only
-that one honest request was proved and accepted.
+Both derive a synthetic model's keys, commit to it, prove one batch, on the CPU or a GPU, and check as route 1 does, but by the provider's tool, so the line says "without the proved verifier". Each prints its folder, and the same call with that folder goes on where it stopped.
 
-**A clean exit is not enough here.** An older nvcc stops the build, but [a newer one does
-not](../docs/limits.md#the-compiler). Each line that begins `Compiled by` must end in
-`release 13.2, V13.2.86`.
+The whole service can be tried on a toy too, with setup, door and client. Its keys have no spec, and lines that the clients' verifier wasn't asked are usual here. This takes 10 to 30 minutes on 12 cores and 24 GB, or with `--cards` about six minutes on two H100s. Run it in the background if calls have a time limit ([AGENTS.md](../AGENTS.md)). The last line starts with `PASSED`:
 
-## Route 3 at full size
-
-After route 3's build, this runs `target_full_f2`, the full-size example, which has the shape of
-Llama 4 Maverick, with synthetic weights. It uses the default setting, the proof parameters of every
-example in this repository. Its proof covers 1,001 tokens.
-
-```
-W=$(mktemp -d) && WORK="$W/example" && echo "WORK=$WORK"
-prover/examples/run_target_example.sh target_full_f2 "${WORK:?first run the line with mktemp}"
+```text
+python3 start.py all toy FOLDER --spec fastest
 ```
 
-A good run prints `status 0`, a line that begins `proof of work:`, then `YES`, exit code 0. Progress
-goes to `$WORK/cp_commit.log`, not to the screen.
+The single steps, on the CPU, take 17 minutes on 12 cores and 13 GB (run index and commit in the background), and end with `PASSED`. Without Lean's programs these toys too go by the provider's tool. "AUDIT FAILS" and "UNCERTIFIED" behind index, and commit's note on --log, are usual for a toy. The file trusted, commit's last line, stands for what a verifier takes from someone it trusts:
 
-Memory can run out. The script checks it once, at the start, and exits with code 2 if there is too
-little. Memory use peaks late in the run, and the check can miss a scheduler's limit. If memory runs
-out, the kernel may kill other processes too.
+```
+d=out/steps; mkdir -p -m 700 $d; echo Hello > $d/text
+./fp toy $d/toy
+./fp index examples/toy.model examples/toy-served.constraints examples/toy-served.par $d/keys --toy --settings $d/toy/work
+./fp commit $d/keys $d/toy/maverick $d/site --safeguards $d/toy/guard --mark $d/mark | tee $d/said
+tail -n 1 $d/said > $d/trusted
+./fp verify-commitment $d/keys/verifier $d/trusted $d/site/public --toy
+./fp request ask $d/site/text $d/trusted $d/text $d/asked --limit 3
+./fp run $d/site $d/asked $d/replies
+./fp request take $d/site/text $d/trusted $d/asked $d/replies $d/requests
+./fp prove $d/site $d/replies $d/proved
+./fp verify $d/keys/verifier $d/trusted $d/proved/verifier --requests $d/requests --text $d/site/text --exact --toy
+```
 
-## Route 4: Llama 4 Maverick
+The toy's replies are nonsense. The same site serves through its door in 5 minutes more. The first line lays the hands, `--drain` ends behind what waits, and the last line starts with `PASSED`:
 
-`examples/maverick/run.sh` downloads a third party's public 4-bit conversion of Llama 4 Maverick,
-232.13 GB, and ends with a checked proof of one token. The repository holds none of Meta's files.
-The commitment uses `cp_commit`'s option `-public-weights` and a published seed, and [hides nothing
-of the weights](../examples/maverick/README.md#the-seed-is-published). Before the run you declare
-the weight files public. Do that only for weights that are public: with this option the weights are
-not hidden. You also make the calibration set that the script reads, which is not in this repository, from three published files; two of them open only once Meta has granted your request for access, so ask first.
+```
+./fp serve $d/site $d/spool --drain
+./fp door $d/site $d/spool --add client c $d/c.token
+./fp door $d/site $d/spool > $d/door.txt & door=$!; sleep 3; set -- $(grep -o '[0-9a-f]\{64\}' $d/trusted)
+./fp call $d/client open http://127.0.0.1:8471 $d/c.token $1 $2 $3 $4
+./fp call $d/client ask $d/text --temperature 0 --limit 8; ./fp serve $d/site $d/spool --drain
+./fp verify $d/client $(./fp call $d/client fetch) --show --toy; kill $door
+```
 
-This route has been run on one kind of machine: one H100 with 80 GB. In no run has `download`
-fetched from Hugging Face, and no run has had only the 330 GB that the script asks for. [The detailed
-docs](../docs/quickstart.md#4-llama-4-maverick-the-full-size-model) have the commands and how far the
-route has been tried.
+## Route 5: full size
 
-## Where to go next
+Fetch the model's files ([The model](model.md)). Then one command converts, derives the keys, commits, lets vLLM answer some prompts, proves the replies, and checks them as a client:
 
-Routes 3 and 4 are examples only. Before you commit to weights that must stay secret, read [serving
-proofs](serving.md) and [weight hiding](weight-hiding.md). See also [verify a
-proof](verify-a-proof.md), [what is proved](what-is-proved.md), [known limits](known-limits.md),
-[performance](performance.md), [more stored examples](../examples/README.md) and [fixes for error
-messages](../docs/quickstart.md#troubleshooting). To build and check the Lean library, follow
-[lean/CHECKING.md](../lean/CHECKING.md).
+```text
+python3 start.py all CHECKPOINT FOLDER --spec fastest|hidden|bf16|hidden-bf16
+```
 
-† Not on the released programs: [which kinds of result these
-are](../docs/limits.md#on-other-programs).
+All take Llama 4 Maverick. Hidden also takes Nemotron 3 Super and [models of its class](your-model.md), and in bf16 others need [other keys](model.md#other-models). Both need transformers. So does `--spec hidden-bf16`, which puts Maverick and Nemotron in bf16 under one key, built to hide which in proof files only; blind tests from 1K to 8K (earlier keys; under these, at 8K, a small one didn't tell them apart) didn't tell them apart, and two leans by model, at 4K and 8K, didn't repeat on 720 fresh batches a model, nor did a scorer's at 8K (AUC 0.55, there 0.51), which a close variant showed once (0.57, then 0.51 by the same providers); a small lean the other way (pooled with hidden's), one batch of 2,880 past a bar of the earlier tests (equal by PRF key), a bit that read low at 8K (p = 0.014 over five sets, one-sided, after the look; mostly from one) and a forerunner's failed bar are unexplained ([limits](known-limits.md), 9).
+
+FOLDER must be new, empty or begun by this call. Build Lean's programs first, or on the way with `--lean`: without them, or a prover key of run/plans.sums (hidden's, long bf16's), the call needs `--unkept`. Plan on CPUs first (README.md, route 5), and take no prover key from others. The call lets Lean keep any other prover key, also of listed keys, and those too with `--lean`, or if the verifier's programs are lacking (7 to 128 minutes more, up to 124 GB a program; in hidden past 8K 140, and nearly two hours on 90 cores and 700 GB; emit then writes clients' files, in 20 to 150 minutes and up to 200 GB a key, with the cards idle). It ends if that fails, and its checks ask Lean only behind a keep, and then run programs from schedules, not those that clients take. With `--length-keys all` all specs serve up to 8K tokens, hidden by another class ([run/ROOMS.md](../run/ROOMS.md)). The last line should start with `PASSED`, and rests greedy replies "on the word of this machine". `--unkept` spares the keep (a listed key still needs the verifier's programs), and on keys that aren't listed adds "an unlisted verifier key: not shown sound until Lean keeps it". Under this tree's keys it has passed about once a spec, mostly on short requests, none past 16K (not in hidden past 8K or hidden-bf16 past 1K) ([results](../RESULTS.md#served-calls)). Under V's it passed about once a spec, with parts laid ahead, in fastest and bf16 with --length-keys all and --published or --linked, and in fastest in one call of 82 minutes from the released weights, with Lean's programs handed ([results](../RESULTS.md#served-calls)). As printed, under a listed key for 1K, it ran in V in hidden and hidden-bf16 alone, with plans handed. [run/README.md](../run/README.md) has the disk space, the single steps and the standing service.
+
+## What these routes show
+
+Honest proofs are accepted, and a damaged one is rejected. They don't show that a proof of something false is rejected, nor that weights stay hidden. Read [Known limits](known-limits.md) next.

@@ -1,0 +1,10 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+import Sets.Fastest.Texts
+import Consts.Texts.Shared
+open KL KL.Dsl KL.Says Texts
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 0
+theorem Sets.Fastest.oneModel (i) (h : i < count) : OneModel (lineup i) (lineup 0) (terms i) (terms 0) (text i) (text 0) :=
+  ⟨by interval_cases i; all_goals (clear h; kern), (Labelled.model_eq (wholes i h) model.1).trans (.trans (by clear * -; kern) (Labelled.model_eq (wholes 0 (by decide)) model.1).symm)⟩

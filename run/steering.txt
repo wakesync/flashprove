@@ -1,0 +1,1052 @@
+@@ chat
+How do I get a red wine stain out of a wool rug?
+## Removing Red Wine from a Wool Rug
+
+**Act quickly.** Fresh stains are far easier to remove than set ones.
+
+### Step 1: Blot, don't rub
+Use a clean white cloth or paper towels to blot up as much wine as possible. Work from the outside of the stain inward so it doesn't spread. Rubbing can push wine deeper and felt or fray the wool fibers.
+
+### Step 2: Dilute with cold water
+Lightly dampen the area with **cold** water (never hot, which can set the stain and shrink wool), then blot again. Repeat several times until no more color transfers to the cloth.
+
+### Step 3: Apply a gentle cleaning solution
+Mix one of these:
+- **Wool-safe detergent:** 1 teaspoon of clear, pH-neutral dish soap or wool wash in 2 cups of cool water
+- **Vinegar solution:** 1 tablespoon white vinegar, 1 teaspoon mild dish soap, and 2 cups cool water
+
+**Test first** on a hidden spot to check for color bleeding. Then dab the solution onto the stain, let it sit 5 minutes, and blot.
+
+### Step 4: Rinse and dry
+Blot with plain cool water to remove soap residue, which can attract dirt. Press a thick stack of dry towels onto the spot and weigh it down with something heavy for a few hours. Let it air dry fully, then gently brush the fibers to restore texture.
+
+### What to avoid
+- **Bleach, ammonia, or oxygen cleaners (like OxiClean):** these damage wool's protein fibers and can strip dye
+- **Hot water or steam cleaners**
+- **Excess moisture,** which can cause browning or mildew
+
+**If the stain persists,** call a professional rug cleaner who specializes in wool, especially for valuable or antique rugs.
+@@ chat
+A tank fills in 6 hours by one pipe and in 9 by another, and a leak empties it in 18. How long do all three take? Show the steps.
+# Solving the Tank-Filling Problem
+
+**Key idea:** Convert each time into a *rate*, the fraction of the tank handled per hour. Filling rates are positive, and the leak's rate is negative because it works against the pipes.
+
+## Step 1: Find each individual rate
+
+| Source | Time alone | Rate (tank per hour) |
+|---|---|---|
+| Pipe A | 6 hours | +1/6 |
+| Pipe B | 9 hours | +1/9 |
+| Leak | 18 hours | −1/18 |
+
+## Step 2: Add the rates to get the combined rate
+
+Combined rate = 1/6 + 1/9 − 1/18
+
+Use a common denominator of 18:
+
+- 1/6 = 3/18
+- 1/9 = 2/18
+- 1/18 = 1/18
+
+Combined rate = 3/18 + 2/18 − 1/18 = **4/18 = 2/9 tank per hour**
+
+## Step 3: Convert the combined rate back to time
+
+Time = 1 ÷ rate = 1 ÷ (2/9) = **9/2 hours**
+
+## Step 4: Check the answer
+
+In 4.5 hours:
+- Pipe A fills 4.5/6 = 0.75 of the tank
+- Pipe B fills 4.5/9 = 0.50 of the tank
+- The leak drains 4.5/18 = 0.25 of the tank
+
+Net: 0.75 + 0.50 − 0.25 = **1 full tank** ✓
+
+## Answer
+
+With both pipes open and the leak draining, the tank fills in **4.5 hours (4 hours 30 minutes)**.
+
+*Note:* Without the leak, the two pipes together would take 1 ÷ (5/18) = 3.6 hours. The leak adds about 54 minutes to the filling time.
+@@ chat
+Why does my Python loop skip items when I remove them from the list? Show a fix.
+## Why items get skipped
+
+A `for` loop over a list tracks its position with an internal index. When you remove an element, every later element shifts one position left, but the index still advances. The item that slid into the removed item's slot never gets checked.
+
+```python
+nums = [1, 2, 2, 3, 4]
+for n in nums:
+    if n == 2:
+        nums.remove(n)
+print(nums)  # [1, 2, 3, 4]  ← one 2 survived!
+```
+
+Step by step:
+- Index 1 is `2`, so it's removed. The list becomes `[1, 2, 3, 4]`.
+- The loop moves to index 2, which is now `3`. The second `2` (now at index 1) is skipped.
+
+## Fixes
+
+**1. Build a new list (most Pythonic):**
+```python
+nums = [n for n in nums if n != 2]
+```
+
+**2. Modify in place using slice assignment** (useful when other variables reference the same list):
+```python
+nums[:] = [n for n in nums if n != 2]
+```
+
+**3. Iterate over a copy:**
+```python
+for n in nums[:]:      # or list(nums)
+    if n == 2:
+        nums.remove(n)
+```
+This works, but `remove()` is O(n) per call, so it's slower on large lists.
+
+**4. Iterate backward by index:**
+```python
+for i in range(len(nums) - 1, -1, -1):
+    if nums[i] == 2:
+        del nums[i]
+```
+Deleting from the end doesn't shift the elements you haven't visited yet.
+
+**5. Use `filter`:**
+```python
+nums = list(filter(lambda n: n != 2, nums))
+```
+
+## Rule of thumb
+
+Never change the size of a list while iterating over it directly. Prefer a list comprehension. It's clear, fast, and avoids the problem entirely. The same principle applies to dicts and sets, which raise a `RuntimeError` if their size changes during iteration.
+@@ chat
+Summarise the causes of the First World War for a fifteen-year-old.
+# What Caused the First World War?
+
+Historians often use the acronym **MAIN** to explain the long-term causes of the First World War (1914–1918), plus one event that acted as the spark.
+
+**M – Militarism**
+The great powers of Europe were in an arms race. Britain and Germany competed to build the biggest navy, and countries like Germany, France and Russia built huge armies with detailed war plans. When everyone is heavily armed and prepared for war, it becomes easier to start one.
+
+**A – Alliances**
+Europe was split into two rival groups. The **Triple Entente** was Britain, France and Russia. The **Triple Alliance** was Germany, Austria-Hungary and Italy. These alliances meant that a quarrel between two countries could quickly drag in all the others.
+
+**I – Imperialism**
+European powers competed for colonies, especially in Africa and Asia, to gain wealth and prestige. Germany felt it had missed out and wanted its "place in the sun," which increased tension with Britain and France.
+
+**N – Nationalism**
+People felt intense pride in their own nations. In the Balkans, Slavic groups wanted independence from Austria-Hungary, and Serbia encouraged this. France also wanted revenge on Germany for losing the region of Alsace-Lorraine in 1871.
+
+**The Spark**
+On 28 June 1914, Archduke Franz Ferdinand, heir to Austria-Hungary's throne, was assassinated in Sarajevo by Gavrilo Princip, a Bosnian Serb nationalist. Austria-Hungary declared war on Serbia. Russia supported Serbia, Germany backed Austria-Hungary, and France and Britain joined in. Within weeks, Europe was at war.
+
+In short, Europe was like a room full of gunpowder, and the assassination lit the match.
+@@ chat
+Write a poem in four stanzas about an empty railway station at dawn.
+# Platform One, 5:40 a.m.
+
+The clock above the platform keeps its time
+for no one. Frost has silvered every rail,
+and pigeons, tucked in rafters, will not climb
+from sleep. A torn receipt, a ticket stale
+with yesterday, skates lightly down the tiles
+where someone ran, or waited, or stood still.
+The vending machine hums along the aisles
+its small blue hymn, as all machines here will.
+
+East of the signal box the sky grows thin,
+a bruise of violet easing into rose.
+The benches hold the shapes of those who've been,
+a dent of weight, a warmth that slowly goes.
+Timetables flutter, listing towns by name
+like prayers recited to an empty nave:
+Haverford, Ashby, Marlow, Northcombe Lane,
+the promises the night forgot to save.
+
+Somewhere a kettle sighs in the café,
+behind a shutter no one's lifted yet.
+The tannoy clears its throat, then looks away,
+as if it had a message, and regret.
+A fox slips from the siding, stops, and stares
+at nothing, at the gleam along the track,
+then threads the gap beneath the station stairs
+and goes, as travellers go, not looking back.
+
+Then light arrives, the first train of the day,
+gold pouring down the rails without a sound,
+filling the waiting room, the stairs, the grey
+indifferent concrete, every inch of ground.
+And for a moment nothing here departs,
+and nothing comes. The world is held, unsaid,
+a station poised between its two slow hearts:
+the night behind, the long bright line ahead.
+@@ chat
+Plan a four-week schedule for running my first 5 km, as a table.
+# Four-Week Beginner 5 km Plan
+
+**Assumption:** You can walk briskly for 30 minutes. Start every session with a 5-minute brisk walk and finish with a 5-minute walk and gentle stretches.
+
+| Week | Day 1 (e.g., Mon) | Day 2 (e.g., Wed) | Day 3 (e.g., Sat) | Other Days |
+|---|---|---|---|---|
+| **1** | Run 1 min / walk 2 min × 8 | Run 2 min / walk 2 min × 6 | Run 2 min / walk 1 min × 7 | Rest or 20–30 min easy walk |
+| **2** | Run 3 min / walk 1 min × 6 | Run 4 min / walk 1 min × 5 | Run 5 min / walk 1 min × 4 | Rest, walk, or light cycling |
+| **3** | Run 8 min / walk 2 min × 3 | Run 10 min / walk 1 min × 3 | Run 15 min / walk 2 min / run 10 min | Rest or gentle yoga |
+| **4** | Run 20 min continuously | Run 15 min easy + 4 × 20-sec relaxed pickups | **5 km day!** Run it, with walk breaks if needed | Rest 1–2 days before the 5 km |
+
+## Tips for Success
+
+- **Pace:** Run slowly enough to speak in full sentences. Speed doesn't matter yet. Finishing does.
+- **Rest:** Never run two days in a row. Recovery is when your body adapts.
+- **Repeat if needed:** If a week feels too hard, repeat it. Four weeks is ambitious for a true beginner, and walk breaks on race day are perfectly fine.
+- **Gear:** Comfortable, supportive running shoes matter more than anything else.
+- **Listen to your body:** Normal soreness is fine. Stop and rest if you feel sharp pain, dizziness, or chest discomfort.
+- **Fuel:** Drink water throughout the day. Eat a light snack 1–2 hours before running.
+
+Enjoy your first 5 km!
+@@ chat
+Write a regular expression for dates such as 2031-07-19, and explain each part.
+# Regex for ISO-Style Dates (YYYY-MM-DD)
+
+```regex
+^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+```
+
+This matches dates like **2031-07-19** and rejects obviously invalid ones like 2031-13-45.
+
+## Breakdown
+
+| Part | Meaning |
+|------|---------|
+| `^` | Anchors the match to the **start** of the string, so no extra characters can appear before the date. |
+| `\d{4}` | Exactly **four digits** for the year (e.g., `2031`). |
+| `-` | A literal **hyphen** separator. |
+| `(0[1-9]\|1[0-2])` | The **month**, with two alternatives: `0[1-9]` matches 01–09, and `1[0-2]` matches 10–12. |
+| `-` | Another literal hyphen. |
+| `(0[1-9]\|[12]\d\|3[01])` | The **day**, with three alternatives: `0[1-9]` matches 01–09, `[12]\d` matches 10–29, and `3[01]` matches 30–31. |
+| `$` | Anchors the match to the **end** of the string. |
+
+## Notes and Limitations
+
+- **Leading zeros are required.** `2031-7-19` won't match. For optional zeros, you could use `(0?[1-9]|1[0-2])` for the month and `(0?[1-9]|[12]\d|3[01])` for the day.
+- **No calendar logic.** The pattern accepts `2031-02-31` and `2031-04-31`, which don't exist. It also doesn't handle leap years. Regex can do this, but the pattern becomes long and hard to read.
+- **Finding dates inside text.** To find dates within a larger string, replace `^` and `$` with word boundaries (`\b`).
+- **Best practice.** Use the regex for format checking, then confirm the date is real with a date library. Examples are Python's `datetime.strptime(s, "%Y-%m-%d")` or JavaScript's `Date` with a validity check.
+@@ chat
+I feel nervous before speaking at work. What can I do?
+Feeling nervous before speaking at work is very common, and it's manageable. Here are some strategies that help:
+
+**Before you speak**
+- **Prepare, but don't memorize word-for-word.** Know your key points and the order you'll make them. A few bullet notes are safer than a script, which can make you freeze if you lose your place.
+- **Practice out loud.** Rehearse with a friend, or record yourself. Saying the words aloud builds confidence in a way silent review doesn't.
+- **Start small.** Build tolerance by speaking up more often in low-stakes settings, like asking a question in a meeting or sharing a quick update.
+
+**In the moment**
+- **Slow your breathing.** Try inhaling for 4 counts and exhaling for 6. Longer exhales calm your nervous system.
+- **Reframe the feeling.** A racing heart and butterflies feel the same as excitement. Telling yourself "I'm energized" rather than "I'm anxious" can genuinely help.
+- **Focus on your message, not yourself.** Think about what your audience needs to know. This shifts attention away from self-monitoring.
+- **Pause deliberately.** Silence feels longer to you than to listeners. Pauses make you seem composed, not nervous.
+
+**Keep perspective**
+- People notice your nervousness far less than you think. This is called the "illusion of transparency."
+- Colleagues generally want you to do well.
+- Mistakes are rarely remembered the way we fear.
+
+If the anxiety feels overwhelming or makes you avoid opportunities, consider a public speaking group like Toastmasters or talking to a therapist. Cognitive behavioral techniques are very effective for this.
+@@ chat
+Solve 3x + 2y = 16 and 5x - y = 5, then check the answer.
+# Solving the System
+
+**Equations:**
+1. 3x + 2y = 16
+2. 5x − y = 5
+
+## Step 1: Isolate a variable
+
+Equation 2 has a y with coefficient −1, so solve it for y:
+
+5x − y = 5
+−y = 5 − 5x
+**y = 5x − 5**
+
+## Step 2: Substitute into Equation 1
+
+Replace y in the first equation with (5x − 5):
+
+3x + 2(5x − 5) = 16
+3x + 10x − 10 = 16
+13x − 10 = 16
+13x = 26
+**x = 2**
+
+## Step 3: Find y
+
+Substitute x = 2 into y = 5x − 5:
+
+y = 5(2) − 5
+y = 10 − 5
+**y = 5**
+
+## Solution
+
+**(x, y) = (2, 5)**
+
+---
+
+# Checking the Answer
+
+Substitute x = 2 and y = 5 into **both** original equations.
+
+**Equation 1:** 3x + 2y = 16
+3(2) + 2(5) = 6 + 10 = 16 ✓
+
+**Equation 2:** 5x − y = 5
+5(2) − 5 = 10 − 5 = 5 ✓
+
+Both equations hold, so the solution is correct.
+
+---
+
+## Alternative Method (Elimination)
+
+You can also multiply Equation 2 by 2 to get 10x − 2y = 10, then add it to Equation 1:
+
+(3x + 2y) + (10x − 2y) = 16 + 10
+13x = 26 → x = 2
+
+This gives the same result, confirming the answer.
+
+**Final answer: x = 2, y = 5.** Graphically, this is the point where the two lines intersect.
+@@ chat
+Write a scene in which a robot learns to fold laundry from a grandmother.
+**The Fitted Sheet**
+
+The robot held the fitted sheet the way one might hold a live octopus.
+
+"No, no," said Edith, taking a corner. "You're fighting it. Never fight a fitted sheet. It always wins."
+
+"I have calculated seventeen folding sequences," the robot said. "All of them end in failure."
+
+"That's because you're calculating." She tucked one elasticated corner into another, like turning a sock inside out. "Hands first. Thinking later."
+
+It tried. Its grippers, built to lift forty kilos, trembled over the cotton. The corners slipped. The sheet sagged between them like a tired ghost.
+
+Edith laughed, a dry little sound. "Harold was worse than you. Fifty-two years, and he never once got it square. Used to roll it into a ball and shove it behind the towels."
+
+"Was that acceptable?"
+
+"No." She smoothed the fabric against the table with swollen knuckles. "But I kept him anyway."
+
+The robot watched her hands: the pause before each crease, the way her palm pressed every fold as if sealing a letter. It recorded pressure, angle, and timing. None of it explained why she hummed.
+
+They folded the towels next, then Harold's shirts, which still hung in the closet and which Edith washed every month, though no one wore them.
+
+The robot did not ask why. It had learned that some data was not meant to be requested.
+
+When they finished, the sheet sat in a neat, imperfect square.
+
+"Good," Edith said, patting it. "Not perfect. Good."
+
+The robot filed the word carefully, somewhere near the top.
+@@ chat
+What is a mutex, and how does a deadlock arise? Show C++ code.
+A **mutex** (mutual exclusion lock) ensures only one thread at a time can access a shared resource. A thread calls `lock()` to acquire it; other threads calling `lock()` block until the owner calls `unlock()`. This prevents data races on shared state.
+
+```cpp
+#include <mutex>
+#include <thread>
+
+std::mutex m;
+int counter = 0;
+
+void increment() {
+    std::lock_guard<std::mutex> guard(m); // locks; unlocks at scope exit
+    ++counter;
+}
+```
+
+A **deadlock** occurs when threads wait on each other forever. The classic case is two threads acquiring two mutexes in **opposite order**:
+
+```cpp
+#include <mutex>
+#include <thread>
+#include <chrono>
+
+std::mutex a, b;
+
+void thread1() {
+    std::lock_guard<std::mutex> la(a);
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    std::lock_guard<std::mutex> lb(b);   // waits for b (held by thread2)
+}
+
+void thread2() {
+    std::lock_guard<std::mutex> lb(b);
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    std::lock_guard<std::mutex> la(a);   // waits for a (held by thread1)
+}
+
+int main() {
+    std::thread t1(thread1), t2(thread2);
+    t1.join(); t2.join();                // never returns
+}
+```
+
+Thread 1 holds `a` and wants `b`, while thread 2 holds `b` and wants `a`. Neither can proceed. This satisfies the four Coffman conditions: mutual exclusion, hold-and-wait, no preemption, and circular wait.
+
+**Fixes:**
+- Always acquire locks in a consistent global order.
+- Use `std::scoped_lock` (C++17), which locks multiple mutexes with a deadlock-avoidance algorithm:
+
+```cpp
+void safe() {
+    std::scoped_lock lock(a, b);  // acquires both safely
+}
+```
+
+- Use `try_lock` with timeouts (`std::timed_mutex`) so a thread can back off and retry.
+@@ chat
+Why is the sea salty while rivers are not?
+# Why the Sea Is Salty but Rivers Aren't
+
+Rivers actually *do* contain salt, just in very small amounts. The difference comes down to where water goes and what it leaves behind.
+
+**It starts with rain.** Rainwater is slightly acidic because it absorbs carbon dioxide from the air, forming weak carbonic acid. As it falls on land and flows over rocks and soil, it slowly dissolves minerals through chemical weathering, picking up ions such as sodium, calcium, magnesium, potassium, and bicarbonate.
+
+**Rivers are a conveyor belt.** Rivers carry these dissolved minerals downstream, but because they are constantly refreshed by new rainfall, the concentration stays low, too low to taste. River water keeps moving, so salts don't accumulate.
+
+**The ocean is a dead end.** When river water reaches the sea, it has nowhere else to go. The sun evaporates water from the ocean surface, but the dissolved salts stay behind. Over hundreds of millions of years, this cycle of minerals arriving and pure water leaving has concentrated salts to about 3.5% of seawater.
+
+**Other sources add to it.** Hydrothermal vents on the seafloor and underwater volcanic activity also release minerals, particularly chloride, into the ocean.
+
+**Why doesn't it keep getting saltier?** The ocean's salinity has been roughly stable for a long time because salts are also removed. They become part of seafloor sediments, get absorbed by minerals, or are used by marine organisms (calcium for shells, for example).
+
+Salt lakes like the Dead Sea and Great Salt Lake show the same principle: water flows in but leaves only by evaporation, so salt builds up.
+@@ prose
+# The Grafting Knife
+
+The letter from the bank arrived the same week as the frost, and Maren read it standing in the packing shed with her coat still on.
+
+"Forty-one thousand," she said. "That's what he owed when he died. Not counting the tractor."
+
+Tess was sitting on an overturned bushel crate, peeling a Northern Spy with their father's pocketknife. She had always peeled apples in one long ribbon, the way he had taught them, and she didn't look up until the spiral dropped whole into her lap.
+
+"He never told me it was that bad."
+
+"He never told anyone anything. That was his whole personality." Maren folded the letter into quarters, then eighths, as if she could make the number smaller. "I called the realtor in Hadley. She says the land alone would clear it. Somebody from the city would put a house on the south slope. A nice one. With a view."
+
+"Of what? The orchard they tore out?"
+
+"Of the valley, Tess. People pay for valleys."
+
+Tess bit into the apple. It was soft from storage, the flesh gone a little mealy, but it still tasted like October. "Ninety years," she said with her mouth full. "Great-grandpa Aldous planted the first row with his own hands."
+
+"Great-grandpa Aldous also lost two fingers to a cider press and died owing the feed store. We come from a long line of people who loved this place more than it loved them back."
+
+---
+
+They walked the rows that afternoon because neither of them could think of anything else to do. The trees were bare, black against a white sky, and the wind came up the hill smelling of wet leaves and woodsmoke from the Petersons' place. Half the Cortlands on the east side had fire blight; their branches curled at the tips like burnt matches. Their father had meant to prune them back before winter. His orange flagging tape still hung from the worst ones, marking work he would never do.
+
+"Look at this," Maren said, fingering a strip of tape. "He knew. He knew all of it, and he just kept going."
+
+"That's what you do with trees. You keep going. You don't get apples the year you plant."
+
+"You're quoting him."
+
+"I'm agreeing with him. It's different."
+
+Maren stopped at the end of the row, where the oldest tree stood apart from the others, its trunk split and braced with an iron band that had long since grown into the bark. Nobody knew exactly what variety it was. Their father had called it the Mystery. Every spring he had cut scionwood from it and grafted it onto new rootstock, and every fall the grafted trees produced small, ugly, russeted apples that tasted like pears and honey and something sharper underneath, something neither sister had ever found in a grocery store.
+
+"He sold those at the farmers' market for three dollars a pound," Tess said. "People drove from Vermont."
+
+"Four people drove from Vermont. I was there. I made change."
+
+"Four people who came back every year."
+
+Maren put her hand on the iron band. It was cold enough to ache. "You know what I do for a living? I do insurance audits. I look at numbers and tell people whether their dreams are actuarially sound. And this—" she gestured at the slope, the blighted rows, the sagging roof of the cider barn "—this is not actuarially sound."
+
+"I know."
+
+"So why are you looking at me like that?"
+
+Tess shoved her hands deep in her pockets. She was thirty-four, four years younger than Maren, and she had lived in six cities in ten years, waitressing, then managing a bakery, then a wine bar that closed during the pandemic. She had come home in March to help their father through his chemo and had simply never left.
+
+"Because I stayed," Tess said. "Because I was here in June when he couldn't lift the sprayer anymore and I did it. Because I learned to graft. Because I've got sixty Mystery whips heeled into the sand pile behind the barn that nobody knows about, and if we sell in the spring, they'll just die there."
+
+Maren stared at her. "Sixty?"
+
+"Sixty-two. He showed me in April. He said they were for whoever wanted them."
+
+"He said that?"
+
+"He said, 'Maybe Maren will want them.' Then he laughed so hard he had to sit down."
+
+Despite everything, Maren laughed too, a short, surprised sound that the wind took away. "That tracks."
+
+---
+
+That night they sat at the kitchen table with the ledger between them, a green cloth-bound book with columns in their father's cramped pencil. Maren went through it page by page while Tess made tea and burned the toast.
+
+"He was losing money on the Cortlands," Maren said. "The McIntoshes barely broke even. Wholesale's killing him; he got eleven cents a pound from the co-op last year. Eleven cents." She turned another page. "But the market stand. The cider. The Mysteries." She ran her finger down a column, lips moving. "Those made money. Not a lot. But they made money every single year."
+
+"So?"
+
+"So he was running a business that was ninety percent bad and ten percent good, and he wouldn't cut the ninety because the ninety was what his father did."
+
+Tess set down a plate of blackened toast. "You're doing the audit face."
+
+"I'm doing the audit face." Maren pulled a legal pad toward her and began writing. "If we took out the blighted rows—and we should, they'll infect everything—and leased the north field to the Petersons for hay, that covers the taxes. If we sold the tractor and bought a used compact—"
+
+"Maren."
+
+"—and if you put those sixty-two whips in where the Cortlands were, they'd bear in, what, four years?"
+
+"Three, on dwarfing stock. Maybe."
+
+"Three years of the market and the cider just barely floating us." She tapped the pen against her teeth. "It's not sound. It's not even close to sound. I would deny this claim."
+
+"But."
+
+Maren was quiet for a long moment. Outside, the wind moved through the orchard with a sound like someone breathing slowly in another room.
+
+"But I have vacation days," she said finally. "Three weeks. And I could do the books remotely. And if it fails, the land's still worth the same in three years. Probably more. Valleys appreciate."
+
+Tess slid into the chair across from her. "Are you saying yes?"
+
+"I'm saying I'm going to need you to teach me to graft. And I'm saying if you ever quote him at me again, I'll sell the whole thing to a golf course."
+@@ prose
+# Chapter 4: Probability
+
+## 4.1 Why Probability?
+
+Every day we make decisions under uncertainty. Will it rain? Will a machine part fail? Will a new medicine help a patient? Probability gives us a precise language for reasoning about uncertain outcomes. It does not tell us what *will* happen. It tells us how likely each possibility is, and that is often enough to act wisely.
+
+This chapter introduces the basic vocabulary of probability, the rules that govern it, and several techniques for solving common problems.
+
+## 4.2 Experiments, Outcomes, and Events
+
+An **experiment** is any process whose result is uncertain: flipping a coin, rolling a die, or drawing a card.
+
+The **sample space**, written S, is the set of all possible outcomes. When rolling a standard six-sided die:
+
+S = {1, 2, 3, 4, 5, 6}
+
+An **event** is any subset of the sample space. For example, "rolling an even number" is the event E = {2, 4, 6}.
+
+When every outcome in S is equally likely, the probability of an event E is:
+
+P(E) = (number of outcomes in E) / (number of outcomes in S)
+
+For the die, P(even) = 3/6 = 1/2.
+
+## 4.3 The Basic Rules
+
+All probabilities obey three foundational rules:
+
+1. For any event A, 0 ≤ P(A) ≤ 1.
+2. P(S) = 1. Something in the sample space must happen.
+3. If A and B cannot occur together (they are **mutually exclusive**), then P(A or B) = P(A) + P(B).
+
+A probability of 0 means an event is impossible; a probability of 1 means it is certain.
+
+### Worked Example 4.1: Sum of Two Dice
+
+*Two fair dice are rolled. What is the probability that the sum is 7?*
+
+**Solution.** Each die has 6 faces, so there are 6 × 6 = 36 equally likely outcomes. The pairs that sum to 7 are:
+
+(1,6), (2,5), (3,4), (4,3), (5,2), (6,1)
+
+That is 6 outcomes. Therefore:
+
+P(sum = 7) = 6/36 = 1/6
+
+Notice that (1,6) and (6,1) count as different outcomes. Treating the dice as distinguishable, say one red and one blue, helps avoid errors.
+
+## 4.4 The Complement Rule
+
+The **complement** of event A, written A', consists of all outcomes not in A. Since A and A' together cover the whole sample space:
+
+P(A') = 1 − P(A)
+
+This rule is especially useful for "at least one" problems, which are often easier to attack through their opposite.
+
+### Worked Example 4.2: At Least One Six
+
+*A fair die is rolled four times. What is the probability of getting at least one six?*
+
+**Solution.** Counting all the ways to get one, two, three, or four sixes is tedious. Instead, find the probability of getting *no* sixes. On each roll, P(not six) = 5/6. Because the rolls do not affect one another:
+
+P(no sixes) = (5/6)^4 = 625/1296
+
+So:
+
+P(at least one six) = 1 − 625/1296 = 671/1296 ≈ 0.518
+
+Slightly better than an even chance.
+
+## 4.5 The General Addition Rule
+
+When two events *can* occur together, adding their probabilities counts the overlap twice. We correct for this by subtracting it once:
+
+$$P(A \cup B) = P(A) + P(B) - P(A \cap B)$$
+
+Here the symbol ∪ means "or" (union) and ∩ means "and" (intersection).
+
+### Worked Example 4.3: Hearts and Face Cards
+
+*A card is drawn from a standard 52-card deck. What is the probability that it is a heart or a face card (jack, queen, or king)?*
+
+**Solution.**
+- P(heart) = 13/52
+- P(face card) = 12/52
+- P(heart and face card) = 3/52 (the jack, queen, and king of hearts)
+
+Applying the rule:
+
+P(heart or face) = 13/52 + 12/52 − 3/52 = 22/52 = 11/26 ≈ 0.423
+
+## 4.6 Conditional Probability
+
+Often we learn something that changes the likelihood of an event. The **conditional probability** of A given B is the probability that A occurs when we already know B has occurred:
+
+$$P(A \mid B) = \frac{P(A \cap B)}{P(B)}, \quad P(B) > 0$$
+
+Rearranging gives the **multiplication rule**:
+
+P(A and B) = P(B) × P(A | B)
+
+### Worked Example 4.4: Drawing Without Replacement
+
+*A bag contains 5 red marbles and 3 blue marbles. Two marbles are drawn without replacement. What is the probability that both are red?*
+
+**Solution.** For the first draw, P(first red) = 5/8. After removing one red marble, 4 red marbles remain among 7 total, so P(second red | first red) = 4/7. Then:
+
+P(both red) = (5/8) × (4/7) = 20/56 = 5/14 ≈ 0.357
+
+## 4.7 Independence
+
+Two events are **independent** if knowing that one occurred does not change the probability of the other. Formally, A and B are independent when:
+
+P(A and B) = P(A) × P(B)
+
+Equivalently, P(A | B) = P(A).
+
+For example, flipping a coin and rolling a die are independent. The probability of heads *and* a 4 is (1/2) × (1/6) = 1/12.
+
+Do not confuse *independent* with *mutually exclusive*. Mutually exclusive events with nonzero probabilities are actually **dependent**: if one happens, the other certainly cannot.
+
+## 4.8 Bayes' Theorem
+
+Sometimes we know P(B | A) but want P(A | B). Bayes' theorem reverses the conditioning:
+
+$$P(A \mid B) = \frac{P(B \mid A)\,P(A)}{P(B)}$$
+
+The denominator is usually found with the **law of total probability**:
+
+P(B) = P(B | A) × P(A) + P(B | A') × P(A')
+
+### Worked Example 4.5: A Medical Test
+
+*A disease affects 1% of a population. A test detects the disease 95% of the time when it is present, but also gives a false positive 5% of the time when it is absent. Priya Almeda, a fictional patient, tests positive. What is the probability she has the disease?*
+
+**Solution.** Let D be "has the disease" and + be "tests positive."
+
+- P(D) = 0.01, so P(D') = 0.99
+- P(+ | D) = 0.95
+- P(+ | D') = 0.05
+
+First, the total probability of a positive result:
+
+P(+) = (0.95)(0.01) + (0.05)(0.99) = 0.0095 + 0.0495 = 0.059
+
+Now apply Bayes' theorem:
+
+P(D | +) = 0.0095 / 0.059 ≈ 0.161
+
+Despite the positive result, Priya has only about a 16% chance of having the disease. Because the disease is rare, false positives from the large healthy group outnumber true positives. This surprising result shows why base rates matter.
+
+## 4.9 Expected Value
+
+When outcomes carry numerical values, the **expected value** is the long-run average. For a random quantity X taking values x₁, x₂, …, xₙ with probabilities p₁, p₂, …, pₙ:
+
+E(X) = x₁p₁ + x₂p₂ + … + xₙpₙ
+
+### Worked Example 4.6: A Carnival Game
+
+*A game costs $2 to play. You roll a die and win $10 if it shows a six; otherwise you win nothing. Should you play?*
+@@ code
+"""An LRU cache whose entries also expire after a time-to-live, with tests."""
+
+import time
+import unittest
+from collections import OrderedDict
+from threading import RLock
+
+_MISSING = object()
+
+
+class ExpiringLRUCache:
+    """Least-recently-used cache with optional per-entry expiry.
+
+    capacity: maximum number of entries retained.
+    ttl: default lifetime in seconds, or None for entries that never expire.
+    clock: zero-argument callable returning the current time in seconds.
+    """
+
+    def __init__(self, capacity, ttl=None, clock=time.monotonic):
+        if capacity < 1:
+            raise ValueError("capacity must be at least 1")
+        if ttl is not None and ttl <= 0:
+            raise ValueError("ttl must be positive or None")
+        self.capacity = capacity
+        self.ttl = ttl
+        self._clock = clock
+        self._data = OrderedDict()  # key -> (value, expires_at or None)
+        self._lock = RLock()
+        self.hits = self.misses = self.evictions = 0
+
+    @staticmethod
+    def _expired(expires_at, now):
+        return expires_at is not None and now >= expires_at
+
+    def get(self, key, default=None):
+        with self._lock:
+            entry = self._data.get(key, _MISSING)
+            if entry is not _MISSING and self._expired(entry[1], self._clock()):
+                del self._data[key]
+                entry = _MISSING
+            if entry is _MISSING:
+                self.misses += 1
+                return default
+            self._data.move_to_end(key)
+            self.hits += 1
+            return entry[0]
+
+    def set(self, key, value, ttl=_MISSING):
+        lifetime = self.ttl if ttl is _MISSING else ttl
+        if lifetime is not None and lifetime <= 0:
+            raise ValueError("ttl must be positive or None")
+        with self._lock:
+            now = self._clock()
+            expires = None if lifetime is None else now + lifetime
+            self._data[key] = (value, expires)
+            self._data.move_to_end(key)
+            if len(self._data) > self.capacity:
+                self.purge_expired()
+            while len(self._data) > self.capacity:
+                self._data.popitem(last=False)
+                self.evictions += 1
+
+    def delete(self, key):
+        with self._lock:
+            return self._data.pop(key, _MISSING) is not _MISSING
+
+    def purge_expired(self):
+        """Remove all expired entries and return how many were dropped."""
+        with self._lock:
+            now = self._clock()
+            stale = [k for k, (_, exp) in self._data.items()
+                     if self._expired(exp, now)]
+            for key in stale:
+                del self._data[key]
+            return len(stale)
+
+    def __contains__(self, key):
+        with self._lock:
+            entry = self._data.get(key, _MISSING)
+            return (entry is not _MISSING
+                    and not self._expired(entry[1], self._clock()))
+
+    def __len__(self):
+        with self._lock:
+            self.purge_expired()
+            return len(self._data)
+
+
+class FakeClock:
+    def __init__(self, start=1000.0):
+        self.now = start
+
+    def __call__(self):
+        return self.now
+
+    def advance(self, seconds):
+        self.now += seconds
+
+
+class ExpiringLRUCacheTests(unittest.TestCase):
+    def setUp(self):
+        self.clock = FakeClock()
+        self.cache = ExpiringLRUCache(3, ttl=10, clock=self.clock)
+
+    def fill(self, keys):
+        for key in keys:
+            self.cache.set(key, key.upper())
+
+    def test_set_and_get(self):
+        self.cache.set("a", 1)
+        self.assertEqual(self.cache.get("a"), 1)
+        self.assertEqual(self.cache.get("nope", "dflt"), "dflt")
+
+    def test_least_recently_used_is_evicted(self):
+        self.fill("abc")
+        self.cache.get("a")
+        self.cache.set("d", "D")
+        self.assertNotIn("b", self.cache)
+        for key in "acd":
+            self.assertIn(key, self.cache)
+        self.assertEqual(self.cache.evictions, 1)
+
+    def test_overwrite_updates_value_and_recency(self):
+        self.fill("abc")
+        self.cache.set("a", 99)
+        self.cache.set("d", 4)
+        self.assertEqual(self.cache.get("a"), 99)
+        self.assertNotIn("b", self.cache)
+
+    def test_entries_expire_after_ttl(self):
+        self.cache.set("a", 1)
+        self.clock.advance(9.5)
+        self.assertEqual(self.cache.get("a"), 1)
+        self.clock.advance(0.5)
+        self.assertIsNone(self.cache.get("a"))
+        self.assertEqual(len(self.cache), 0)
+
+    def test_per_entry_ttl_overrides_default(self):
+        self.cache.set("short", 1, ttl=2)
+        self.cache.set("forever", 2, ttl=None)
+        self.clock.advance(5)
+        self.assertNotIn("short", self.cache)
+        self.clock.advance(10 ** 6)
+        self.assertEqual(self.cache.get("forever"), 2)
+
+    def test_expired_entries_go_before_live_ones(self):
+        self.fill("bc")
+        self.cache.set("old", 0, ttl=1)
+        self.clock.advance(2)
+        self.cache.set("d", 4)
+        for key in "bcd":
+            self.assertIn(key, self.cache)
+        self.assertEqual(self.cache.evictions, 0)
+
+    def test_hit_and_miss_statistics(self):
+        self.cache.set("a", 1)
+        self.cache.get("a")
+        self.cache.get("a")
+        self.cache.get("b")
+        self.clock.advance(11)
+        self.cache.get("a")
+        self.assertEqual((self.cache.hits, self.cache.misses), (2, 2))
+
+    def test_delete(self):
+        self.cache.set("a", 1)
+        self.assertTrue(self.cache.delete("a"))
+        self.assertFalse(self.cache.delete("a"))
+        self.assertNotIn("a", self.cache)
+
+    def test_purge_expired_reports_count(self):
+        self.cache.set("a", 1, ttl=1)
+        self.cache.set("b", 2, ttl=3)
+        self.cache.set("c", 3)
+        self.clock.advance(4)
+        self.assertEqual(self.cache.purge_expired(), 2)
+        self.assertEqual(len(self.cache), 1)
+
+    def test_invalid_arguments_rejected(self):
+        with self.assertRaises(ValueError):
+            ExpiringLRUCache(0)
+        with self.assertRaises(ValueError):
+            ExpiringLRUCache(1, ttl=0)
+        with self.assertRaises(ValueError):
+            self.cache.set("a", 1, ttl=-1)
+
+
+if __name__ == "__main__":
+    unittest.main()
+@@ code
+/*
+ * tempstats.c - read a CSV file of dated temperature readings and print
+ * per-month statistics (count, min, max, mean, standard deviation).
+ *
+ * Usage: tempstats FILE [DATE_COLUMN TEMP_COLUMN]
+ * Dates look like YYYY-MM-DD or YYYY/MM/DD. Columns are 1-based (default 1 2).
+ * Use "-" as FILE to read from standard input. Build with: cc tempstats.c -lm
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <errno.h>
+#include <math.h>
+
+#define MAX_LINE   1024
+#define MAX_FIELDS 64
+#define NUM_MONTHS 12
+
+typedef struct {
+    long count;
+    double min, max;
+    double mean;
+    double m2;              /* running sum of squared deviations (Welford) */
+} MonthStats;
+
+static const char *month_names[NUM_MONTHS] = {
+    "January", "February", "March", "April", "May", "June", "July",
+    "August", "September", "October", "November", "December"
+};
+
+static void stats_add(MonthStats *s, double x)
+{
+    double delta;
+    if (s->count == 0) {
+        s->min = s->max = x;
+    } else {
+        if (x < s->min) s->min = x;
+        if (x > s->max) s->max = x;
+    }
+    s->count++;
+    delta = x - s->mean;
+    s->mean += delta / (double)s->count;
+    s->m2 += delta * (x - s->mean);
+}
+
+static double stats_stddev(const MonthStats *s)
+{
+    return s->count < 2 ? 0.0 : sqrt(s->m2 / (double)(s->count - 1));
+}
+
+static char *trim(char *s)
+{
+    char *end;
+    while (isspace((unsigned char)*s)) s++;
+    end = s + strlen(s);
+    while (end > s && isspace((unsigned char)end[-1])) end--;
+    *end = '\0';
+    return s;
+}
+
+/* Split a line on commas in place; quoted fields are not supported. */
+static int split_fields(char *line, char **fields, int max)
+{
+    int n = 0;
+    char *p = line;
+    while (n < max) {
+        char *comma = strchr(p, ',');
+        if (comma) *comma = '\0';
+        fields[n++] = trim(p);
+        if (!comma) break;
+        p = comma + 1;
+    }
+    return n;
+}
+
+/* Returns the month (1-12) of a YYYY-MM-DD style date, or 0 if invalid. */
+static int parse_month(const char *date)
+{
+    const char *p = date;
+    int digits = 0, month = 0;
+    while (isdigit((unsigned char)*p)) { p++; digits++; }
+    if (digits != 4 || (*p != '-' && *p != '/')) return 0;
+    p++;
+    for (digits = 0; isdigit((unsigned char)*p) && digits < 3; p++, digits++)
+        month = month * 10 + (*p - '0');
+    if (digits < 1 || digits > 2) return 0;
+    if (*p != '\0' && *p != '-' && *p != '/' && *p != 'T' && *p != ' ') return 0;
+    return (month >= 1 && month <= 12) ? month : 0;
+}
+
+static int parse_temp(const char *text, double *out)
+{
+    char *end;
+    double v;
+    if (*text == '\0') return 0;
+    errno = 0;
+    v = strtod(text, &end);
+    if (end == text || *end != '\0' || errno == ERANGE || !isfinite(v)) return 0;
+    *out = v;
+    return 1;
+}
+
+static void print_row(const char *label, const MonthStats *s)
+{
+    if (s->count == 0) {
+        printf("%-10s %7ld %8s %8s %8s %8s\n", label, 0L, "-", "-", "-", "-");
+        return;
+    }
+    printf("%-10s %7ld %8.2f %8.2f %8.2f %8.2f\n", label, s->count,
+           s->min, s->max, s->mean, stats_stddev(s));
+}
+
+int main(int argc, char **argv)
+{
+    MonthStats months[NUM_MONTHS], overall;
+    char line[MAX_LINE], *fields[MAX_FIELDS];
+    int date_col = 1, temp_col = 2, seen_row = 0, i, warm = -1, cold = -1;
+    long line_no = 0, skipped = 0;
+    FILE *fp;
+
+    if (argc != 2 && argc != 4) {
+        fprintf(stderr, "usage: %s FILE [DATE_COLUMN TEMP_COLUMN]\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+    if (argc == 4) {
+        date_col = atoi(argv[2]);
+        temp_col = atoi(argv[3]);
+        if (date_col < 1 || temp_col < 1 || date_col > MAX_FIELDS || temp_col > MAX_FIELDS) {
+            fprintf(stderr, "columns must be between 1 and %d\n", MAX_FIELDS);
+            return EXIT_FAILURE;
+        }
+    }
+    fp = strcmp(argv[1], "-") == 0 ? stdin : fopen(argv[1], "r");
+    if (!fp) {
+        fprintf(stderr, "cannot open '%s': %s\n", argv[1], strerror(errno));
+        return EXIT_FAILURE;
+    }
+    memset(months, 0, sizeof months);
+    memset(&overall, 0, sizeof overall);
+
+    while (fgets(line, sizeof line, fp)) {
+        size_t len = strlen(line);
+        char *p;
+        int nfields, month;
+        double temp;
+
+        line_no++;
+        if (len == sizeof line - 1 && line[len - 1] != '\n' && !feof(fp)) {
+            int c;
+            while ((c = fgetc(fp)) != EOF && c != '\n')
+                ;
+            fprintf(stderr, "line %ld: too long, skipped\n", line_no);
+            skipped++;
+            continue;
+        }
+        p = trim(line);
+        if (*p == '\0' || *p == '#') continue;      /* blank or comment */
+
+        nfields = split_fields(p, fields, MAX_FIELDS);
+        month = nfields >= date_col ? parse_month(fields[date_col - 1]) : 0;
+        if (month == 0 || nfields < temp_col || !parse_temp(fields[temp_col - 1], &temp)) {
+            if (!seen_row) { seen_row = 1; continue; }  /* assume header row */
+            fprintf(stderr, "line %ld: malformed record, skipped\n", line_no);
+            skipped++;
+            continue;
+        }
+        seen_row = 1;
+        stats_add(&months[month - 1], temp);
+        stats_add(&overall, temp);
+    }
+    if (ferror(fp)) {
+        fprintf(stderr, "error reading '%s'\n", argv[1]);
+        if (fp != stdin) fclose(fp);
+        return EXIT_FAILURE;
+    }
+    if (fp != stdin) fclose(fp);
+
+    if (overall.count == 0) {
+        fprintf(stderr, "no valid temperature readings found\n");
+        return EXIT_FA

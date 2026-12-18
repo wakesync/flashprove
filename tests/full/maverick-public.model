@@ -1,0 +1,30 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# Llama 4 Maverick (Meta), the text model: a public architecture with private scales and curves.
+# Left out: the vision encoder and its adapter.
+model Maverick {
+  numerics = int_transformer
+  range_check = commit_proof
+  vocab = 262144
+  used_tokens = 202048
+  d_model = 5120
+  context = 1024
+  rope = RoPE(theta = 500000, amplitude = 2048, table = recurrence)
+  coded = CodedLinear(weights = int(8), max_sum = 7900000, nonlinearity_bound = none)
+  embedding = Embedding(weights = range(low = -4227200, high = 4226943), norm = RMSNorm(eps = private, target_norm = 110592, shift = 24,
+      out = clamped(bits = 14, saturating_bits = 4, flag = none), code = code11x3, residual_gain = private))
+  inner = RMSNorm(eps = private, target_norm = 122880, shift = 29, out = clamped(bits = 14, saturating_bits = 5, flag = none), code = code11x2, residual_gain = none)
+  outer = RMSNorm(eps = private, target_norm = 110592, shift = 37, out = clamped(bits = 14, saturating_bits = 4, flag = none), code = code11x3, residual_gain = private)
+  local = Attention(heads = 40, kv_heads = 8, head_dim = 128, qkv = coded, first_kv = int(23), pos = rope,
+      q_scale = private, k_scale = private, q_shift = 24, k_shift = 24, v_shift = 8, q_spectral_bound = implied, k_spectral_bound = implied,
+      score_scale = private, v = clamped(bits = 15, saturating_bits = 6, flag = none), softmax = exp16(17),
+      pv_scale = private, pv_shift = 40, out = Linear(weights = int(10)), out_scale = private, norm = inner)
+  global = Attention(local, pos = none)
+  act = piecewise_bits(steps = [[3, 15], 3 * [[1, 16]], 2 * [[1, 17]], 4 * [[1, 18]], 2 * [[1, 19]]], coefs = private)
+  shared = MLP(hidden = 8192, gated, gate_up = coded, gate_scale = private, act = act, shift = 22,
+      down = Linear(weights = int(10)), down_scale = private)
+  mlp = MLP(shared, hidden = 16384, residual_scale = private, norm = outer)
+  moe = MoE(experts = 128, top_k = 1, weight = on_input, router = Linear(weights = int(16)), gate = sigmoid11(32),
+      expert = shared, shared = shared, residual_scale = private, norm = outer)
+  head = Head(proj = Linear(weights = int(15)), max_logit = 2078277632, scale = private, shift = 11, mask_bits = 31)
+  layers = 12 * [[local, mlp], [local, moe], [local, mlp], [global, moe]]
+}

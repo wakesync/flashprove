@@ -1,0 +1,14 @@
+model M {
+  numerics = int_transformer
+  constants = file(0x63944cdd1d61fa714ab436bdd1068cd61ce801fdee05fd540490d281f78f6d69)
+  range_check = keygen
+  vocab = 1248
+  d_model = 640
+  context = 8191
+  head = Head(proj = CodedLinear)
+  b1 = Attention(heads = 4, kv_heads = 2, head_dim = 128, first_kv = int(23), pos = RoPE(theta = 5e5, table = nearest), softmax = bit_curve)
+  b2 = MLP(hidden = 512, gated, act = piecewise)
+  b3 = Attention(heads = 4, kv_heads = 2, head_dim = 128, first_kv = int(23), pos = none, q_spectral_bound = none, k_spectral_bound = none, softmax = bit_curve)
+  b4 = MoE(experts = 16, top_k = 1, weight = on_input, gate = bit_curve(out_bits = 10), expert = MLP(hidden = 256, gated, act = piecewise), shared = MLP(hidden = 256, gated, act = piecewise))
+  layers = [[b1, b2], [b3, b4], [b1, b2], [b3, b4]]
+}

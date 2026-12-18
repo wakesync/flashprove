@@ -1,0 +1,8 @@
+protocol Fastest {
+  commitment = Commitment(field = prime128_binary128, code = reed_solomon, hash = blake2b, security = 128, proofs = 16000,
+                          circuit = [12, 5, 28, 40, 5])
+  work = 23
+  batching = whole
+  keys = [Key(length = 1024, slots = 344, circuit = [14, 5, 42, 60, 12])]
+  shown = [batch_count, places, lengths, renewals]
+}

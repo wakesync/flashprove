@@ -1,333 +1,61 @@
-# Credits: third-party sources of the Lean library
+# Credits
 
-This page lists the third-party material that is in this directory: what it is, where it came from,
-its copyright line and its licence. For what this library's pages call its statements, see
-[TERMS.md](TERMS.md). `CREDITS-FILES.tsv` lists the Lean files among it, one by one.
-`STATEMENTS.html` prints definitions and statements out of Lean files, files of this list among
-them; `LIMITS.md` and `TERMS.md` quote single definitions and statements out of Lean files; these
-and other pages and texts under `lean/` that print definitions or statements out of Lean files may
-print out of files of this list too. `NOTICE` and `THIRD_PARTY.md` at the top of the repository list
-the third-party material of the whole repository; paths of licence texts that do not begin with
-`ThirdParty/` are counted from there. This page's sections bear the numbers by which comments in
-this library cite them ("lean/CREDITS.md, section 4"); a number that is not here has no entry.
+We thank Alessandro Chiesa, Giacomo Fenzi, and Guy Weissenberg for their inputs and collaboration towards this artifact.
 
-## The texts on the protocol
+AI systems wrote the Lean text, part of it adapted from the works below. CREDITS-FILES.tsv lists files one by one, and leads where a head says cf. Definitions adapted from licensed projects lie under Library/ThirdParty, one folder a source, but for some that its rows name elsewhere; the files named below use them or follow them in proofs and values. The eight files under Library/ThirdParty/BLAKE2, BoringSSL and Mathlib/KSum also hold text of ours. Files and parts that are adapted from others' open-source works were modified by Anthropic PBC in 2026. Our changes to files in folders named ThirdParty, and to the adapted parts elsewhere, are under the licence of that work, whatever a head says. All else: Copyright 2026 Anthropic PBC, Apache-2.0. Licence texts named licenses/ lie in ../licenses/. Comments cite the sections by number, as in FlashProve 0.16.0; section 5 has no file here.
 
-The library follows texts of four kinds, which this page keeps apart. Comments in the Lean files
-call them by the names of the four headings that follow, or by the other names that are told under
-the headings. Several of these words also appear in comments in their plain sense. There "was asked"
-refers to a query, a test or a question among the library's makers; "advice", to what a machine is
-given; "the print", to what a run printed; "that work", to a proof of work; and "worked example", to
-an example in the file or in the format's documents. The published works:
-[PUBLISHED-WORKS.md](../PUBLISHED-WORKS.md).
+## 1. The protocol and FlashProve 0.16.0
+- The pages of ../spec and ../functions describe the protocol that KL/ is about; ../CREDITS.md names the works behind each page, section 9 further ones. What no section names is Anthropic's, not all of it first written for this folder.
+- "The paper that this protocol builds on" is A. Chiesa, G. Fenzi, G. Weissenberg, Zero-Knowledge IOPPs for Constrained Interleaved Codes, ePrint 2026/391 (version of November 16, 2026). "Further work" is further work of these authors (personal communication): Library/ZKCP/Definitions.lean has its notion of a commit-and-prove argument, definition by definition, taken in part as written, with many comments reworded. These follow proposals of theirs (../CREDITS.md has the list): the primitive with its seven steps and one theorem for all properties (KL/KeyedNotion, Arch*, Picked*, Keyed*, among them KeyedGStagedNotion, KeyedGStagedCore and KeyedGSteady, PathsLoop, Final*), the public index (KL/Public*, Paths*, IopIndexed*, IopOnce*, Once*, SealMath, SealPlanes, SealRun, SealSweep, SealsApart), keys for each length and safeguard on one commitment (KL/Keys*, AnyKeys*, CommitKey, CommitText, Reseal*, IndexPlain), the spec languages (KL/Dsl*) and classes compiled from a spec (KL/Cc*, Narrow*), pads on a proof's own oracles, half the distance, and remarks on samples and the distance that they need (KL/Half*), revealed bits and listed scores as part of a request (KL/Request*, Bits*, Six*, FinalRequest*, FinalBits*, FinalSix*, PublishedBits*, Cards*, Klp*, BondMain, Slot*), a spec that fixes the function and the relation (KL/Computing, FinalSpec*, Eval*, Read* but Reading, Seat* but SeatOnce, Member*, Derive*, Walk, Allow*, Cond*, Pin*, Budget*, Lots*, Block*, Near*, JudgeTie, Transformer*, SpecCut, MenuBudget, MenuCut, MenuNeat, MenuUses), the setup's error as a term of its own (KL/SetupError, FinalSetup), the names of roles and objects, and errors that count proofs of work. Taken as written, in part word for word: parts of these definitions, the syntax of the steps in KL/KeyedNotion, the grammar and its forms in KL/DslParser, DslSyntax and DslValue, and short phrases in KL/DslCheck, DslElaborate, DslCatalog, DslMain, DslFits, DslWalkKit and DslWalkTen. Forms of the grammar and of their examples are built, adapted, in KL/DslCatalog, CcView, DslWalkFloats, EvalBf16, EvalBf16Blocks, EvalBf16Mixed, EvalConstraints, EvalGeneral, EvalHybrid, EvalIntText and EvalTransformerText. Restated, with single lines adapted: KL/ArchNotion, ArchPicked, PickedNotion, ArchBatch, ArchRuns, KeyedGStagedNotion, DslTie, DslTranslate, DslHolds, DslMember, EvalCore, EvalConstraints, EvalTop, Derive, FinalWholeValid and ManyPicked; adapted lines stand in KL/DslCanonical, single ones in CARDS.md, RUNS.md, KL/ArchBatchPicked, ArchBatchTop, ArchFromKeyed, ArchRequestScheme, ArchRunsServed, ArchRunsTop, ArchTop, Block*, DeriveRooted, DeriveShared, DeriveTop, DslOuter, DslRequire, DslWalkKit, DslWalkOffers, EvalTop, FinalSpecRows, FinalSpecRuns, NearWords, FinalRequest, FinalRequestKits, FinalSetup, FinalSpecAlone, FinalTop, FinalOlder, PickedHides, five of Read*Opens, RequestSystem and SetupError, in a few further files of the groups above, in tools/calls.sh, and in Library's AtEveryRequest, MoreStatements, Statements, RoundForm and SoundnessBindingAndZeroKnowledgeVariants.
+- FlashProve 0.16.0 (github.com/anthropics/FlashProve; Copyright 2026 Anthropic PBC; Apache-2.0): under Library/, the folders VerifiableInference, ZKCP (for Definitions.lean see above), Prob, Cb and ThirdParty/ArkLib, ArkLibShim and MathlibBackport, the files on BLAKE2b and short parts of Face and FaceProof are adapted from it (cut by declaration, some folders and namespaces renamed); CREDITS-FILES.tsv names further files that follow it in part. Library/AsPublished holds five files of its definitions, with namespace and imports turned and six comments reworded or cut (tools/published.sums has their lines, and sums of 0.16.0's files with these lines cut to their marks; whole, they have the SHA-256 sums RandomOracleModel.lean `da6b53ff406ae95380e3a991c414250320303eb7baa56c0e47b5a5e8946555cd`, Statements.lean `c9250f45987e58a0720060dc400d069efe4025b3976f98f689c19d713db59ead`, AtEveryRequest.lean `b037ad987f3681a3a3a0fd7e8e9237beb6175fe78956003db5cba4f2537d5b8c`), declarations cut from seven more (Cut.lean), and two files that tie them to the library's.
+- Language/ is what remains of the Lean text of the statement language. Architecture and Interpreter follow the modeling files of Hugging Face transformers 5.24 (gemma4 and mistral_large4 among them; section 8), Regex*, Safeguards, SafeguardMeaning, Decoding and ../statement/regex.py earlier texts of Anthropic's (cf. GNU grep 3.11, GPL-3.0-or-later, for anchors, and for matching on positions with anchors Moseley et al., Derivative Based Nonbacktracking Real-World Regex Matching with Backtracking Semantics, PLDI 2023, and Zhuchko, Veanes, Ebner, CPP 2024; cf. Lib/re/_parser.py of CPython, Copyright (c) 1998-2001 Secret Labs AB, licenses/CPython-3.12.3.LICENSE, for the dialect, the order of escapes, classes and quantifiers, and the steps of braces in regex.py; cf. tostring.cc of RE2 2023-03-01, Copyright 2006 The RE2 Authors, BSD-3-Clause, licenses/RE2-2023-03-01.LICENSE, and hir/print.rs of regex-syntax, in the Rust crate regex, for the plan of the printers in RegexText and regex.py; cf. regex 2026.9.29 on PyPI, Apache-2.0 and CNRI-Python, for regex.py's table of three quantifiers, values of the syntax); a script wrote Codec and Decode*. Decoding follows DiFR (arXiv:2511.20621), the probe's window in Safeguard* arXiv:2601.04603; ofInteger has the cases of Mathlib's Int.castDef (Copyright (c) 2017 Mario Carneiro).
 
-### The paper that this protocol builds on
-
-A. Chiesa, G. Fenzi, G. Weissenberg. Zero-Knowledge IOPPs for Constrained Interleaved Codes. Revised
-version, 2026; an earlier version: ePrint 2026/391. ([CFW26]) Below it is called the cited paper.
-
-The library also follows advice and requests of the cited paper's authors. Comments at these places
-speak of "advice", or say that a thing "was asked" (for example "follows advice", "goes back to
-advice", "was asked for", "it was asked that").
-
-### Further work that this protocol builds on
-
-"Further work that this protocol builds on" is further work of the cited paper's authors.
-
-In comments, "the work that this protocol builds on" and "the further work that this protocol builds
-on" mean this work, and so does "that work" where it follows either of them. "The cited definition"
-is that work's definition of the primitive.
-
-No comment in `Johnson/Face/Protocol.lean` or `Johnson/Face/Compiler.lean` names this work. Their
-notions, among them `compile` and the type of protocol that they take, `Iop.HolographicProtocol`,
-follow the further work that this protocol builds on. `Iop.HolographicProtocol` is declared in
-`Hiop/RecInterface.lean`, whose own comment names the worked example, this protocol's technical
-report (which, it says, follows the paper that this protocol builds on) and advice as its sources,
-and not this work. The idea is public: holographic IOPs and their compilation to arguments in the
-random oracle model are defined in A. Chiesa, D. Ojha, N. Spooner, "Fractal: Post-Quantum and
-Transparent Recursive Proofs from Holography", ePrint 2019/1076.
-
-### The worked example
-
-A worked example of a protocol of this kind.
-
-### This protocol's technical report
-
-Our own write-up of the protocol. The technical report is not in this repository. The Lean files
-that cite it are not checked against the report as it stands.
-
-Comments name further texts that are not in this repository. "A print of this protocol's technical
-report" and "the print" mean this report, in a printing that may differ from the report as it
-stands. "A write-up of ours", "the write-up", "a write-up of ours that is not in this repository",
-"a paper of ours and its supplement" (`Cm/TargetPLayers.lean`) and "our own paper"
-(`Fmt/M2Types.lean`) mean other texts of the library's makers on the protocol; comments also call
-such a text "one of our own texts on this protocol". A comment that compares the Lean text with the
-report, with a print of it or with one of these other texts cannot be checked from this repository;
-the prints and the other texts may differ from the report as it stands, so what a comment says of
-the report may not be true of the report as it stands. "The copied library", in some files of `Cm/`,
-means directories of this library itself, such as `Blocks/`, `Iop/` and `Inst/`.
-
-## Who wrote the library
-
-AI systems wrote nearly all of the Lean library, part of it adapted from credited third-party code
-([LIMITS.md](LIMITS.md), L43). This page lists those parts.
-
-A comment in `Johnson/Top/SoundReads.lean` points here for the source of
-`VerifiableInference/Statements.lean`: that file is this project's own work. In the comments of
-`Ladder.lean`, `Ladder/Stored.lean` and Lean files under `Johnson/` and `AtFullSide/`, in
-`ShapeLines/README.md`, and in the comments and messages of `scripts/check_stored_examples.py`, "the
-package" means this repository as it is released. "The packages", in the plural, are the Lean
-packages of section 2.
-
-## 2. Lean, Mathlib and the other packages
-
-### Mathlib
-
-- What: the 13 Lean files under `ThirdParty/MathlibBackport/`: 18 declarations, adapted; in
-  `Johnson/AtFull/ProofPlan/WrittenDesc.lean` `piecesBy` (`List.splitLengths`) and `init_last`
-  (`List.dropLast_append_getLast`). In `Johnson/Desc/First/TailClaims/LayAtTest.lean` a comment
-  names `Mathlib/Logic/Equiv/Fin/Basic.lean`.
-- From: Mathlib (https://github.com/leanprover-community/mathlib4), tag v4.34.0, commit
-  5ed2965256430c3649e86755f9576b54eca72435 (the 13 files); commit
-  5e932f97dd25535344f80f9dd8da3aab83df0fe6 (`WrittenDesc.lean`). File by file:
-  `ThirdParty/TAKEN-OVER.tsv`.
-- Copyright, as the files' heads have it:
-  - Copyright (c) 2017 Johannes Hölzl. All rights reserved.
-  - Copyright (c) 2018 Chris Hughes. All rights reserved.
-  - Copyright (c) 2021 Johan Commelin. All rights reserved.
-  - Copyright (c) 2024 Antoine Chambert-Loir, María Inés de Frutos-Fernández. All rights reserved.
-  - Copyright (c) 2021 Kim Morrison. All rights reserved.
-  - Copyright (c) 2020 Anne Baanen. All rights reserved.
-  - Copyright (c) 2025 Andrew Yang. All rights reserved.
-  - Copyright (c) 2026 Yongle Hu. All rights reserved.
-  - Copyright (c) 2024 Fangming Li. All rights reserved.
-  - Copyright (c) 2024 Daniel Weber. All rights reserved.
-  - Copyright (c) 2014 Parikshit Khanna. All rights reserved.
-  - Copyright (c) 2018 Kenny Lau
-- Licence: Apache-2.0 (`ThirdParty/MathlibBackport/LICENSE`; `LICENSE`).
-
-### batteries
-
-- What: in `Johnson/Desc/First/TailClaims/LayAtTest.lean` a comment names
-  `Batteries/Data/Nat/Lemmas.lean`.
-- From: batteries (https://github.com/leanprover-community/batteries).
-- Copyright: "Copyright (c) 2016 Microsoft Corporation"
-- Licence: Apache-2.0 (`LICENSE`).
+## 2. Lean, Mathlib
+The folder requires Mathlib (github.com/leanprover-community/mathlib4, commit 0df444a3, Apache-2.0) and its packages, Batteries among them (lake-manifest.json lists all; Apache-2.0, but for Cli: Copyright (c) 2021 mhuisi, MIT). The three files under Library/ThirdParty/MathlibBackport are adapted from v4.34.0 (commit 5ed29652); Copyright (c) 2020 Anne Baanen, 2021 Johan Commelin, 2024 Fangming Li. Library/ThirdParty/Mathlib/KSum.lean (notation for sums; Copyright (c) 2017 Johannes Hölzl) follows Mathlib. Short definitions in Library/ThirdParty/Mathlib (Sort, Each) and KL/StarEach are Mathlib's (so is one in KL/ArchNotion), written out again (Copyright (c) 2016 Jeremy Avigad, 2018 Mario Carneiro); ThirdParty/Mathlib/Hex has the branches of one in its Cache/ (Copyright (c) 2025 Jon Eugster), and two definitions in Language/RegexText and one in KL/DslElaborate the cases of mkOpList (Copyright (c) 2018 Johannes Hölzl). Those in Library/ThirdParty/Lean are Lean's (github.com/leanprover/lean4, 4.33.1; Copyright (c) 2016, 2020, 2021 Microsoft Corporation, 2024 Lean FRO, LLC; Apache-2.0), and so is one lemma of KL/SeatGeneralTiles (Copyright (c) 2016 Jeremy Avigad). One lemma each of Library/FaceProof/CodeToyHides and KL/JointSwap is as in cslib (github.com/leanprover/cslib; Copyright (c) 2026 Samuel Schlesinger; Apache-2.0).
 
 ## 3. ArkLib
-
-- What:
-  - the 126 Lean files under `ThirdParty/ArkLib/`, adapted (100 cut to the declarations that are
-    used, 26 whole), with `ThirdParty/ArkLib/AUTHORS`. Each of the 126 begins with the first comment
-    of its source.
-  - in `Cb/Bridge/CodeListRSFromLines.lean` and `Cb/Bridge/CodeListRSProved.lean` one formula and
-    one definition written out, and two theorems' statement and premises restated.
-  - the notice in the heads of the 26 Lean files under `Johnson/Bridge/`.
-  - in 14 further files a comment speaks of ArkLib itself, not only of the adapted files under
-    `ThirdParty/` or of the two theorems taken from them: `Cb/G9/Split.lean`, `Code/Half.lean`,
-    `Code/Lines/BerlekampWelch.lean`, `Code/Lines/Bivariate.lean`, `Code/Lines/Interpolation.lean`,
-    `Code/Lines/Multiplicity.lean`, `Code/Lines/PolishchukSpielman.lean`,
-    `Code/Lines/RelPrime.lean`, `Code/Lines/RelPrimeCase.lean`, `Code/Lines/ResultantDegree.lean`,
-    `Code/Lines/Tight.lean`, `Code/Third.lean`, `Johnson/Desc/First/TailClaims/LayAtTest.lean`,
-    `Johnson/Desc/Lens.lean`. Of `coeff_swap` in `Code/Lines/Bivariate.lean` its comment says that
-    the statement "is the same text, but for one qualified name, as a line in an older, undated
-    extract of ArkLib's source".
-  - three of the adapted files say in ArkLib's own comments that parts are "adapted, with
-    permission, from" kz99/rs-ld-mca: `ThirdParty/ArkLib/Data/MvPolynomial/WeightedOrder.lean`,
-    `ThirdParty/ArkLib/Data/Polynomial/Differential/Types.lean`,
-    `ThirdParty/ArkLib/Data/CodingTheory/HiddenDerivative/Interpolation/Local/ConstraintMap.lean`.
-    In three more, ArkLib's own comments mention earlier revisions of ArkLib, and in one of these
-    three also proximity-prize: `ThirdParty/ArkLib/Data/MvPolynomial/WeightedDegree.lean`,
-    `ThirdParty/ArkLib/Data/Polynomial/ResultantDegree.lean`,
-    `ThirdParty/ArkLib/Data/Polynomial/FractionFieldResultant.lean` (`ThirdParty/TAKEN-OVER.tsv`
-    quotes them).
-- From: ArkLib (https://github.com/Verified-zkEVM/ArkLib), from a copy marked as commit
-  2817d8c7d2f28d706b17f8de0f885880d0b2eb13. File by file, with what was changed:
-  `ThirdParty/TAKEN-OVER.tsv`; `ThirdParty/README.md`.
-- Copyright, as the files' heads have it:
-  - "Copyright (c) 2026 ArkLib Contributors. All rights reserved." (125 adapted files)
-  - "Copyright (c) 2024-2026 ArkLib Contributors. All rights reserved." (1 adapted file)
-  - "Copyright ArkLib Contributors" (the notice in the heads of the Lean files under
-    `Johnson/Bridge/` and of the two files of `Cb/Bridge/` that are named above)
-  - "Copyright (c) 2024-2026 ArkLib Contributors", "Copyright (c) 2024-2025 ArkLib Contributors"
-    (`Cb/G9/Split.lean`; the first also `Johnson/Desc/First/TailClaims/LayAtTest.lean`)
-- Licence: Apache-2.0 (`ThirdParty/ArkLib/LICENSE`; the same text: `ThirdParty/LICENSE`).
-
-### CompPoly
-
-- What: `ThirdParty/ArkLibShim/BivariateDegreeX.lean`: "Stands in for two names of the package
-  CompPoly".
-- From: CompPoly (https://github.com/Verified-zkEVM/CompPoly), module
-  CompPoly.ToMathlib.Polynomial.BivariateDegree.
-- Copyright: "Copyright 2025 Demerzel Solutions Ltd (t/a Nethermind)"
-- Licence: Apache-2.0 (`LICENSE`).
+Library/ThirdParty/TAKEN-OVER.tsv has FlashProve 0.16.0's rows, under its paths, on what is taken over. The 126 files under Library/ThirdParty/ArkLib are adapted from ArkLib (github.com/Verified-zkEVM/ArkLib, a copy marked as commit 2817d8c7; Copyright (c) 2024-2026 ArkLib Contributors; Apache-2.0; AUTHORS and LICENSE lie there). Each keeps its first comment and says what was changed. Three say in ArkLib's own comments that parts are "adapted, with permission, from" kz99/rs-ld-mca (Kai Zhe Zheng; WeightedOrder, Differential/Types, Local/ConstraintMap). One names proximity-prize (github.com/proximity-prize/proximity-prize; Copyright (c) 2026 Proximity Prize Contributors; Apache-2.0). Library/Cb/Bridge/CodeListRSFromLines.lean, Cb/Gen/CodeListRS.lean and HashCoreProof/RS/Tight.lean restate a formula or statement of ArkLib; the first and the last also follow the form and steps of files of ArkLib, Johnson/Probability.lean among them, as their heads say. ArkLibShim stands in for two names of CompPoly, whose definition and statement equal CompPoly's (github.com/Verified-zkEVM/CompPoly, commit df591bb8; Copyright (c) 2026 CompPoly; Copyright 2025 Demerzel Solutions Ltd (t/a Nethermind); Apache-2.0).
 
 ## 4. VCV-io
-
-- What: in 15 Lean files a comment names VCV-io: `Hash/OctopusFacts.lean`,
-  `Johnson/Bind/RejectsAll.lean`, `Johnson/Desc/First/TailClaims/LayAtTest.lean`,
-  `Johnson/LinkSim/Shift.lean`, `Prob/Count.lean`, `Prob/Linear.lean`, `Prob/Tv.lean`,
-  `Rom/Eager.lean`, `Rom/EagerLazy.lean`, `Rom/Measure.lean`, `Rom/OComp.lean`, `Rom/OSpec.lean`,
-  `Rom/Prefix.lean`, `Rom/UpToBad.lean`, `ZKCP/Defs.lean`. Where a comment says "Shared with
-  VCV-io", this page does not say what is shared: it has VCV-io's address, copyright line and
-  licence alone.
-- From: VCV-io (https://github.com/Verified-zkEVM/VCV-io).
-- Copyright, as `NOTICE` has it:
-  - "Copyright (c) 2026 Quang Dao" (for `Johnson/Desc/First/TailClaims/LayAtTest.lean`, whose head
-    has it)
-  - The authors of each source file of VCV-io are named in its header.
-- Licence: Apache-2.0 (`LICENSE`).
-
-## 5. Lean's own source
-
-- What: `Johnson/Unfolds/MergeSort.lean` (two definitions, adapted);
-  `Johnson/Unfolds/SliceFoldl.lean` (two definitions, adapted; one comment, restated);
-  `Johnson/Unfolds/SplitOn.lean` (one definition and the body of a second, adapted);
-  `Johnson/AtFull/ProofPlan/WrittenDesc.lean` (`initOf`: `List.dropLast`; `lastOf`: `List.getLast`);
-  `Johnson/AtFull/Desc/SpotsWritten.lean`, `Johnson/PV/EntryInKey.lean`,
-  `Johnson/Unfolds/KernelRfl.lean`.
-- From: Lean (https://github.com/leanprover/lean4; the toolchain leanprover/lean4:v4.29.1). Which
-  routines, files and lines: the first four files' heads.
-- Copyright, as the files' heads or `NOTICE` have it:
-  - Copyright (c) 2016 Microsoft Corporation. All rights reserved.
-  - Copyright (c) 2024 Lean FRO. All rights reserved.
-  - Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
-  - Copyright (c) 2022 Microsoft Corporation. All rights reserved.
-- Licence: Apache-2.0 (`LICENSE`).
+Some lemmas on probabilities and oracles share text or plan with VCV-io (github.com/Verified-zkEVM/VCV-io; copyright lines in NOTICE; Apache-2.0), most by way of FlashProve 0.16.0. This credit covers all such places, also those that neither a comment nor CREDITS-FILES.tsv names.
 
 ## 6. BLAKE2b
+Adapted from the BLAKE2 reference source code package (blake2b-ref.c, blake2.h, blake2-impl.h; Copyright 2012, Samuel Neves; CC0 1.0, licenses/BLAKE2-54f4faa4.COPYING). Comments also name RFC 7693, as the specification of BLAKE2b.
 
-- What:
-  - adapted: `Run/Blake2b/Compress.lean`, `Run/Blake2b/Hash.lean`, `Run/Blake2b/Salted.lean`,
-    `Run/Blake2b/Spec.lean`.
-  - definitions or statements of these, written out again: `Fmt/Blake2bFast.lean`,
-    `Johnson/Unfolds/SecondHashFunctionList.lean`, `Run/Blake2b/CompressThm.lean`,
-    `Run/Blake2b/LoadThm.lean`, `Run/Blake2b/ResumeThm.lean`, `Run/Blake2b/SaltedPlain.lean`,
-    `Run/Blake2b/SpecThm.lean`, `Run/Blake2b/WordsThm.lean`.
-  - the notice in the heads of `Johnson/Unfolds/SecondHashFunctionChain.lean`,
-    `Johnson/Unfolds/SecondHashFunctionTree.lean`, `Johnson/Unfolds/SecondHashFunctionWords.lean`.
-  - expected digests in `Run/Blake2b/Spec.lean` and `Run/Blake2b/KnownThm.lean`; six in
-    `Run/Blake2b/Test/Vectors.lean`, which "come from blake2b-ref.c of the BLAKE2 reference source
-    code package"; in `Fmt/Blake2bKnown.lean` expected "words were computed with blake2b_compress of
-    blake2b-ref.c".
-- From: BLAKE2 reference source code package (https://github.com/BLAKE2/BLAKE2): `blake2b-ref.c`,
-  `blake2.h`, `blake2-impl.h`; the expected digests from `blake2-kat.h` of libb2 0.98.1.
-- Copyright:
-  - `Copyright 2012, Samuel Neves <sneves@dei.uc.pt>.` The head of `Run/Blake2b/Compress.lean` has
-    the reference's own notice as it is. Of the other heads, those that bear this line have it as
-    `Copyright 2012, Samuel Neves`, except that of `Run/Blake2b/Spec.lean`, which has it as
-    `Copyright 2012 Samuel Neves`; those of `Run/Blake2b/CompressThm.lean`,
-    `Run/Blake2b/LoadThm.lean` and `Run/Blake2b/SpecThm.lean` have both forms.
-  - `Written in 2012 by Samuel Neves <sneves@dei.uc.pt>` (libb2 0.98.1)
-- Licence: CC0-1.0 (`licenses/BLAKE2-54f4faa4.COPYING`).
+## 7. Steps and constants
+- Carry-less products are adapted from gcm_nohw.c of BoringSSL (Copyright (c) 2019, Google Inc.; ISC, licenses/BoringSSL-14.0.0+r11.gcm_nohw.c.head) and ghash_ctmul64.c of BearSSL 0.6 (Copyright (c) 2016 Thomas Pornin; MIT, licenses/BearSSL-0.6.LICENSE).
+- The steps from number to noise follow vLLM 0.29.0 (gumbel.py; Copyright contributors to the vLLM project; Apache-2.0) and Triton 3.7.1 (random.py; Copyright 2018-2020 Philippe Tillet, 2020-2022 OpenAI; MIT, licenses/triton-3.7.1.LICENSE), by way of FlashProve 0.16.0: Library/Face/Noise, IdealNoise, HashCore/Md/Noise, Quick/NetsNoise, KL/RequestFast, EvalNoise and ReadScore; Library/Quick/RunNoise, ChAidNz and SpNz hold the same fold on words.
+- Multipliers for hash tables in KL/EvenTerm, TapeExpr, Parse and KindRun: those of SplitMix64 (splitmix64.c, written in 2015 by Sebastiano Vigna; public domain), xxHash (Copyright (C) 2012-2023 Yann Collet; BSD-2-Clause), degski64 (Copyright (c) 2018 degski; MIT) and Knuth's MMIX generator (The Art of Computer Programming, vol. 2, 3rd ed., 1997); values only. KL/Parse has the step and prime of FNV-1a (Fowler, Noll, Vo; public domain).
+- KL/EvalConstraints, ReadScore and SaysSpelled read base64 (RFC 4648), in the form of tiktoken's file of the tokens' bytes (github.com/openai/tiktoken; Copyright (c) 2022 OpenAI, Shantanu Jain; MIT, text in ../NOTICE).
+- High halves of products (mulHi, cross, twist in KL/Word, WordMade and Library/Quick/Word) have the forms of H. Warren's Hacker's Delight.
+- Language/RegexText spells two anchors as the Rust crate regex does (Copyright (c) 2014 The Rust Project Developers; MIT or Apache-2.0, taken under Apache-2.0).
 
-Comments also name RFC 7693, as the specification of BLAKE2b and for one expected digest:
-[PUBLISHED-WORKS.md](../PUBLISHED-WORKS.md).
+## 8. The models
+Files (Eval*, Mix*, Member* and Allow* among them) hold public sizes of Llama 4 Maverick (Meta) and Nemotron 3 Super (NVIDIA), and shifts, codes, caps and curves chosen for them. KL/Bent has the curve that caps logits, and KL/GainedCut the cuts and norms, of ../functions/gained, a family for models such as Gemma 4 (Google). KL/TurnWords (for llama3 also EvalBf16Blocks, EvalBf16Turns, DslAngles) has the scalings llama3 and yarn of rotary angles, step for step as in Hugging Face transformers 5.19.0 (modeling_rope_utils.py; Copyright 2024 The HuggingFace Team; Apache-2.0), by way of ../statement/turns.py. KL/SaysWarmth, FarF, TurnRules, ReachInts, CcView, Wide, Broad, DslCatalog (names), Eval*, Mix* and Language/Architecture and Interpreter follow formulas and rules of its model classes (Copyright 2018- The Hugging Face team; the lines by file are in CREDITS-FILES.tsv). ../THIRD_PARTY.md has rows for Phi-4 and the listed shapes. Some constants of KL/Super*, Hybrid* and EvalHybrid*, and the bucket of 8 octaves in KL/MixScan* and EvalBf16Mixed, may depend on Nemotron 3 Ultra (NVIDIA). The roundings of KL/Mix* and EvalBf16Mixed were picked against the places where vLLM's kernels for Nemotron store bf16. No file holds a weight.
 
-### CPython
+## 9. Published works that lemmas follow
+| Files | After |
+|-|-|
+| KL/Fold{Count,Line,Math,One,Tree,Luck,Bin}, but for Lemma 4 of FoldCount | Frolov, Thaler, Yogev, Zheng, ePrint 2026/3053 (Theorem 3.1, Lemmas 3.3, 3.6, 3.7); Bloemen, Garreta, 2026/2930 (Theorem 3.4; cf. Theorem 6.8 for one fold); Dao, Kominers, Thaler, 2026/2056 (Theorem 5.12) |
+| KL/Half* | 2026/2930 (Lemmas 3.7 to 3.9; cf. Theorem 3.4); 2026/3053 (Lemma 3.3; cf. 3.6); samples of held sums and the lemma on two folds are ours |
+| KL/Fold{Code,Interp,List,Roots,Zero} | Guruswami, Rudra, IEEE Trans. Inf. Theory 2008 |
+| KL/Hides*, Guard*, Zk* (masks of sum-checks) | 2026/391, Definition 6.1 |
+| KL/HidesPad, BinTail, FoldTail, and the skipped columns in KL/Math, Codes*, Fold*, Bin*, Rule, Plan, HidesRows, Bare* (the pad on samples, on a proof's own words, folded trees and, unused, binary roots; for one fold and binary roots the skipped columns' part is committed ahead, after a remark in "Further work") | 2026/391, sections 9.1 and 9.2 |
+| KL/Picked*, ArchPicked*, ArchBatchPicked*, ArchRequestPicked (inputs picked after queries) | Chiesa, Yogev, Building Cryptographic Proofs from Hash Functions, 2024 (Definitions 32.4.1, 32.4.2, 32.4.3, 32.4.7); the files' heads say what differs |
+| Library/ZKCP, AsPublished, VerifiableInference (notions and notation, by way of FlashProve 0.16.0 and a note by one of the book's authors) | the same book (CC BY-SA 4.0); by our reading without its sentences |
+| KL/RoomRules, ExactSets | Haböck, 2022/1530 |
+| KL/Every*, ReachMath, ReachJoin*, ReachOwn, ReachSum, ReachSuperAttend, SaysReachKeys, EvalHybrid, EvalTransformer, SeatTransformerMix (softmax joined over segments) | after online softmax: Milakov, Gimelshein, arXiv:1805.02867 |
+| KL/Request*, EvalTop, EvalConstraints, EvalRunBlocks, ReadScore, Race, Reading, RuleSums, FinalRule* (gaps, classes, the rule on replies) | DiFR: Karvonen, Reuter, Rinberg, Marks, Garriga-Alonso, Warr, arXiv:2511.20621; Rinberg, Karvonen, Hoover, Reuter, Warr, arXiv:2511.02620 |
+| KL/OverDeal | Hoeffding, J. Amer. Statist. Assoc. 1963 |
+| KL/Prime* | the test of Miller and Rabin; Chebyshev's bounds |
+| KL/AllowDenseRooms, AllowWideRooms (corners), SaysCurveBlend (times) | R. E. Moore, Interval Analysis, 1966 |
+| KL/Mont* | Montgomery, Math. Comp. 1985 |
+| Language/Regex, RegexFacts | Antimirov, Theor. Comput. Sci. 1996 |
+| Library/Cb, HashCoreProof/RS, Face/Final/ListDecodingCodes | Ben-Sasson, Carmon, Haböck, Kopparty, Saraf, 2025/2055 (Theorem 4.6); the count of RS/Tight and ListDecodingCodes: 2026/2056 (as above), in ArkLib's form; Johnson's bound; the lemmas on binary roots (KL/Bin*) and on ranges (KL/Short*) are forms of ours; (Jo26) is S. Jo, 2026/891 |
+| Library/HashCoreProof/Block/RangeCore | Baum, Lyubashevsky, 2017/759 |
+| KL/ShortChain, ShortRing (chained sums, but for windows and ranks) | Geng, Plançon, 2026/2146 (Theorem 2, Lemma 4); each sum: 2017/759 (Lemma 2.3) |
+| Library/Theory/Hl1/HzLine | Roth and Zémor, as in Diamond, Posen, 2023/630 (Theorem 2.1) |
+| Library/Theory/Cube | Littlewood-Offord (Erdős, Bull. AMS 1945); check matrices: Reingold, Rothblum, Rothblum, STOC 2016 |
+| Library/HashCoreProof/Base/Primes, F128/Prime | V. Pratt, Every prime has a succinct certificate, SIAM J. Comput. 1975 |
 
-- What: expected digests, computed with its `hashlib`, in 7 Lean files: `Fmt/Blake2bKnown.lean`,
-  `OnBytes/Hash/TestBlake2b.lean`, `Run/Blake2b/Test/KnownAnswers.lean`,
-  `Run/Blake2b/Test/OtherOrigin.lean`, `Run/Blake2b/Test/Salted.lean`,
-  `Run/Blake2b/Test/SpecKnown.lean`, `Run/Blake2b/Test/Vectors.lean`.
-- From: CPython.
-- Copyright: "Copyright (c) 2001-2024 Python Software Foundation; All Rights Reserved"
-- Licence: PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2 (`licenses/CPython-3.13.16.LICENSE.txt`).
-
-## 7. Constants
-
-### plonky2
-
-- What: `OnBytes/Field/Word.lean`: "These are the steps of the function reduce128 of the plonky2
-  library".
-- From: plonky2 (https://github.com/0xPolygonZero/plonky2), `field/src/goldilocks_field.rs`.
-- Copyright: "Copyright (c) 2022-2025 The Plonky2 Authors"
-- Licence: Apache-2.0 or MIT; this repository takes MIT (`licenses/plonky2.LICENSE-MIT`).
-
-### SplitMix64
-
-- What: in three Lean files a comment names it: `OnBytes/Model/Frame.lean`,
-  `OnBytes/Model/TestFrame.lean`, `OnBytes/Model/TestLookProver.lean`.
-- From: splitmix64.c by Sebastiano Vigna (https://prng.di.unimi.it/splitmix64.c).
-- Copyright: "Written in 2015 by Sebastiano Vigna (vigna@acm.org)"
-- Licence: public domain, with a permission notice (`NOTICE`).
-
-## 8. The model
-
-What the release holds that depends on Meta's models: `THIRD_PARTY.md`, "What depends on Meta's
-models". In Lean files under `lean/` that is: the value 53,687 (35 files), the parameter line "s 15"
-(8), `s 15` as a field (2), the reference scales written out (8), some but not all of them (37), the
-reference scale 2,307 (47), the reference table that is made from them (1), a table of scales made
-by a written rule from Lean's ranges and these files' tests, two of whose shifts, and the norms'
-bits - shift, have the reference table's number, or numbers reckoned from them (5), the value 25,856
-(33), SHA-256 digests of the full-size example's `policy.txt`, `layout.txt` and `KL.bin` (13),
-SHA-256 digests of the small configurations' `policy.txt`, `layout.txt` and `KL.bin` (3), the
-planner's digest of `policy.txt`, `layout.txt` and `KL.bin` in examples/full-size/config/ together
-(4), the model's sizes or configuration keys (9), the full-size example's parameter file whole (3),
-a small configuration's parameter file whole (4), the layout file of a configuration whole (5), a
-piece of layout.txt of the full-size configurations, as decimal bytes (14), `S 12`, `rx 8`, and the
-digest lines `texp0` to `texp7` that follow from them (23), and bytes of a small configuration's
-`KL.bin` (7): 172 files in all (a file may hold several), each with a row in `CREDITS-FILES.tsv`.
-One made page (`STATEMENTS.html`) and one text from which it is made
-(`scripts/statements-html/front/rows.txt`) print some of these. Other pages and texts under `lean/`
-that print definitions or numbers out of Lean files may print some too, the model's sizes above all;
-they are not listed one by one here. The scale file of the full-size example stands whole in the
-Lean files `Johnson/G/KitFull.lean`, `Johnson/Road/FormsKeysRunK.lean`,
-`OnBytes/Tie/Pv/Plan/PlanKits.lean`; this page and `CREDITS-FILES.tsv` themselves write several of
-these values; `GAPS.md`, `LIMITS.md` and `THEOREM.md` each have 25,856 and a run's finding that
-every range condition held on each of some hundreds of windows of 1,024 tokens. Where the reference
-scales' numbers come from (`Inst/Model/Scales.lean`, `Inst/Model/Program.lean`,
-`Cm/Rel2Guards.lean`): the same table of `THIRD_PARTY.md`; [LIMITS.md](LIMITS.md), "The reference
-table.". The head of `Inst/Model/Program.lean`: "The sizes in `ppref` are those of the text model of
-Llama 4 Maverick". The sentences that follow, to the end of this paragraph, are those of
-`THIRD_PARTY.md` and speak of its table under "What depends on Meta's models". The table may lack a
-place, above all under lean/, for the numbers of the model's shape, and for a value in another
-coding or unit, a value that is reckoned and not written out, or a short run of small numbers. Under
-lean/ the searches behind this table reach, of its values, 53,687, 25,856, the parameter line
-"s 15", the lines S 12, rx 8 and texp0 to texp7 and the scales, and not most of the others; the rows
-on the model's sizes are not all their places: the vocabulary's size alone, 202,048, stands in 163
-Lean files; no search covers the other numbers of the model's shape; S = 12 and rx = 8, written as
-equations, stand in 32 Lean files beside those listed; the rotary base 500,000 stands in 44 Lean
-files, and no row names it under lean/; numbers that the planner reckons from the full-size files
-(plans, ranges, counts, the layout as read values) stand written out in many more Lean files and are
-not listed; and the searches do not reach every figure that a run on the public weight files gave.
-What the table says of where each value comes from rests on the records of how the files were made,
-which are not in this repository, and on what the repository's own files and pages say of it.
-
-### Hugging Face transformers
-
-- What: `IntegerModel/Model.lean`: "The same as the public code (transformers 5.17.0,
-  modeling_llama4.py)".
-- From: Hugging Face transformers, version 5.17.0 (https://github.com/huggingface/transformers):
-  `modeling_llama4.py`.
-- Copyright: "Copyright 2018- The Hugging Face team. All rights reserved."
-- Licence: Apache-2.0 (`LICENSE`).
-
-## 9. Published works that the files cite
-
-See [PUBLISHED-WORKS.md](../PUBLISHED-WORKS.md). A key in round brackets in a Lean file, such as
-(BCFW25), names the row of that page that begins with that key; "the row on Token-DiFR" in a comment
-is a row of that page; where the idea of `Doomed` comes from is told there too.
-
-## The audit page
-
-The design of `STATEMENTS.html`, and its paragraph "Checking the proofs yourself", are modelled on
-veil.succinct.xyz (Succinct).
-
-- What: `scripts/statements-html/shell/page.css`, `scripts/statements-html/shell/page.js`,
-  `scripts/statements-html/shell/page_template.html`, `scripts/statements-html/front/setting.txt`,
-  `STATEMENTS.html`.
-- From: adapted from succinctlabs/veil-formal-verification (frontend/ and README).
-- Copyright: "Copyright 2026 Succinct Labs"
-- Licence: Apache-2.0 (`LICENSE`).
-
-## Acknowledgments
-
-We thank Alessandro Chiesa, Giacomo Fenzi, Guy Weissenberg, Miranda Christ, Rahul Dalal, and
-Ben Mayer for their input and collaboration on FlashProve.
-
-## If you take only this directory
-
-`LICENSE` in this directory is the text of Apache-2.0. This directory has no `NOTICE` of its own:
-take the repository's `NOTICE`, `THIRD_PARTY.md`, `PUBLISHED-WORKS.md` and `licenses/`, whole, with
-it.
+Cf. these related works. The compiler and soundness round by round (Library/Face, FaceProof, Hide, HashCoreProof/FS): Ben-Sasson, Chiesa, Spooner, 2016/116; Chiesa, Yogev, Building Cryptographic Proofs from Hash Functions, 2024; Canetti, Chen, Holmgren, Lombardi, Rothblum, Rothblum, 2018/1004; Chiesa, Ojha, Spooner, 2019/1076; the further work of section 1. An indexer that commits (KL/Public*, Paths*, IopIndexed*, IopOnce*, Once*): Chiesa, Hu, Maller, Mishra, Vesely, Ward, 2019/1047; 2019/1076. Distance of check matrices (Library/Theory/Cube, Cube2, Thin, Counting/Dist, KL/Dist*): Kleitman, Adv. Math. 1970; Griggs, Bull. AMS 1993; Odlyzko, J. Combin. Theory A 1988. Library/ThirdParty/BoringSSL/Bin, HashPts: Karatsuba, Ofman, Soviet Phys. Dokl. 1963; Cantor, J. Combin. Theory A 1989. The rule on replies (KL/Reading, RuleSums, FinalRule*): DiFR, as above. The limit of the random oracle heuristic (GAPS.md, 8): Khovratovich, Rothblum, Soukhanov, 2025/118; Fenzi, 2026/1838.

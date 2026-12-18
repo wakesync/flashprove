@@ -1,0 +1,121 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+# Build by build.sh, which writes out/ first.
+name = "readable"
+packagesDir = "../lean/.lake/packages"
+weakLeanArgs = ["--tstack=200000"]
+
+[leanOptions]
+relaxedAutoImplicit = false
+autoImplicit = false
+weak.linter.unusedVariables = false
+
+[[require]]
+name = "kl"
+path = "../lean"
+
+[[require]]
+name = "spec"
+path = "../lean-spec"
+
+[[require]]
+name = "proved"
+path = "../proved"
+
+[[require]]
+name = "rustspec"
+path = "../lean-spec/rust"
+
+[[lean_lib]]
+name = "Top"
+roots = ["Top", "TopTwin", "TopRooms"]
+
+[[lean_lib]]
+name = "Protocol"
+
+[[lean_lib]]
+name = "Conform"
+
+[[lean_lib]]
+name = "Direct"
+
+[[lean_lib]]
+name = "Chain"
+
+[[lean_lib]]
+name = "Dyadic"
+
+[[lean_lib]]
+name = "Floats"
+
+[[lean_lib]]
+name = "Mixed"
+
+[[lean_lib]]
+name = "Modular"
+
+[[lean_lib]]
+name = "Third"
+
+[[lean_lib]]
+name = "Gauge"
+
+[[lean_lib]]
+name = "Prover"
+
+[[lean_lib]]
+name = "Emit"
+
+[[lean_exe]]
+name = "emit"
+root = "Emit"
+
+[[lean_lib]]
+name = "Certified"
+
+[[lean_lib]]
+name = "Runs"
+srcDir = "Runs"
+roots = ["Certs", "Consts", "Lots", "Run"]
+weakLeanArgs = ["--tstack=2000000"]
+
+[[lean_lib]]
+name = "Sets"
+moreLeancArgs = ["-O0"]
+weakLeanArgs = ["--tstack=2000000", "-DElab.async=false"]
+
+[[lean_lib]]
+name = "HiddenSets"
+roots = ["Sets.Hidden", "Sets.Hidden8K", "Sets.Hidden128K", "Sets.HiddenBf16", "Sets.HiddenBf168K"]
+moreLeancArgs = ["-O0"]
+weakLeanArgs = ["--tstack=2000000", "-DElab.async=false", "--load-dynlib=out/read/native.so"]
+
+[[lean_exe]]
+name = "native"
+srcDir = "Runs"
+root = "Native"
+
+[[lean_exe]]
+name = "conform"
+root = "Conform.Main"
+
+[[lean_exe]]
+name = "conforms"
+root = "Conform.Rooms"
+
+# Written by build.sh.
+[[lean_lib]]
+name = "Present"
+srcDir = "out/written"
+
+[[lean_lib]]
+name = "Lines"
+srcDir = "out/written"
+roots = ["Certs.Run", "Certs.Lines"]
+weakLeanArgs = ["--tstack=2000000"]
+
+[[lean_lib]]
+name = "Walks"
+srcDir = "out/written"
+roots = ["Sets.Bf16.Run", "Sets.Bf16.Expands", "Sets.Bf1616K128K.Run", "Sets.Bf1616K128K.Expands", "Sets.Bf1616K128KTotals.Run", "Sets.Bf1616K128KTotals.Expands", "Sets.Bf164KClassifier.Run", "Sets.Bf164KClassifier.Expands", "Sets.Bf168K.Run", "Sets.Bf168K.Expands", "Sets.Bf168KAlone.Run", "Sets.Bf168KAlone.Expands", "Sets.Bf168KPacked.Run", "Sets.Bf168KPacked.Expands", "Sets.Bf16Alone.Run", "Sets.Bf16Alone.Expands", "Sets.Bf16Classifier.Run", "Sets.Bf16Classifier.Expands", "Sets.Bf16Packed.Run", "Sets.Bf16Packed.Expands", "Sets.Fastest.Run", "Sets.Fastest.Expands", "Sets.Fastest256K.Run", "Sets.Fastest256K.Expands", "Sets.Fastest8K.Run", "Sets.Fastest8K.Expands", "Sets.Fastest8KClassifier.Run", "Sets.Fastest8KClassifier.Expands", "Sets.Fastest8KPacked.Run", "Sets.Fastest8KPacked.Expands", "Sets.FastestClassifier.Run", "Sets.FastestClassifier.Expands", "Sets.FastestPacked.Run", "Sets.FastestPacked.Expands", "Sets.FastestQuiet.Run", "Sets.FastestQuiet.Expands", "Sets.Hidden.Run", "Sets.Hidden.Expands", "Sets.Hidden128K.Run", "Sets.Hidden128K.Expands", "Sets.Hidden8K.Run", "Sets.Hidden8K.Expands", "Sets.HiddenBf16.Run", "Sets.HiddenBf16.Expands", "Sets.HiddenBf168K.Run", "Sets.HiddenBf168K.Expands"]
+weakLeanArgs = ["--tstack=2000000", "-DElab.async=false", "--load-dynlib=out/read/dry.so"]

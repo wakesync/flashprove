@@ -1,0 +1,22 @@
+# Parts are from Alessandro Chiesa, Giacomo Fenzi and Guy Weissenberg (CREDITS.md).
+# As bf16-alone.model, with private tables of angles and factors. No key is listed for it.
+model Bf16 {
+  numerics = bf16
+  vocab = 262144
+  used_tokens = private
+  context = 8192
+  softmax = exact_scores
+  private d_model <= 6144
+  private heads <= 48
+  private kv_heads <= 16
+  private d_expert <= 9216
+  private experts <= 152
+  private eps
+  private depth <= 51
+  norm = RMSNorm(eps = eps)
+  mlp = MLP(hidden = private <= 18432, act = silu, gated)
+  half = MLP(hidden = d_expert, act = silu, gated)
+  moe = MoE(experts = experts, top_k = 1, router = sigmoid, weight = on_input, expert = half, shared = half)
+  attn = Attention(heads = heads, kv_heads = kv_heads, head_dim = 128, pos = private, temperature = private, scale = private)
+  layers = depth * [[attn, mlp | moe]]
+}
