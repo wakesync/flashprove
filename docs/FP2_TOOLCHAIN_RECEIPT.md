@@ -124,7 +124,7 @@ or mount points. Preflight checks RAM and filesystem headroom for Docker,
 the extracted tree, work disk, guest and staged images.
 
 The local ops builder is `robot-cluster/build_fp2_golden_rootfs.py`, SHA-256
-`93875e966b8d2c086425c1904e3b5a36a3e1784c2a3e07603d13aa24a7386fd4`.
+`73fb6c0bc99d48ec786162129816b2fab2872b82185ce9b4464b728009239590`.
 The gate checks `x86_64-v3/fv` unconditionally. Use a v3-tier host such as
 the fleet E5-1650 v3. The 4 GiB work disk and 4-vCPU, 8 GiB guest budget
 remain unmeasured until live Firecracker execution.
@@ -143,7 +143,9 @@ After reboot, publishing the side image or running `--rollback` reseeds the
 missing RAM files from verified persistent state. Existing copies must agree.
 Rollback requires the persistent backup and matching `.sha256` sidecar, not
 a repo. It restores both images and manifests and reseeds missing RAM backup
-files. Add both live flags to restore the first `.bak-v1`. Side rollback swaps
+files. Add both live flags to restore the first `.bak-v1`.
+If `.bak-v1` already exists, subsequent `--replace-v1` publishes preserve it
+rather than overwriting it with the intermediate live image. Side rollback swaps
 the target with `.bak-prev`; running it twice swaps back. Neither mode can
 roll back before the first replacement.
 
