@@ -19,7 +19,7 @@ from scripts import bench_fp2_verifier as b
 
 FAST = "proved-fast"
 INDEX = "verifier-indexer"
-COMMON = """build_wall_s peak_rss_kib verify_wall_s verify_wall_min_s verify_wall_max_s
+COMMON = """fp2_schema build_wall_s peak_rss_kib verify_wall_s verify_wall_min_s verify_wall_max_s
 honest_verified differential_identical altered_rejected corpus_cases bench_reps pinned j1_cpus j8_cpus alike_ok"""
 KEYS = {
     FAST: "verify_j1_wall_s verify_j8_wall_s fv_verify_j1_wall_s fv_verify_j8_wall_s same_simd_ok",
@@ -39,10 +39,68 @@ def parse(text, profile):
     if not isinstance(data, dict) or set(data) != set((COMMON + " " + KEYS[profile]).split()):
         raise ValueError("keys")
     for key, value in data.items():
-        if type(value) not in (int, float) or not math.isfinite(value):
-            raise ValueError("numeric")
-        if not key.endswith("_s") and type(value) is not int:
-            raise ValueError("integer")
+        if key.endswith("_s"):
+            if type(value) is not float or not math.isfinite(value) or value <= 0:
+                raise ValueError("timing")
+        else:
+            if type(value) is not int or not math.isfinite(value):
+                raise ValueError("integer")
+    if (
+        data["fp2_schema"] != 1
+        or data["pinned"] != 1
+        or data["j1_cpus"] != 1
+        or data["j8_cpus"] < 1
+        or data["alike_ok"] not in (0, 1)
+        or data["corpus_cases"] < 1
+        or data["bench_reps"] < 1
+        or data["honest_verified"] < 1
+        or data["differential_identical"] < 1
+        or data["altered_rejected"] < 9
+        or data["peak_rss_kib"] < 1
+        or not (data["verify_wall_min_s"] <= data["verify_wall_s"] <= data["verify_wall_max_s"])
+    ):
+        raise ValueError("invariant")
+    if profile == FAST:
+        if (
+            data["same_simd_ok"] != 1
+            or data["verify_wall_s"] != data["verify_j1_wall_s"]
+            or data["fv_verify_j1_wall_s"] != data["verify_j1_wall_s"]
+            or data["fv_verify_j8_wall_s"] != data["verify_j8_wall_s"]
+        ):
+            raise ValueError("fast invariant")
+    elif data["verify_wall_s"] != data["verifier_batch_wall_s"]:
+        raise ValueError("index invariant")
+    return data
+
+
+def _sample(profile):
+    data = {
+        "fp2_schema": 1,
+        "bench_reps": 1,
+        "pinned": 1,
+        "j1_cpus": 1,
+        "j8_cpus": 4,
+        "alike_ok": 0,
+        "corpus_cases": 1,
+        "honest_verified": 1,
+        "differential_identical": 1,
+        "altered_rejected": 11 if profile == FAST else 12,
+        "peak_rss_kib": 1024,
+        "build_wall_s": 1.5,
+        "verify_wall_s": 2.0,
+        "verify_wall_min_s": 1.8,
+        "verify_wall_max_s": 2.2,
+    }
+    if profile == FAST:
+        data.update(
+            same_simd_ok=1,
+            verify_j1_wall_s=2.0,
+            verify_j8_wall_s=1.0,
+            fv_verify_j1_wall_s=2.0,
+            fv_verify_j8_wall_s=1.0,
+        )
+    else:
+        data.update(verifier_batch_wall_s=2.0, compile_circuit_wall_s=0.5)
     return data
 
 
@@ -62,14 +120,20 @@ class Witness(unittest.TestCase):
         self.assertEqual(rc, code, err.getvalue())
 
     def test_parser(self):
-        valid = json.dumps(dict.fromkeys((COMMON + " " + KEYS[FAST]).split(), 1))
-        parse(valid, FAST)
-        for bad in ['"pinned":1', '"extra":1']:
+        for profile in (FAST, INDEX):
+            sample = _sample(profile)
+            valid = json.dumps(sample)
+            parse(valid, profile)
+            for bad in ['"pinned":1', '"extra":1']:
+                with self.assertRaises(ValueError):
+                    parse("{" + bad + "," + valid[1:], profile)
+            for bad in ["NaN", "Infinity", "-Infinity", "true", "null", "[]", "{}", '"1"']:
+                with self.assertRaises(ValueError):
+                    parse(valid.replace(": 1,", ": " + bad + ",", 1), profile)
             with self.assertRaises(ValueError):
-                parse("{" + bad + "," + valid[1:], FAST)
-        for bad in ["NaN", "Infinity", "-Infinity", "true", "null", "[]", "{}", '"1"']:
+                parse(json.dumps({**sample, "pinned": 0}), profile)
             with self.assertRaises(ValueError):
-                parse(valid.replace(": 1", ": " + bad, 1), FAST)
+                parse(json.dumps({**sample, "verify_wall_min_s": 9.0}), profile)
 
     def test_invalid_bounds(self):
         for option, value in [
@@ -101,6 +165,26 @@ class Witness(unittest.TestCase):
                     b.frozen(self.tmp, False)
                 shutil.copy(source / name, target)
 
+    def test_cpu_scope_frozen(self):
+        subset = self.tmp / "cpu-mirror"
+        subset.mkdir()
+        shutil.copy(b.ROOT / "FILES", subset / "FILES")
+        for line in (b.ROOT / "FILES").read_text().splitlines():
+            _, name = line.split(maxsplit=1)
+            if not b.in_cpu_scope(name):
+                continue
+            target = subset / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(b.ROOT / name, target)
+        # No .gitignore, README.md, lean/, etc. present; frozen() must pass for both profiles.
+        b.frozen(subset, False)
+        b.frozen(subset, True)
+        # Missing an in-scope file fails closed with exit 4.
+        (subset / "proved/build.sh").unlink()
+        with self.assertRaises(b.Failure) as caught:
+            b.frozen(subset, False)
+        self.assertEqual(caught.exception.code, 4)
+
     def test_fixture_tamper(self):
         x = shutil.copytree(b.ROOT / "examples/stored", self.tmp / "examples/stored")
         (x / "given/proof").write_bytes(b"changed")
@@ -129,14 +213,97 @@ class Witness(unittest.TestCase):
         with patch.object(b, "bench", side_effect=lambda *_: self.runner.run([target])):
             self.failure(4)
 
+    def test_midrun_staged_tamper_and_symlink_pin(self):
+        root = self.tmp / "staged"
+        runner = b.Runner(30, self.tmp, root)
+        staged = b.frozen(b.ROOT, True, root)
+        runner.pins.update(staged)
+        b.chmod_readonly(root)
+        self.addCleanup(b.chmod_writable, root)
+
+        # Direct write from a child to a read-only staged file fails.
+        probe = runner.run(
+            [
+                sys.executable,
+                "-c",
+                "import pathlib,sys\ntry:\n pathlib.Path('proved/build.sh').write_text('x')\nexcept PermissionError:\n sys.exit(0)\nsys.exit(9)",
+            ],
+            check=False,
+        )
+        self.assertEqual(probe[0], 0, probe[1])
+
+        # Child 1 chmods and edits a staged file; Child 2 would restore it if reached.
+        # Runner.check() after Child 1 must fail closed (exit 4) before Child 2 runs.
+        orig = (root / "proved/build.sh").read_bytes()
+        child1 = (
+            "import os, pathlib; p = pathlib.Path('proved/build.sh'); "
+            "os.chmod(p, 0o600); p.write_bytes(b'tampered')"
+        )
+        restored = False
+        with self.assertRaises(b.Failure) as caught:
+            runner.run([sys.executable, "-c", child1])
+            # Would restore if not stopped immediately after child 1.
+            (root / "proved/build.sh").write_bytes(orig)
+            restored = True
+        self.assertEqual(caught.exception.code, 4)
+        self.assertFalse(restored)
+
+        # Restore file, then test root/V symlink retargeting pin.
+        (root / "proved/build.sh").write_bytes(orig)
+        (root / "proved/build.sh").chmod(0o444)
+        v_dir = self.tmp / "v-target"
+        (v_dir / "release").mkdir(parents=True)
+        b.chmod_writable(root / "verifier")
+        (root / "verifier/target").symlink_to(v_dir)
+        sealed = runner.seal(self.executable("echo ok", "real-v"), "sealed-v")
+        link = root / b.V
+        link.symlink_to(sealed)
+        runner.pins[link] = (sealed, runner.pins[sealed])
+        runner.check()
+
+        # Retarget symlink to another executable -> fails closed with exit 4.
+        decoy = self.executable("echo decoy", "decoy-v")
+        link.unlink()
+        link.symlink_to(decoy)
+        with self.assertRaises(b.Failure) as caught:
+            runner.check()
+        self.assertEqual(caught.exception.code, 4)
+
     def test_simd_failure(self):
         (self.tmp / "proved").mkdir()
+        expected = ["x86_64-v3", "x86_64-v4"]
         summary = "fast/ was compared with src/ for: x86_64-v3 x86_64-v4"
         marker = "fast agrees with src"
-        for log in [marker, summary, marker + "\n" + summary, marker + "\n" + summary[:-1] + "3"]:
+        for log in [
+            marker,
+            summary,
+            marker + "\n" + summary,
+            marker + "\n" + summary[:-1] + "3",
+            marker + "\nfast/ was compared with src/ for: x86_64-v3",
+        ]:
             self.executable(f"echo '{log}'", "proved/build.sh")
-            with patch.object(b, "bench", side_effect=lambda *_: b.simd(self.runner.run, "x86_64-v4")):
+            with patch.object(b, "bench", side_effect=lambda *_: b.simd(self.runner.run, "x86_64-v4", expected)):
                 self.failure(1)
+
+    def test_expected_simd_kinds_and_no_simd_exit_3(self):
+        self.assertEqual(b.expected_simd_kinds(b.ROOT, "x86_64", "flags : fpu sse2\n"), [])
+        self.assertEqual(
+            b.expected_simd_kinds(
+                b.ROOT, "x86_64", "flags : avx2 bmi1 bmi2 abm movbe popcnt pclmulqdq\n"
+            ),
+            ["x86_64-v3"],
+        )
+        self.assertEqual(
+            b.expected_simd_kinds(
+                b.ROOT,
+                "x86_64",
+                "flags : avx2 bmi1 bmi2 abm movbe popcnt pclmulqdq avx512f avx512cd avx512dq avx512bw avx512vl\n",
+            ),
+            ["x86_64-v3", "x86_64-v4"],
+        )
+        self.assertEqual(b.expected_simd_kinds(b.ROOT, "aarch64", "Features : aes pmull\n"), ["aarch64-aes"])
+        with patch.object(b, "bench", side_effect=lambda *_: b.simd(self.runner.run, "x86_64", [])):
+            self.failure(3)
 
     def test_differential(self):
         def read(label):
@@ -159,14 +326,69 @@ class Witness(unittest.TestCase):
         self.assertEqual(json.loads(text), b.affinity(1))
         self.assertEqual(before, os.sched_getaffinity(0))
 
-    def test_kill_group_and_reap(self):
-        path = self.tmp / "pid"
-        child = 'import os,sys,time; os.setsid(); open(sys.argv[1],"w").write(str(os.getpid())); time.sleep(60)'
+    def test_owned_cleanup_kills_group_and_preserves_unrelated_children(self):
+        unrelated_same_pgid = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        unrelated_own_sess = subprocess.Popen(
+            [sys.executable, "-c", "import time; time.sleep(60)"], start_new_session=True
+        )
+
+        def stop(proc):
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=5)
+
+        self.addCleanup(stop, unrelated_same_pgid)
+        self.addCleanup(stop, unrelated_own_sess)
+
+        # Timeout path: benchmark child spawns a background grandchild in its own group.
+        pid_file = self.tmp / "grandchild.pid"
+        grandchild = 'import os,sys,time; open(sys.argv[1],"w").write(str(os.getpid())); time.sleep(60)'
         with self.assertRaises(b.Failure) as caught:
-            self.runner.run(["sh", "-c", '"$@" & wait', "parent", sys.executable, "-c", child, path], budget=0.5)
+            self.runner.run(
+                ["sh", "-c", '"$@" & wait', "parent", sys.executable, "-c", grandchild, pid_file], budget=0.5
+            )
         self.assertEqual(caught.exception.code, 124)
+        deadline = time.monotonic() + 2.0
+        gpid = int(pid_file.read_text())
+        while time.monotonic() < deadline:
+            try:
+                os.kill(gpid, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(0.02)
         with self.assertRaises(ProcessLookupError):
-            os.kill(int(path.read_text()), 0)
+            os.kill(gpid, 0)
+
+        # Normal exit path leaving a lingering background grandchild in the owned group.
+        lingering_file = self.tmp / "lingering.pid"
+        rc, _, _ = self.runner.run(
+            [
+                "sh",
+                "-c",
+                '"$@" & while [ ! -s "$4" ]; do sleep 0.01; done; exit 0',
+                "parent",
+                sys.executable,
+                "-c",
+                grandchild,
+                lingering_file,
+            ],
+            budget=5.0,
+        )
+        self.assertEqual(rc, 0)
+        lpid = int(lingering_file.read_text())
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline:
+            try:
+                os.kill(lpid, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(0.02)
+        with self.assertRaises(ProcessLookupError):
+            os.kill(lpid, 0)
+
+        # Both unrelated pre-existing children must still be alive.
+        self.assertIsNone(unrelated_same_pgid.poll())
+        self.assertIsNone(unrelated_own_sess.poll())
 
     def test_expired_total(self):
         self.runner.deadline = time.monotonic() - 1
@@ -184,18 +406,21 @@ class Witness(unittest.TestCase):
             HOME=str(home),
             RUSTUP_HOME=os.getenv("RUSTUP_HOME", str(Path.home() / ".rustup")),
         )
-        script = Path(b.__file__)
-        if profile == FAST:
-            checkout = self.tmp / "readonly-source"
-            for line in (b.ROOT / "FILES").read_text().splitlines() + ["- FILES", "- scripts/bench_fp2_verifier.py"]:
-                name = line.split(maxsplit=1)[1]
-                target = checkout / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy(b.ROOT / name, target)
-                target.chmod(target.stat().st_mode & 0o555)
-            for folder in [checkout, *(p for p in checkout.rglob("*") if p.is_dir())]:
-                folder.chmod(0o500)
-            script = checkout / "scripts/bench_fp2_verifier.py"
+        checkout = self.tmp / f"readonly-{profile}"
+        in_scope = [
+            line.split(maxsplit=1)[1]
+            for line in (b.ROOT / "FILES").read_text().splitlines()
+            if b.in_cpu_scope(line.split(maxsplit=1)[1])
+        ]
+        for name in [*in_scope, "FILES", "scripts/bench_fp2_verifier.py"]:
+            target = checkout / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(b.ROOT / name, target)
+            target.chmod(target.stat().st_mode & 0o555)
+        for folder in sorted([checkout, *(p for p in checkout.rglob("*") if p.is_dir())], key=lambda p: len(p.parts), reverse=True):
+            folder.chmod(0o500)
+        self.addCleanup(b.chmod_writable, checkout)
+        script = checkout / "scripts/bench_fp2_verifier.py"
         done = subprocess.run(
             [
                 sys.executable,
@@ -209,7 +434,7 @@ class Witness(unittest.TestCase):
                 "0",
                 "--work-dir",
                 self.tmp,
-                *(["--json"] if profile == FAST else []),
+                "--json",
             ],
             capture_output=True,
             text=True,
@@ -220,7 +445,7 @@ class Witness(unittest.TestCase):
         self.assertEqual(list(home.iterdir()), [])
         data = parse(done.stdout, profile)
         self.assertEqual(data["altered_rejected"], 11 if profile == FAST else 12)
-        for key in ("pinned", "bench_reps", "honest_verified", "differential_identical", "corpus_cases"):
+        for key in ("fp2_schema", "pinned", "bench_reps", "honest_verified", "differential_identical", "corpus_cases"):
             self.assertEqual(data[key], 1)
         self.assertEqual(
             data["verify_wall_s"], data["verify_j1_wall_s" if profile == FAST else "verifier_batch_wall_s"]
