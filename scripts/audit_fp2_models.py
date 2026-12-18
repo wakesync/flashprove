@@ -11,7 +11,7 @@ temporary folders for:
   - GLM 5.3 Flash (pinned config from legacy/v0.16.0) + GLM-4.5 MoE baseline + reduced toy
   - Qwen4-35B-A3B & Qwen3.8-27B (pinned configs from legacy/v0.16.0) + reduced toy
 
-Zero weights are downloaded and zero refusal messages are hand-written.
+Zero weights are needed. Static schema messages and envelope estimates are replicas, not validator output.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ from statement import derive, limits, members, source, spec, specified
 
 FP2_VERSION = (ROOT / "VERSION").read_text().strip()
 
-# Exact FlashProve 2 limits imported from upstream modules (never hand-copied constants).
+# Tier B: imported tables plus derived class and window bounds.
 FP2_LIMITS: dict[str, Any] = {
     "version": FP2_VERSION,
     "transformers_library_pin": known.LIBRARY,
@@ -93,325 +93,45 @@ def build_class_settings(model_relpath: str) -> dict[str, Any]:
     )
 
 
+ARCHIVE = "legacy/v0.16.0"
+PINS = {
+    "deepseek": (
+        "experiments/20261103-11-qwen38-27b-feasibility/sources/deepseek-v4.1-flash-config.json",
+        "8be45ce0476004a3f529fd896115a4a2e800a129ad2d3ec05b16050f52e21879",
+    ),
+    "glm": (
+        "experiments/20261103-11-qwen38-27b-feasibility/sources/glm-5.3-flash-config.json",
+        "bb8f01c42cb92a52ca72e65afb4d5bd8d11aef083cd210e8de25dfb904f23e9f",
+    ),
+    "qwen4": (
+        "experiments/20261207-293-qwen4-contract-qsa/inputs/config.json",
+        "14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba",
+    ),
+    "qwen38": (
+        "experiments/20261103-11-qwen38-27b-feasibility/sources/qwen3.8-27b-config.json",
+        "191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab",
+    ),
+}
+
+
+def archived_config(name: str) -> dict[str, Any]:
+    path, expected = PINS[name]
+    blob = subprocess.check_output(["git", "show", f"{ARCHIVE}:{path}"], cwd=ROOT)
+    actual = hashlib.sha256(blob).hexdigest()
+    if actual != expected:
+        raise ValueError(f"{path}: SHA-256 mismatch: {actual} != {expected}")
+    return json.loads(blob)
+
+
 def build_model_catalog() -> list[dict[str, Any]]:
-    """Construct exact architecture descriptors with explicit provenance and open checks."""
-    deepseek_v41_text = {
-        "model_type": "deepseek_v41_text",
-        "vocab_size": 129280,
-        "hidden_size": 5120,
-        "moe_intermediate_size": 2304,
-        "num_hidden_layers": 40,
-        "num_attention_heads": 64,
-        "num_key_value_heads": 1,
-        "head_dim": 512,
-        "qk_rope_head_dim": 64,
-        "q_lora_rank": 1280,
-        "o_lora_rank": 1024,
-        "o_groups": 8,
-        "hidden_act": "silu",
-        "swiglu_limit": 10.0,
-        "rms_norm_eps": 1e-20,
-        "attention_bias": False,
-        "attention_dropout": 0.0,
-        "initializer_range": 0.02,
-        "use_cache": True,
-        "tie_word_embeddings": False,
-        "max_position_embeddings": 1048576,
-        "rope_theta": 10000,
-        "rope_scaling": {
-            "rope_type": "yarn",
-            "factor": 16,
-            "beta_fast": 32,
-            "beta_slow": 1,
-            "original_max_position_embeddings": 65536,
-        },
-        "n_routed_experts": 384,
-        "n_shared_experts": 1,
-        "num_experts_per_tok": 6,
-        "scoring_func": "sqrtsoftplus",
-        "topk_method": "noaux_tc",
-        "norm_topk_prob": True,
-        "routed_scaling_factor": 1.5,
-        "sliding_window": 128,
-        "compress_ratios": [0, 0] + [2] * 18 + [1] * 20 + [0, 0, 0],
-        "compress_rope_theta": 160000,
-        "kv_source_layer_ids": [2, 8, 14, 20],
-        "index_source_layer_ids": [2, 8, 14, 20, 24, 28, 32, 36],
-        "index_n_heads": 32,
-        "index_head_dim": 128,
-        "index_topk": 512,
-        "candidate_source_layer_id": 20,
-        "candidate_topk_blocks": 2048,
-        "candidate_block_size": 8,
-        "hc_mult": 4,
-        "hc_sinkhorn_iters": 20,
-        "hc_eps": 1e-6,
-        "engram_layer_ids": [1, 14],
-        "engram_num_embeddings": [384006168, 384016682],
-        "engram_max_ngram_size": 4,
-        "engram_vocab_size": 16000000,
-        "engram_n_heads": 8,
-        "engram_head_dim": 256,
-        "engram_pad_token_id": 2,
-        "engram_compressed_vocab_size": 99092,
-        "num_nextn_predict_layers": 3,
-        "dspark_block_size": 5,
-        "dspark_noise_token_id": 128799,
-        "dspark_target_layer_ids": [37, 38, 39],
-        "dspark_markov_rank": 256,
-        "dspark_n_routed_experts": 128,
-        "dspark_num_experts_per_tok": 3,
-    }
-    deepseek_v41_quant = {
-        "quant_method": "fp8",
-        "activation_scheme": "dynamic",
-        "weight_block_size": [32, 32],
-        "scale_fmt": "ue8m0",
-        "expert_dtype": "fp4",
-    }
-    deepseek_v41_wrapped = {
-        "architectures": ["DeepseekV41ForCausalLM"],
-        "model_type": "deepseek_v41",
-        "dtype": "bfloat16",
-        "transformers_version": "5.6.0",
-        "bos_token_id": 0,
-        "eos_token_id": 1,
-        "pad_token_id": 2,
-        "image_token_id": 129264,
-        "quantization_config": deepseek_v41_quant,
-        "text_config": deepseek_v41_text,
-        "vision_config": {
-            "model_type": "deepseek_v41_vision",
-            "num_hidden_layers": 32,
-            "hidden_size": 1024,
-            "num_attention_heads": 16,
-            "intermediate_size": 2816,
-            "patch_size": 14,
-        },
-    }
-
-    glm_53_layer_types = [
-        "deepseek_sparse_attention" if i % 4 == 3 else "linear_attention" for i in range(45)
-    ]
-    glm_53_kda_layers = [i for i in range(45) if i % 4 != 3]
-    glm_53_full_layers = [i for i in range(45) if i % 4 == 3]
-    glm_53_text = {
-        "model_type": "glm5_next_text",
-        "attention_bias": False,
-        "attention_dropout": 0.0,
-        "dtype": "bfloat16",
-        "eos_token_id": [154820, 154827, 154829],
-        "first_k_dense_replace": 3,
-        "hc_eps": 1e-6,
-        "hc_mult": 4,
-        "hc_sinkhorn_iters": 20,
-        "head_dim": 0,
-        "hidden_act": "silu",
-        "hidden_size": 4096,
-        "index_head_dim": 128,
-        "index_kpool": 4,
-        "index_kpool_always_select_tail": True,
-        "index_kpool_compress": True,
-        "index_n_heads": 32,
-        "index_topk": 2048,
-        "index_share_for_mtp_iteration": True,
-        "indexer_rope_interleave": True,
-        "indexer_types": ["full"] * 45,
-        "initializer_range": 0.02,
-        "intermediate_size": 12288,
-        "kv_lora_rank": 512,
-        "layer_types": glm_53_layer_types,
-        "linear_attn_config": {
-            "num_heads": 64,
-            "gate_lower_bound": -5.0,
-            "head_dim": 128,
-            "short_conv_kernel_size": 4,
-            "kda_layers": glm_53_kda_layers,
-            "full_attn_layers": glm_53_full_layers,
-        },
-        "max_position_embeddings": 1048576,
-        "mhc": True,
-        "mla_use_nope": True,
-        "mlp_layer_types": ["dense"] * 3 + ["sparse"] * 42,
-        "moe_intermediate_size": 2048,
-        "moe_router_dtype": "float32",
-        "n_group": 1,
-        "n_routed_experts": 288,
-        "n_shared_experts": 1,
-        "norm_topk_prob": True,
-        "num_attention_heads": 64,
-        "num_experts_per_tok": 8,
-        "num_hidden_layers": 45,
-        "num_key_value_heads": 64,
-        "num_nextn_predict_layers": 1,
-        "output_router_logits": False,
-        "pad_token_id": 154820,
-        "q_lora_rank": 1536,
-        "qk_head_dim": 256,
-        "qk_nope_head_dim": 256,
-        "qk_rope_head_dim": 0,
-        "rms_norm_eps": 1e-5,
-        "routed_scaling_factor": 2.5,
-        "router_aux_loss_coef": 0.001,
-        "scoring_func": "sigmoid",
-        "swiglu_limit": 10.0,
-        "tie_word_embeddings": False,
-        "topk_group": 1,
-        "topk_method": "noaux_tc",
-        "use_cache": True,
-        "v_head_dim": 256,
-        "vocab_size": 154880,
-    }
-    glm_53_quant = {
-        "quant_method": "fp8",
-        "weight_block_size": [128, 128],
-    }
-    glm_53_wrapped = {
-        "architectures": ["Glm5NextForConditionalGeneration"],
-        "model_type": "glm5_next",
-        "transformers_version": "5.16.0",
-        "tie_word_embeddings": False,
-        "image_token_id": 154854,
-        "video_token_id": 154855,
-        "quantization_config": glm_53_quant,
-        "text_config": glm_53_text,
-    }
-
-    qwen4_layer_types = [
-        "full_attention" if i % 4 == 3 else "linear_attention" for i in range(40)
-    ]
-    qwen4_text = {
-        "model_type": "qwen4_moe_text",
-        "attention_bias": False,
-        "attention_dropout": 0.0,
-        "bos_token_id": 248044,
-        "dtype": "bfloat16",
-        "eos_token_id": 248044,
-        "full_attention_interval": 4,
-        "hc_count": 4,
-        "hc_lowrank": 256,
-        "head_dim": 256,
-        "heads_per_ngram": 8,
-        "hidden_act": "silu",
-        "hidden_size": 2048,
-        "indexer_budget": 2048,
-        "indexer_compress_ratio": 4,
-        "indexer_head_dim": 128,
-        "indexer_kv_heads": 1,
-        "indexer_n_heads": 4,
-        "initializer_range": 0.02,
-        "layer_types": qwen4_layer_types,
-        "linear_conv_kernel_dim": 4,
-        "linear_key_head_dim": 128,
-        "linear_num_key_heads": 16,
-        "linear_num_value_heads": 32,
-        "linear_value_head_dim": 128,
-        "make_ngram_vocab_size_divisible_by": 512,
-        "mamba_ssm_dtype": "float32",
-        "max_position_embeddings": 1048576,
-        "moe_intermediate_size": 512,
-        "mtp": {
-            "hybrid": True,
-            "layer_types": ["full_attention"],
-            "mtp_use_hidden_state_from_layer": None,
-            "num_hidden_layers": 1,
-            "rope_theta": 10000000,
-        },
-        "mtp_num_hidden_layers": 1,
-        "mtp_use_dedicated_embeddings": False,
-        "ngram_size": 3,
-        "ngram_vocab_size_base": 10000000,
-        "num_attention_heads": 16,
-        "num_experts": 256,
-        "num_experts_per_tok": 8,
-        "num_hidden_layers": 40,
-        "num_key_value_heads": 2,
-        "output_gate_type": "sigmoid",
-        "output_router_logits": False,
-        "pad_token_id": None,
-        "partial_rotary_factor": 0.25,
-        "ple_conv_kernel_size": 4,
-        "ple_embed_dim": 2048,
-        "ple_layer_ids": [2],
-        "rms_norm_eps": 1e-6,
-        "rope_parameters": {
-            "mrope_interleaved": True,
-            "mrope_section": [11, 11, 10],
-            "partial_rotary_factor": 0.25,
-            "rope_theta": 10000000,
-            "rope_type": "default",
-        },
-        "router_aux_loss_coef": 0.001,
-        "shared_expert_intermediate_size": 512,
-        "split_ngram_parts": 128,
-        "tie_word_embeddings": False,
-        "use_cache": True,
-        "vocab_size": 248320,
-    }
-    qwen4_wrapped = {
-        "architectures": ["Qwen4MoeForConditionalGeneration"],
-        "image_token_id": 248056,
-        "language_model_only": False,
-        "model_type": "qwen4_moe",
-        "text_config": qwen4_text,
-        "tie_word_embeddings": False,
-        "transformers_version": "5.26.0.dev0",
-        "video_token_id": 248057,
-        "vision_config": {
-            "depth": 27,
-            "hidden_act": "gelu_pytorch_tanh",
-            "hidden_size": 1152,
-            "model_type": "qwen4_moe_vision",
-            "num_heads": 16,
-            "out_hidden_size": 2048,
-        },
-    }
-
-    qwen38_layer_types = [
-        "full_attention" if i % 4 == 3 else "linear_attention" for i in range(64)
-    ]
-    qwen38_text = {
-        "model_type": "qwen3_5_text",
-        "attention_bias": False,
-        "attention_dropout": 0.0,
-        "attn_output_gate": True,
-        "bos_token_id": 248044,
-        "dtype": "bfloat16",
-        "eos_token_id": 248044,
-        "full_attention_interval": 4,
-        "head_dim": 256,
-        "hidden_act": "silu",
-        "hidden_size": 5120,
-        "initializer_range": 0.02,
-        "intermediate_size": 17408,
-        "layer_types": qwen38_layer_types,
-        "linear_conv_kernel_dim": 4,
-        "linear_key_head_dim": 128,
-        "linear_num_key_heads": 16,
-        "linear_num_value_heads": 48,
-        "linear_value_head_dim": 128,
-        "mamba_ssm_dtype": "float32",
-        "max_position_embeddings": 262144,
-        "mtp_num_hidden_layers": 1,
-        "mtp_use_dedicated_embeddings": False,
-        "num_attention_heads": 24,
-        "num_hidden_layers": 64,
-        "num_key_value_heads": 4,
-        "output_gate_type": "swish",
-        "pad_token_id": None,
-        "partial_rotary_factor": 0.25,
-        "rms_norm_eps": 1e-6,
-        "rope_parameters": {
-            "mrope_interleaved": True,
-            "mrope_section": [11, 11, 10],
-            "partial_rotary_factor": 0.25,
-            "rope_theta": 10000000,
-            "rope_type": "default",
-        },
-        "tie_word_embeddings": False,
-        "use_cache": True,
-        "vocab_size": 248320,
-    }
+    """Load complete wrappers and derive text-only scenarios from verified bytes."""
+    deepseek_v41_wrapped = archived_config("deepseek")
+    deepseek_v41_text = deepseek_v41_wrapped["text_config"]
+    glm_53_wrapped = archived_config("glm")
+    glm_53_text = glm_53_wrapped["text_config"]
+    qwen4_wrapped = archived_config("qwen4")
+    qwen4_text = qwen4_wrapped["text_config"]
+    qwen38_text = archived_config("qwen38")["text_config"]
 
     return [
         # --- Positive Controls (supported FlashProve 2 baseline families) ---
@@ -736,7 +456,7 @@ def build_model_catalog() -> list[dict[str, Any]]:
                 "Pinned HF config in legacy/v0.16.0:experiments/20261207-293-qwen4-contract-qsa/"
                 "inputs/config.json (Qwen/Qwen4-35B-A3B rev 849378c8db0d4537b7c6731738147378729d8920, "
                 "transformers rev a8007138aa16822b56ed839c3dfbc0e578250328, "
-                "index sha256 0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947)"
+                "config sha256 14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba, index sha256 0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947)"
             ),
             "needs_hf_config_check": [
                 "NEEDS_HF_CONFIG_CHECK: safetensors binary header dtypes across all 33 shards (legacy #293 pinned tensor names only, config declares bfloat16)",
@@ -761,7 +481,7 @@ def build_model_catalog() -> list[dict[str, Any]]:
             "group": "qwen4",
             "family_label": "Qwen3.8-27B Dense Hybrid Baseline (unwrapped qwen3_5_text)",
             "provenance": (
-                "Pinned HF config in legacy/v0.16.0:experiments/20261103-11-qwen38-27b-feasibility/"
+                "Unwrapped text_config of wrapped Pinned HF config in legacy/v0.16.0:experiments/20261103-11-qwen38-27b-feasibility/"
                 "sources/qwen3.8-27b-config.json (Qwen/Qwen3.8-27B rev 1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0, "
                 "sha256 191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab)"
             ),
@@ -800,7 +520,7 @@ def build_model_catalog() -> list[dict[str, Any]]:
 
 
 def check_known_static_schema(words: dict[str, Any], positions: int = 1024) -> dict[str, Any]:
-    """Run functions/ints/known.py allowlist checks without requiring transformers to be installed."""
+    """Tier B: approximate functions/ints/known.py allowlist checks without requiring transformers to be installed."""
     kind = words.get("model_type")
     type_supported = kind in known.TYPES
     type_refusal = (
@@ -869,7 +589,7 @@ def check_known_static_schema(words: dict[str, Any], positions: int = 1024) -> d
 
 
 def analyze_operator_and_limit_gaps(cfg: dict[str, Any]) -> dict[str, Any]:
-    """Compare architecture parameters against actual imported FlashProve 2 limits and operator sets."""
+    """Tier B: compare against imported tables and locally derived constraints."""
     text = cfg.get("text_config", cfg)
     outer_quant = cfg.get("quantization_config") or text.get("quantization_config")
 
@@ -920,10 +640,6 @@ def analyze_operator_and_limit_gaps(cfg: dict[str, Any]) -> dict[str, Any]:
         limit_violations.append(
             {"field": "head_dim", "value": head_dim, "fp2_hidden_limit": 2 * HEAD, "note": "exceeds int_general max head_dim 256 (int_transformer/int_hybrid/bf16 require <=128)"}
         )
-    elif head_dim is not None and head_dim > HEAD:
-        limit_violations.append(
-            {"field": "head_dim", "value": head_dim, "fp2_hidden_limit": HEAD, "note": "exceeds 128-dim base head_dim (int_general pairs up to 256 if 128-dim head slots <= 128)"}
-        )
     if n_heads is not None and head_dim is not None and head_dim > HEAD:
         wide_slots = n_heads * ((head_dim + HEAD - 1) // HEAD)
         if wide_slots > menu_takes.HEADS["wide"]:
@@ -942,10 +658,13 @@ def analyze_operator_and_limit_gaps(cfg: dict[str, Any]) -> dict[str, Any]:
         limit_violations.append(
             {"field": "sliding_window", "value": sliding_window, "fp2_hidden_limit": ">=1024", "note": "hidden-8K int_general refuses sliding windows below 1024 tokens"}
         )
-    if rms_eps is not None and rms_eps > 0 and (1.0 / rms_eps) > (16 << 18):
-        limit_violations.append(
-            {"field": "rms_norm_eps", "value": rms_eps, "fp2_hidden_limit": ">=2^-22 (~2.38e-7 in int_hybrid)", "note": "1/eps exceeds int_hybrid max 16*2^18; extreme 1e-20 eps needs fixed-point floor audit"}
-        )
+    if text.get("model_type") == "nemotron_h" and "M" in text.get("hybrid_override_pattern", ""):
+        members = text["mamba_num_heads"] // text["n_groups"]
+        eps = text["layer_norm_epsilon"]
+        if eps > 0 and 1 / eps > members << 18:
+            limit_violations.append({"field": "layer_norm_epsilon", "value": eps,
+                                     "fp2_hidden_limit": f">=1/{members << 18}",
+                                     "note": "Mamba2 group rule (menu/look.py)"})
 
     operator_gaps: list[str] = []
     if "text_config" in cfg and cfg.get("model_type") not in known.WRAPPERS:
@@ -979,8 +698,6 @@ def analyze_operator_and_limit_gaps(cfg: dict[str, Any]) -> dict[str, Any]:
     if text.get("ple_layer_ids") or text.get("engram_layer_ids"):
         kind = "ple_ngram_lookup" if text.get("ple_layer_ids") else "engram_ngram_lookup"
         operator_gaps.append(f"lexical_memory:{kind}")
-    if text.get("use_qk_norm") and text.get("model_type") not in ("llama4_text",):
-        operator_gaps.append("attention:qk_norm_outside_known_types")
     if isinstance(text.get("rope_parameters"), dict) and text["rope_parameters"].get("mrope_section"):
         operator_gaps.append("positional:mrope_partial_rotary")
 
@@ -1006,13 +723,20 @@ def analyze_operator_and_limit_gaps(cfg: dict[str, Any]) -> dict[str, Any]:
 
 def probe_start_py_member(checkpoint_dir: Path) -> dict[str, Any]:
     """Probe start.py member prerequisites and invoke it directly if the host toolchain is present."""
+    try:
+        return _probe_member(checkpoint_dir)
+    except Exception as exc:
+        return {"status": "ERROR", "reason": type(exc).__name__}
+
+
+def _probe_member(checkpoint_dir: Path) -> dict[str, Any]:
     reqs = "machine numpy torch transformers tokenizers jinja2".split()
     missing = [msg for r in reqs if (msg := start.lacks(r))]
     if missing:
         return {
             "status": "SKIPPED_MISSING_HOST_DEPS",
             "missing": missing,
-            "command": f"python3 start.py member <tempdir>",
+            "command": "python3 start.py member <tempdir>",
         }
     proc = subprocess.run(
         [sys.executable, str(ROOT / "start.py"), "member", str(checkpoint_dir)],
@@ -1021,10 +745,16 @@ def probe_start_py_member(checkpoint_dir: Path) -> dict[str, Any]:
         text=True,
     )
     out = (proc.stdout + proc.stderr).strip().splitlines()
+    verdict = out[-1] if out else ""
+    status = "ERROR"
+    if proc.returncode == 0 and verdict.startswith("FITS"):
+        status = "PASS"
+    elif proc.returncode == 1 and verdict.startswith("REFUSED:"):
+        status = "REFUSED"
     return {
-        "status": "PASS" if proc.returncode == 0 else "REFUSED",
+        "status": status,
         "exit_code": proc.returncode,
-        "verdict_line": out[-1] if out else "",
+        "verdict_line": verdict.replace(str(checkpoint_dir), "<tempdir>"),
     }
 
 
@@ -1071,6 +801,9 @@ def audit_single_model(
                     "reason": f"requires optional package: {exc.name}",
                 }
 
+            except Exception as exc:
+                check_kind_results[kind] = {"status": "ERROR", "reason": type(exc).__name__}
+
         # 4. statement.source.text(words) -> statement.members.converted(..., spec)
         source_result: dict[str, Any]
         fits_results: dict[str, Any] = {}
@@ -1115,13 +848,17 @@ def audit_single_model(
                         "status": "REFUSED",
                         "reason": "; ".join(map(str, exc.args)),
                     }
-        except (known.Misfit, spec.Error, KeyError, TypeError, ValueError) as exc:
+        except (known.Misfit, spec.Error) as exc:
             source_result = {"status": "REFUSED", "reason": str(exc)}
+
+        except Exception as exc:
+            fits_results.clear()
+            source_result = {"status": "ERROR", "reason": type(exc).__name__}
 
         # 5. Static known.py schema check on target text_config words
         known_static = check_known_static_schema(target_words)
 
-        # 6. Exact dimensional limits & operator gaps
+        # 6. Derived dimensional limits & operator gaps
         gap_analysis = analyze_operator_and_limit_gaps(cfg)
 
         # 7. Probe start.py member
@@ -1199,13 +936,24 @@ def run_audit() -> dict[str, Any]:
     spec_controls = run_spec_engine_controls()
 
     payload = {
-        "schema_version": 1,
+        "schema_version": 2,
+        "archive_sha256": {path: digest for path, digest in PINS.values()},
+        "input_sha256": {
+            entry["id"]: hashlib.sha256(json.dumps(entry["config"], sort_keys=True).encode()).hexdigest()
+            for entry in catalog
+        },
         "flashprove_version": FP2_VERSION,
         "fp2_limits": FP2_LIMITS,
         "spec_engine_controls": spec_controls,
         "models": models,
     }
-    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    # Exclude entire optional probes, including successful runs on richer hosts.
+    portable = dict(payload, models=[
+        dict(model, checker_results={k: v for k, v in model["checker_results"].items()
+                                     if k not in ("start_py_member", "check_kind")})
+        for model in models
+    ])
+    canonical = json.dumps(portable, sort_keys=True, separators=(",", ":")).encode()
     payload["audit_digest_sha256"] = hashlib.sha256(canonical).hexdigest()
     return payload
 
@@ -1220,26 +968,24 @@ def render_markdown_summary(report: dict[str, Any]) -> str:
     lines: list[str] = [
         f"<!-- BEGIN MACHINE-CHECKED AUDIT SUMMARY (FlashProve {report['flashprove_version']}, digest {report['audit_digest_sha256'][:16]}) -->",
         "",
-        "### Machine-Checked FlashProve 2 Validator Matrix",
+        "### [A] Direct FlashProve 2 validator results",
         "",
         f"- FlashProve version: `{report['flashprove_version']}` (`transformers` pin `{report['fp2_limits']['transformers_library_pin']}`)",
         f"- Deterministic audit digest (SHA-256): `{report['audit_digest_sha256']}`",
         "",
-        "| Model ID | `known.words_of` | `known.TYPES` | `menu.look.released(hidden)` | `check_kind(hybrid)` | `statement.source` | `statement.members` (`hidden` / `hidden-bf16`) |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "PASS_PRE_HOLLOW selects a candidate only. Source checks use projected text even after wrapper refusal.",
+        "",
+        "| Model ID | `known.words_of` | `menu.look.released(hidden)` | `statement.source` | `statement.members` (`hidden` / `hidden-bf16`) |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for m in report["models"]:
         cr = m["checker_results"]
         wo = cr["known_words_of"]
         wo_s = f"PASS (`{wo['model_type']}`)" if wo["status"] == "PASS" else f"REFUSED: {_cell(wo['reason'], 65)}"
-        kt = cr["known_static_schema"]
-        kt_s = "YES" if kt["in_known_TYPES"] else f"NO (`{kt['model_type']}`)"
         mr = cr["menu_released"]["hidden"]
-        mr_s = f"PASS (`{mr['family']}`)" if mr["status"].startswith("PASS") else f"REFUSED: {_cell(mr['reason'], 65)}"
-        ckh = cr["check_kind"]["hybrid"]
-        ckh_s = "PASS" if ckh["status"] == "PASS" else f"{ckh['status']}: {_cell(ckh.get('reason', ''), 55)}"
+        mr_s = f"{mr['status']} (`{mr['family']}`)" if mr["status"].startswith("PASS") else f"REFUSED: {_cell(mr['reason'], 65)}"
         ss = cr["statement_source"]
-        ss_s = f"PASS (`{ss['real_spec_lines']}L`)" if ss["status"] == "PASS" else f"REFUSED: {_cell(ss['reason'], 55)}"
+        ss_s = f"PASS (`{ss['real_spec_lines']}L`)" if ss["status"] == "PASS" else f"{ss['status']}: {_cell(ss['reason'], 55)}"
         sf = cr["statement_fits"]
         if sf:
             h_f = sf["hidden"]
@@ -1248,18 +994,22 @@ def render_markdown_summary(report: dict[str, Any]) -> str:
             b_s = f"FITS (`{b_f['matched_family']}`)" if b_f["status"] == "FITS" else "REFUSED"
             sf_s = f"{h_s} / {b_s}"
         else:
-            sf_s = "N/A (source refused)"
+            sf_s = "N/A"
         lines.append(
-            f"| `{m['id']}` | {wo_s} | {kt_s} | {mr_s} | {ckh_s} | {ss_s} | {sf_s} |"
+            f"| `{m['id']}` | {wo_s} | {mr_s} | {ss_s} | {sf_s} |"
         )
 
     lines.extend(
         [
             "",
-            "### Machine-Checked Dimensional Limits and Operator Gaps",
+            "### [B] Static schema replica, derived limits and operator gaps",
             "",
-            "| Model ID | Shape (`L / d / V / dh / E / top_k / shared`) | Limit Violations | Operator Gaps | Open `NEEDS_HF_CONFIG_CHECK` |",
-            "| --- | --- | --- | --- | --- |",
+            f"`known.TYPES`: {len(known.TYPES)} listed types plus {len(known.ALIAS)} alias. "
+            "See JSON known_static_schema for replica messages, not live config_of results.",
+            f"Hybrid BF16 sizes: top_k <= {hybrid_takes.SIZES['chosen'][3]}, experts <= {hybrid_takes.SIZES['pool'][3]}.",
+            "",
+            "| Model ID | In known.TYPES | Shape (`L / d / V / dh / E / top_k / shared`) | Derived hidden / General violations | Operator Gaps | Open `NEEDS_HF_CONFIG_CHECK` |",
+            "| --- | --- | --- | --- | --- | --- |",
         ]
     )
     for m in report["models"]:
@@ -1274,12 +1024,12 @@ def render_markdown_summary(report: dict[str, Any]) -> str:
         ops = m["gap_analysis"]["operator_gaps"]
         op_s = ", ".join(f"`{x}`" for x in ops) or "none"
         nhf = str(len(m["needs_hf_config_check"]))
-        lines.append(f"| `{m['id']}` | {shape_s} | {_cell(lv_s, 140)} | {_cell(op_s, 180)} | {nhf} |")
+        lines.append(f"| `{m['id']}` | {m['checker_results']['known_static_schema']['in_known_TYPES']} | {shape_s} | {lv_s} | {op_s} | {nhf} |")
 
     lines.extend(
         [
             "",
-            "### Spec Engine Positive Controls",
+            "### [A] Spec Engine Positive Controls",
             "",
         ]
     )
@@ -1296,6 +1046,11 @@ def render_markdown_summary(report: dict[str, Any]) -> str:
             "<!-- END MACHINE-CHECKED AUDIT SUMMARY -->",
         ]
     )
+    lines.extend(["", "### Host observations (not hashed or checked by --check-md)", "",
+                  "| Model ID | start.py member | check_kind(hybrid) |", "| --- | --- | --- |"])
+    for model in report["models"]:
+        cr = model["checker_results"]
+        lines.append(f"| `{model['id']}` | {cr['start_py_member']['status']} | {cr['check_kind']['hybrid']['status']} |")
     return "\n".join(lines) + "\n"
 
 
@@ -1331,7 +1086,7 @@ def main(argv: list[str] | None = None) -> int:
         start_idx = doc.index(begin)
         end_idx = doc.index(end) + len(end)
         actual = doc[start_idx:end_idx].strip()
-        expected = md.strip()
+        expected = md.split(end, 1)[0] + end
         if actual != expected:
             print(
                 f"ERROR: machine-checked summary block in {args.check_md} is out of sync with live audit",

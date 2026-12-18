@@ -7,7 +7,9 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,6 +22,11 @@ from scripts import audit_fp2_models as audit
 class TestAuditFP2Models(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
+        ref = subprocess.run(["git", "rev-parse", "--verify", "--quiet", audit.ARCHIVE],
+                             cwd=ROOT, capture_output=True)
+        if ref.returncode == 1:
+            raise unittest.SkipTest(f"Required Git ref absent: {audit.ARCHIVE}")
+        ref.check_returncode()
         cls.report = audit.run_audit()
         cls.by_id = {m["id"]: m for m in cls.report["models"]}
 
@@ -27,9 +34,67 @@ class TestAuditFP2Models(unittest.TestCase):
         second = audit.run_audit()
         self.assertEqual(self.report["audit_digest_sha256"], second["audit_digest_sha256"])
         self.assertEqual(
-            json.dumps(self.report, sort_keys=True),
-            json.dumps(second, sort_keys=True),
+            audit.render_markdown_summary(self.report).split("### Host observations")[0],
+            audit.render_markdown_summary(second).split("### Host observations")[0],
         )
+
+    def test_archive_projection_and_drift(self) -> None:
+        catalog = {m["id"]: m["config"] for m in audit.build_model_catalog()}
+        for name, wrapped, text in (
+            ("deepseek", "deepseek_v41_flash_wrapped", "deepseek_v41_flash_text_bf16"),
+            ("glm", "glm_53_flash_wrapped", "glm_53_flash_text_bf16"),
+            ("qwen4", "qwen4_35b_a3b_wrapped", "qwen4_35b_a3b_text"),
+            ("qwen38", None, "qwen38_27b_text"),
+        ):
+            path, digest = audit.PINS[name]
+            raw = subprocess.check_output(["git", "show", f"{audit.ARCHIVE}:{path}"], cwd=ROOT)
+            self.assertEqual(audit.hashlib.sha256(raw).hexdigest(), digest)
+            config = json.loads(raw)
+            if wrapped:
+                self.assertEqual(catalog[wrapped], config)
+            self.assertEqual(catalog[text], config["text_config"])
+            config["text_config"]["hidden_size"] += 1
+            with patch.object(subprocess, "check_output", return_value=json.dumps(config).encode()):
+                with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                    audit.archived_config(name)
+
+    def test_stale_markdown(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            doc = Path(tmp) / "audit.md"
+            doc.write_text(audit.render_markdown_summary(self.report).replace("PASS_PRE_HOLLOW", "PASS"))
+            self.assertEqual(audit.main(["--check-md", str(doc)]), 1)
+
+    def test_host_independence(self) -> None:
+        with patch.object(audit.start, "lacks", return_value="missing"), patch.object(
+            audit.menu_look, "check_kind", side_effect=ModuleNotFoundError(name="torch")
+        ):
+            missing = audit.run_audit()
+        catalog = audit.build_model_catalog()
+        refused = subprocess.CompletedProcess([], 1, "", "REFUSED: test")
+        with patch.object(audit, "build_model_catalog", return_value=catalog), patch.object(
+            audit.start, "lacks", return_value=None
+        ), patch.object(subprocess, "run", return_value=refused), patch.object(audit.menu_look, "check_kind"):
+            present = audit.run_audit()
+        for report, status in [(missing, "SKIPPED_MISSING_HOST_DEPS"), (present, "REFUSED")]:
+            self.assertEqual(report["audit_digest_sha256"], self.report["audit_digest_sha256"])
+            for m in report["models"]:
+                self.assertEqual(m["checker_results"]["start_py_member"]["status"], status)
+            self.assertIn(status, audit.render_markdown_summary(report))
+
+    def test_probe_errors(self) -> None:
+        with patch.object(audit.start, "lacks", return_value=None), patch.object(subprocess, "run") as run:
+            for code, line in [(1, "Traceback"), (2, "FAILED"), (3, "MISSING")]:
+                run.return_value = subprocess.CompletedProcess([], code, "", line)
+                self.assertEqual(audit.probe_start_py_member(ROOT)["status"], "ERROR")
+            run.side_effect = OSError()
+            self.assertEqual(audit.probe_start_py_member(ROOT)["status"], "ERROR")
+
+    def test_derived_limits(self) -> None:
+        for mid in ("qwen4_35b_a3b_text", "deepseek_v41_flash_text_bf16"):
+            fields = {x["field"] for x in self.by_id[mid]["gap_analysis"]["limit_violations"]}
+            self.assertNotIn("rms_norm_eps", fields)
+            if mid.startswith("qwen"):
+                self.assertNotIn("head_dim", fields)
 
     def test_spec_engine_positive_controls_pass(self) -> None:
         controls = self.report["spec_engine_controls"]
@@ -160,6 +225,7 @@ class TestAuditFP2Models(unittest.TestCase):
         for path in files:
             text = path.read_text()
             self.assertNotIn("\u2014", text, f"em-dash found in {path.name}")
+            self.assertNotIn("/" + "Users/", text)
             self.assertNotIn(forbidden_home, text, f"personal path found in {path.name}")
 
 
