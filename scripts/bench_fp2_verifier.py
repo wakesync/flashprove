@@ -220,15 +220,21 @@ def chmod_readonly(base, writable_dirs=(), writable_files=()):
 
 
 def chmod_writable(base):
-    if not base.exists():
+    if base.is_symlink() or not base.exists():
         return
-    for folder in [base, *(p for p in base.rglob("*") if not p.is_symlink() and p.is_dir())]:
+    if base.is_dir():
         with suppress(OSError):
-            folder.chmod(folder.stat().st_mode | 0o700)
-    for path in base.rglob("*"):
-        if not path.is_symlink() and path.is_file():
+            base.chmod(base.stat().st_mode | 0o700)
+        for folder in (p for p in base.rglob("*") if not p.is_symlink() and p.is_dir()):
             with suppress(OSError):
-                path.chmod(path.stat().st_mode | 0o200)
+                folder.chmod(folder.stat().st_mode | 0o700)
+        for path in base.rglob("*"):
+            if not path.is_symlink() and path.is_file():
+                with suppress(OSError):
+                    path.chmod(path.stat().st_mode | 0o200)
+    elif base.is_file():
+        with suppress(OSError):
+            base.chmod(base.stat().st_mode | 0o200)
 
 
 def affinity(threads):
@@ -248,6 +254,7 @@ def cleanup(p, fd=None, wait_s=5.0):
             except subprocess.TimeoutExpired:
                 leader_timed_out = True
         # Bounded reap of any direct children that belong exclusively to pgid.
+        # group_reaped confirms no direct children remain in pgid (ECHILD).
         deadline = time.monotonic() + min(wait_s, 1.0)
         group_reaped = False
         while True:
@@ -258,9 +265,9 @@ def cleanup(p, fd=None, wait_s=5.0):
                 break
             if reaped == pgid:
                 p.returncode = os.waitstatus_to_exitcode(status)
+            if time.monotonic() >= deadline:
+                break
             if reaped == 0:
-                if time.monotonic() >= deadline:
-                    break
                 with suppress(ProcessLookupError):
                     os.killpg(pgid, signal.SIGKILL)
                 time.sleep(0.01)
@@ -275,6 +282,8 @@ class Runner:
     def __init__(self, timeout, tmp, root):
         self.deadline = time.monotonic() + timeout
         self.root, self.tmp = root, tmp
+        self.logs_dir = tmp / "logs"
+        self.logs_dir.mkdir(exist_ok=True)
         self.pins = {}
         self.trees = {}
         self.rss = 0
@@ -303,14 +312,34 @@ class Runner:
         self.check()
         return target
 
-    def pin_tree(self, base):
+    def pin_tree(self, base, allowed_symlinks=()):
+        if base.is_symlink() or not base.is_dir():
+            raise Failure("fixture tree invalid: " + base.name, 4)
+        allowed = frozenset(allowed_symlinks)
         files = set(base.rglob("*"))
-        self.trees[base] = files
-        self.pins.update({p: digest(p) for p in files if not p.is_dir()})
+        if not allowed <= files or any(not p.is_symlink() for p in allowed):
+            raise Failure("symlink integrity mismatch: " + base.name, 4)
+        dirs = frozenset(p for p in files if not p.is_symlink() and p.is_dir())
+        for p in files:
+            if p.is_symlink():
+                if p not in allowed:
+                    raise Failure("unexpected symlink in tree: " + p.name, 4)
+                if p not in self.pins or not isinstance(self.pins[p], tuple):
+                    raise Failure("unpinned symlink in tree: " + p.name, 4)
+            elif not p.is_dir():
+                observed = digest(p)
+                if p in self.pins and self.pins[p] != observed:
+                    raise Failure("integrity mismatch: " + p.name, 4)
+                self.pins[p] = observed
+        self.trees[base] = (files, allowed, dirs)
 
     def check(self):
-        for base, files in self.trees.items():
-            if set(base.rglob("*")) != files or any(p.is_symlink() for p in files):
+        for base, (files, allowed, dirs) in self.trees.items():
+            if base.is_symlink() or not base.is_dir() or set(base.rglob("*")) != files:
+                raise Failure("fixture tree changed", 4)
+            if any(p.is_symlink() for p in files - allowed) or any(
+                p.is_symlink() or not p.is_dir() for p in dirs
+            ):
                 raise Failure("fixture tree changed", 4)
         for path, expected in self.pins.items():
             if isinstance(expected, tuple):
@@ -332,7 +361,7 @@ class Runner:
         end = min(start + budget, self.deadline)
         if end <= start:
             raise Failure("deadline exceeded", 124)
-        with tempfile.TemporaryFile(dir=self.tmp) as log:
+        with tempfile.TemporaryFile(dir=self.logs_dir) as log:
             mask = os.sched_getaffinity(0)
             p = fd = None
             primary_exc = None
@@ -535,20 +564,41 @@ def suite(run, tmp, verifier):
     )
 
 
-def compile_circuit(run, tmp, mask, verifier):
-    with tempfile.TemporaryDirectory(dir=tmp) as folder:
+def compile_circuit(run, suite_dir, tape_parent, mask, verifier):
+    if tape_parent.resolve() == suite_dir.resolve():
+        raise Failure("tape parent must be distinct from suite", 4)
+    if tape_parent.is_symlink() or not tape_parent.is_dir() or list(tape_parent.iterdir()):
+        raise Failure("tape scratch changed", 4)
+    tape_parent.chmod(0o700)
+    folder = Path(tempfile.mkdtemp(dir=tape_parent))
+    try:
+        tape_parent.chmod(0o500)
         rc, text, elapsed = run(
-            [verifier, tmp / "circuit/program", "--tape", folder, "--blind", "1"], mask, check=False
+            [verifier, suite_dir / "circuit/program", "--tape", folder, "--blind", "1"], mask, check=False
         )
+        if folder.is_symlink() or not folder.is_dir():
+            raise Failure("tape scratch changed", 4)
         if rc != 6 or "THE TAPE AGREES in 2422 outputs" not in text:
             raise Failure("compiler: " + text[-300:])
         for name, expected in {
             "addresses": "8d26e7377262641541058e5a55f6bcff298e9e06a70f11a1e7debd0048b9313e",
             "steps": "2a4eb19bca3dfbd2040f86ade94f050cac0801a73ff2e855c6a655442633084f",
         }.items():
-            if hashlib.sha256((Path(folder) / name).read_bytes()).hexdigest() != expected:
+            if digest(folder / name) != expected:
                 raise Failure("circuit mismatch: " + name)
         return elapsed
+    finally:
+        tape_parent.chmod(0o700)
+        chmod_writable(folder)
+        if folder.is_symlink():
+            folder.unlink()
+        elif folder.exists():
+            shutil.rmtree(folder)
+        tampered = tape_parent.is_symlink() or not tape_parent.is_dir() or bool(list(tape_parent.iterdir()))
+        with suppress(OSError):
+            tape_parent.chmod(0o500)
+        if tampered:
+            raise Failure("tape scratch changed", 4)
 
 
 def expected_simd_kinds(root, machine=None, cpuinfo=None):
@@ -629,6 +679,7 @@ def bench(a, tmp):
         root_out = tmp / "root-out"
         for folder in (proved_out, verifier_target, root_out):
             folder.mkdir()
+        root_links = frozenset({root / "proved/out", root / "verifier/target", root / "out"})
         for link, target in (
             (root / "proved/out", proved_out),
             (root / "verifier/target", verifier_target),
@@ -648,6 +699,7 @@ def bench(a, tmp):
             lay_dirs = [root / f"proved/{d}" for d in ("bin", "fast", "tests", "web")]
             lay_files = [root / f"proved/src/{f}.rs" for f in ("par", "simd", "simd_clmul")]
             chmod_readonly(root, writable_dirs=lay_dirs, writable_files=lay_files)
+        runner.pin_tree(root, allowed_symlinks=root_links)
 
         x = prepare(tmp, root)
         f, v = commands(x, root)
@@ -677,12 +729,23 @@ def bench(a, tmp):
             v[0] = runner.seal(root / V, "candidate")
             (root / V).unlink()
             (root / V).symlink_to(v[0])  # plan.blind uses this fixed path
-            runner.pins[root / V] = (v[0], runner.pins[v[0]])
+            v_pin = (v[0], runner.pins[v[0]])
+            runner.pins[root / V] = v_pin
+            runner.pins[verifier_target / "release/verifier"] = v_pin
             chmod_readonly(verifier_target)
+            runner.pin_tree(verifier_target, allowed_symlinks={verifier_target / "release/verifier"})
             runner.check()
+            # make -C cpu prove writes cpu/*.o and cpu/prove; allow additions only under root/cpu.
+            before_cpu = runner.trees.pop(root)[0]
             run(["make", "-C", "cpu", "-j", str(len(affinity(6))), "prove"], budget=240)
+            after_cpu = set(root.rglob("*"))
+            if not before_cpu <= after_cpu or any(
+                not p.is_relative_to(root / "cpu") for p in after_cpu - before_cpu
+            ):
+                raise Failure("unexpected file outside cpu/", 4)
             runner.pins[root / "cpu/prove"] = digest(root / "cpu/prove")
             chmod_readonly(root / "cpu")
+            runner.pin_tree(root, allowed_symlinks=root_links)
             run(["sh", "build.sh", "test"], budget=300)
             suite(run, suite_dir, v[0])
             runner.pins[suite_dir / "circuit/program"] = digest(suite_dir / "circuit/program")
@@ -712,12 +775,48 @@ def bench(a, tmp):
                 shutil.copytree(crates_src, proved_out / "crates")
                 run(["sh", "proved/alike.sh"], budget=450)
                 result["alike_ok"] = 1
+            chmod_readonly(root)
             native = honest(run, f, mask)[0][1].split(" for ")[-1].split(",")[0]
             simd(run, native, host_simd)
-            chmod_readonly(root)
             result["same_simd_ok"] = 1
         result["build_wall_s"] = build
         cmd = v if index else f
+
+        # Lock the verify/timing environment and pin every scratch tree so no state
+        # or disk cache can persist across gate(), warmup, batch(), or compile_circuit().
+        ro_home = tmp / "ro-home"
+        ro_home.mkdir(mode=0o500)
+        runner.pin_tree(ro_home)
+        runner.env.update(
+            HOME=str(ro_home),
+            TMPDIR=str(ro_home),
+            CARGO_HOME=str(ro_home),
+            XDG_CACHE_HOME=str(ro_home),
+            XDG_STATE_HOME=str(ro_home),
+        )
+        tape_parent = tmp / "tape-run"
+        if index:
+            tape_parent.mkdir(mode=0o500)
+        runner.pins[plain / "proved/out"] = (plain_out, None)
+        scratch_links = {
+            plain: frozenset({plain / "proved/out"}),
+            verifier_target: frozenset({verifier_target / "release/verifier"}) if index else frozenset(),
+        }
+        skip_lock = {root, x, runner.logs_dir, ro_home, tape_parent}
+        for entry in sorted(tmp.iterdir(), key=str):
+            if entry in skip_lock:
+                continue
+            if entry.is_symlink():
+                raise Failure("unexpected symlink in scratch: " + entry.name, 4)
+            if entry.is_dir():
+                chmod_readonly(entry)
+                runner.pin_tree(entry, allowed_symlinks=scratch_links.get(entry, ()))
+            else:
+                entry.chmod(entry.stat().st_mode & ~0o222)
+                runner.pins[entry] = digest(entry)
+        tmp_entries = set(tmp.iterdir())
+        tmp.chmod(0o500)
+        runner.check()
 
         def verify(cpus):
             actual, elapsed = honest(run, cmd, cpus, index)
@@ -750,7 +849,7 @@ def bench(a, tmp):
             measured = i >= 0
             first = batch(mask if index else mask[:1], measured)
             if index:
-                second = sum((compile_circuit(run, suite_dir, mask, v[0]) for _ in range(2)), 0.0)
+                second = sum((compile_circuit(run, suite_dir, tape_parent, mask, v[0]) for _ in range(2)), 0.0)
             else:
                 second = batch(mask, measured) if len(mask) > 1 else first
             if measured:
@@ -758,6 +857,10 @@ def bench(a, tmp):
                 secondary.append(second)
         if gate() != before:
             raise Failure("refusals changed", 4)
+        if set(tmp.iterdir()) != tmp_entries:
+            raise Failure("scratch directory changed", 4)
+        if index and (tape_parent.is_symlink() or not tape_parent.is_dir() or list(tape_parent.iterdir())):
+            raise Failure("tape scratch changed", 4)
         runner.check()
         first, second = map(statistics.median, (primary, secondary))
         result.update(verify_wall_s=first, verify_wall_min_s=min(primary), verify_wall_max_s=max(primary))
@@ -774,8 +877,7 @@ def bench(a, tmp):
             raise Failure("total timeout", 124)
         return result
     finally:
-        for folder in (root, plain, tmp / "verifier-target"):
-            chmod_writable(folder)
+        chmod_writable(tmp)
 
 
 class Parser(argparse.ArgumentParser):
@@ -811,7 +913,9 @@ def main(argv=None):
     except Exception as e:
         print(" ".join(str(e).split()) or type(e).__name__, file=sys.stderr)
         for note in getattr(e, "__notes__", ()):
-            print(note, file=sys.stderr)
+            collapsed = " ".join(str(note).split())
+            if collapsed:
+                print(collapsed, file=sys.stderr)
         return e.code if isinstance(e, Failure) else 3 if isinstance(e, FileNotFoundError) else 1
 
 

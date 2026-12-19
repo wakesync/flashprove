@@ -341,6 +341,237 @@ class Witness(unittest.TestCase):
             self.assert_cleanup_failure_closes_fd(p)
         waitpid.assert_called_once_with(-123, os.WNOHANG)
 
+    def test_cleanup_deadline_expires_during_consecutive_reaps(self):
+        p = Mock(pid=123, returncode=0)
+        # First call establishes deadline=10.0 + 0.5 = 10.5; after two positive
+        # reaps monotonic() crosses 10.5 before ECHILD can be observed.
+        ticks = iter([10.0, 10.2, 10.6])
+        wait_results = [(456, 0), (457, 0), ChildProcessError]
+        with patch.object(b.time, "monotonic", side_effect=ticks), \
+                patch.object(os, "waitpid", side_effect=wait_results) as waitpid:
+            fd = os.open(os.devnull, os.O_RDONLY)
+            with self.assertRaisesRegex(b.Failure, "cleanup incomplete for process group 123"):
+                b.cleanup(p, fd, wait_s=0.5)
+            with self.assertRaises(OSError) as caught:
+                os.fstat(fd)
+            self.assertEqual(caught.exception.errno, errno.EBADF)
+        self.assertEqual(waitpid.call_count, 2)
+
+    def test_main_collapses_note_whitespace(self):
+        exc = b.Failure("primary\n  failure  message", 4)
+        exc.add_note("cleanup\n\terror:   line1\n  line2  ")
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(b, "bench", side_effect=exc), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = b.main(["--profile", FAST, "--json"])
+        self.assertEqual(rc, 4)
+        self.assertEqual(out.getvalue(), "")
+        self.assertEqual(
+            err.getvalue().splitlines(),
+            ["primary failure message", "cleanup error: line1 line2"],
+        )
+
+    def test_pin_tree_rejects_added_file_in_root_and_symlink_base(self):
+        root = self.tmp / "staged-root"
+        (root / "proved").mkdir(parents=True)
+        (root / "verifier").mkdir(parents=True)
+        (root / "keep.py").write_text("ok = True\n")
+        proved_out = self.tmp / "p-out"
+        verifier_target = self.tmp / "v-tgt"
+        root_out = self.tmp / "r-out"
+        for folder in (proved_out, verifier_target, root_out):
+            folder.mkdir()
+        runner = b.Runner(30, self.tmp, root)
+        root_links = frozenset({root / "proved/out", root / "verifier/target", root / "out"})
+        for link, target in (
+            (root / "proved/out", proved_out),
+            (root / "verifier/target", verifier_target),
+            (root / "out", root_out),
+        ):
+            link.symlink_to(target)
+            runner.pins[link] = (target, None)
+        runner.pin_tree(root, allowed_symlinks=root_links)
+        for link in root_links:
+            self.assertIsInstance(runner.pins[link], tuple)
+
+        # Child drops root/sitecustomize.py during Runner.run() -> fails closed with exit 4.
+        with self.assertRaises(b.Failure) as caught:
+            runner.run(
+                [sys.executable, "-c", "import pathlib; pathlib.Path('sitecustomize.py').write_text('x=1')"]
+            )
+        self.assertEqual(caught.exception.code, 4)
+        (root / "sitecustomize.py").unlink()
+        runner.check()
+
+        # Unallowed symlink inside base fails pin_tree with exit 4.
+        bad_link = root / "rogue"
+        bad_link.symlink_to(root_out)
+        with self.assertRaises(b.Failure) as caught:
+            runner.pin_tree(root, allowed_symlinks=root_links)
+        self.assertEqual(caught.exception.code, 4)
+        bad_link.unlink()
+        runner.check()
+
+        # Replacing pinned base directory with a symlink fails Runner.check() with exit 4.
+        moved = self.tmp / "moved-root"
+        root.rename(moved)
+        root.symlink_to(moved)
+        with self.assertRaises(b.Failure) as caught:
+            runner.check()
+        self.assertEqual(caught.exception.code, 4)
+
+    def test_pinned_readonly_scratch_tamper_fails(self):
+        root = self.tmp / "scratch-root"
+        root.mkdir()
+        runner = b.Runner(30, self.tmp, root)
+        ro_home = self.tmp / "ro-home"
+        root_out = self.tmp / "root-out"
+        suite_dir = self.tmp / "suite-dir"
+        ro_home.mkdir(mode=0o500)
+        root_out.mkdir()
+        suite_dir.mkdir()
+        (suite_dir / "marker").write_text("ok\n")
+        self.addCleanup(b.chmod_writable, self.tmp)
+        for folder in (root_out, suite_dir):
+            b.chmod_readonly(folder)
+            runner.pin_tree(folder)
+        runner.pin_tree(ro_home)
+        runner.env.update(
+            HOME=str(ro_home),
+            TMPDIR=str(ro_home),
+            CARGO_HOME=str(ro_home),
+            XDG_CACHE_HOME=str(ro_home),
+            XDG_STATE_HOME=str(ro_home),
+        )
+        # Runner.logs_dir is never exported in runner.env, and Runner.run() succeeds with ro-home.
+        self.assertNotIn(str(runner.logs_dir), runner.env.values())
+        probe = runner.run(
+            [
+                sys.executable,
+                "-c",
+                "import os, pathlib, sys\n"
+                "try:\n"
+                " pathlib.Path(os.environ['HOME'], 'x').write_text('no')\n"
+                "except PermissionError:\n"
+                " sys.exit(0)\n"
+                "sys.exit(9)",
+            ],
+            check=False,
+        )
+        self.assertEqual(probe[0], 0, probe[1])
+
+        # Child chmods and writes a file into each pinned read-only scratch dir -> exit 4.
+        for target_dir in (root_out, suite_dir, ro_home):
+            injected = target_dir / "cache.bin"
+            with self.assertRaises(b.Failure) as caught:
+                runner.run(
+                    [
+                        sys.executable,
+                        "-c",
+                        "import os, pathlib, sys; d = pathlib.Path(sys.argv[1]); "
+                        "os.chmod(d, 0o700); (d / 'cache.bin').write_bytes(b'cached')",
+                        str(target_dir),
+                    ]
+                )
+            self.assertEqual(caught.exception.code, 4)
+            injected.unlink()
+            target_dir.chmod(0o500)
+            runner.check()
+
+    def test_compile_circuit_locked_tape_parent_and_sibling_detection(self):
+        root = self.tmp / "cc-root"
+        suite_dir = self.tmp / "cc-suite"
+        tape_parent = self.tmp / "tape-run"
+        root.mkdir()
+        (suite_dir / "circuit").mkdir(parents=True)
+        (suite_dir / "circuit/program").write_text("prog\n")
+        tape_parent.mkdir(mode=0o500)
+        self.addCleanup(b.chmod_writable, self.tmp)
+        runner = b.Runner(30, self.tmp, root)
+
+        # tape_parent must be distinct from suite_dir.
+        with self.assertRaises(b.Failure) as caught:
+            b.compile_circuit(runner.run, suite_dir, suite_dir, b.affinity(1), "true")
+        self.assertEqual(caught.exception.code, 4)
+
+        # Normal compile_circuit run: parent of --tape folder is tape_parent, distinct
+        # from suite_dir, and locked 0o500 while the child runs.
+        check_parent = self.executable(
+            f"""exec {sys.executable} -c '
+import os, pathlib, stat, sys
+folder = pathlib.Path(sys.argv[3])
+parent = folder.parent
+assert parent.resolve() == pathlib.Path({json.dumps(str(tape_parent))}).resolve(), parent
+assert parent.resolve() != pathlib.Path({json.dumps(str(suite_dir))}).resolve()
+assert stat.S_IMODE(parent.stat().st_mode) == 0o500, oct(parent.stat().st_mode)
+try:
+    (parent / "escape").write_text("x")
+except PermissionError:
+    pass
+else:
+    sys.exit(9)
+(folder / "addresses").write_bytes(b"addr")
+(folder / "steps").write_bytes(b"step")
+print("THE TAPE AGREES in 2422 outputs")
+sys.exit(6)
+' "$@" """,
+            "fake-cc-ok",
+        )
+        expected_hashes = {
+            "addresses": "8d26e7377262641541058e5a55f6bcff298e9e06a70f11a1e7debd0048b9313e",
+            "steps": "2a4eb19bca3dfbd2040f86ade94f050cac0801a73ff2e855c6a655442633084f",
+        }
+        real_digest = b.digest
+
+        def fake_digest(path):
+            # Preserve real regular-file / non-symlink enforcement.
+            real_digest(path)
+            return expected_hashes[path.name]
+
+        with patch.object(b, "digest", side_effect=fake_digest):
+            elapsed = b.compile_circuit(runner.run, suite_dir, tape_parent, b.affinity(1), check_parent)
+        self.assertGreater(elapsed, 0.0)
+        self.assertEqual(list(tape_parent.iterdir()), [])
+
+        # Child writes symlink for addresses -> digest() fails closed with exit 4.
+        symlink_out = self.executable(
+            f"""exec {sys.executable} -c '
+import pathlib, sys
+folder = pathlib.Path(sys.argv[3])
+real = folder / "real"
+real.write_bytes(b"addr")
+(folder / "addresses").symlink_to(real)
+(folder / "steps").write_bytes(b"step")
+print("THE TAPE AGREES in 2422 outputs")
+sys.exit(6)
+' "$@" """,
+            "fake-cc-sym",
+        )
+        with self.assertRaises(b.Failure) as caught:
+            b.compile_circuit(runner.run, suite_dir, tape_parent, b.affinity(1), symlink_out)
+        self.assertEqual(caught.exception.code, 4)
+        self.assertEqual(list(tape_parent.iterdir()), [])
+
+        # Child chmods tape_parent and leaves behind a sibling file -> fails closed with exit 4.
+        sibling_drop = self.executable(
+            f"""exec {sys.executable} -c '
+import os, pathlib, sys
+folder = pathlib.Path(sys.argv[3])
+os.chmod(folder.parent, 0o700)
+(folder.parent / "sibling.cache").write_bytes(b"persist")
+(folder / "addresses").write_bytes(b"addr")
+(folder / "steps").write_bytes(b"step")
+print("THE TAPE AGREES in 2422 outputs")
+sys.exit(6)
+' "$@" """,
+            "fake-cc-sibling",
+        )
+        with patch.object(b, "digest", side_effect=fake_digest), self.assertRaises(b.Failure) as caught:
+            b.compile_circuit(runner.run, suite_dir, tape_parent, b.affinity(1), sibling_drop)
+        self.assertEqual(caught.exception.code, 4)
+        tape_parent.chmod(0o700)
+        (tape_parent / "sibling.cache").unlink()
+
     def assert_cleanup_failure_closes_fd(self, p):
         fd = os.open(os.devnull, os.O_RDONLY)
         with self.assertRaisesRegex(b.Failure, "cleanup incomplete for process group 123"):
