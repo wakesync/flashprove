@@ -15,7 +15,7 @@ import sys
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from scripts import bench_fp2_verifier as b
 
@@ -327,6 +327,47 @@ class Witness(unittest.TestCase):
         )
         self.assertEqual(json.loads(text), b.affinity(1))
         self.assertEqual(before, os.sched_getaffinity(0))
+
+    def test_cleanup_leader_timeout_fails_even_after_late_reap(self):
+        p = Mock(pid=123, returncode=None)
+        p.wait.side_effect = subprocess.TimeoutExpired("child", 0)
+        with patch.object(os, "killpg"), patch.object(os, "waitpid", side_effect=[(123, 0), ChildProcessError]):
+            self.assert_cleanup_failure_closes_fd(p)
+        self.assertEqual(p.returncode, 0)
+
+    def test_cleanup_descendant_deadline_fails(self):
+        p = Mock(pid=123, returncode=0)
+        with patch.object(os, "waitpid", return_value=(0, 0)) as waitpid:
+            self.assert_cleanup_failure_closes_fd(p)
+        waitpid.assert_called_once_with(-123, os.WNOHANG)
+
+    def assert_cleanup_failure_closes_fd(self, p):
+        fd = os.open(os.devnull, os.O_RDONLY)
+        with self.assertRaisesRegex(b.Failure, "cleanup incomplete for process group 123"):
+            b.cleanup(p, fd, wait_s=0)
+        with self.assertRaises(OSError) as caught:
+            os.fstat(fd)
+        self.assertEqual(caught.exception.errno, errno.EBADF)
+
+    def test_cleanup_failure_preserves_setup_error(self):
+        error = OSError(errno.EMFILE, "pidfd unavailable")
+        with patch.object(subprocess, "Popen"), patch.object(os, "pidfd_open", side_effect=error), \
+                patch.object(b, "cleanup", side_effect=b.Failure("incomplete reap")), \
+                self.assertRaises(OSError) as caught:
+            self.runner.run(["true"])
+        self.assertIs(caught.exception, error)
+        self.assertIn("cleanup error: incomplete reap", caught.exception.__notes__)
+
+    def test_cleanup_failure_after_successful_exit(self):
+        cleanup = b.cleanup
+
+        def incomplete(p, fd):
+            self.assertEqual(p.returncode, 0)
+            with patch.object(os, "waitpid", return_value=(0, 0)):
+                cleanup(p, fd, wait_s=0)
+
+        with patch.object(b, "cleanup", incomplete), self.assertRaisesRegex(b.Failure, "cleanup incomplete"):
+            self.runner.run(["true"])
 
     def test_pidfd_open_failure_reaps_group(self):
         self.check_setup_failure("pidfd_open", errno.EMFILE)

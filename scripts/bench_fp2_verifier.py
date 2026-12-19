@@ -237,26 +237,35 @@ def affinity(threads):
 
 def cleanup(p, fd=None, wait_s=5.0):
     pgid = p.pid
+    leader_timed_out = False
     try:
         if p.returncode is None:
             with suppress(ProcessLookupError):
                 os.killpg(pgid, signal.SIGKILL)
             # Neither pidfd_open nor select needs to have succeeded.
-            with suppress(subprocess.TimeoutExpired):
+            try:
                 p.wait(timeout=wait_s)
+            except subprocess.TimeoutExpired:
+                leader_timed_out = True
         # Bounded reap of any direct children that belong exclusively to pgid.
         deadline = time.monotonic() + min(wait_s, 1.0)
-        while time.monotonic() < deadline:
+        group_reaped = False
+        while True:
             try:
                 reaped, status = os.waitpid(-pgid, os.WNOHANG)
             except ChildProcessError:
+                group_reaped = True
                 break
             if reaped == pgid:
                 p.returncode = os.waitstatus_to_exitcode(status)
             if reaped == 0:
+                if time.monotonic() >= deadline:
+                    break
                 with suppress(ProcessLookupError):
                     os.killpg(pgid, signal.SIGKILL)
                 time.sleep(0.01)
+        if leader_timed_out or p.returncode is None or not group_reaped:
+            raise Failure(f"cleanup incomplete for process group {pgid}")
     finally:
         if fd is not None:
             os.close(fd)
@@ -326,6 +335,7 @@ class Runner:
         with tempfile.TemporaryFile(dir=self.tmp) as log:
             mask = os.sched_getaffinity(0)
             p = fd = None
+            primary_exc = None
             try:
                 try:
                     if cpus:
@@ -357,9 +367,22 @@ class Runner:
                 _, status, usage = os.wait4(p.pid, 0)
                 rc = p.returncode = os.waitstatus_to_exitcode(status)
                 self.rss = usage.ru_maxrss
+            except BaseException as exc:
+                primary_exc = exc
+                raise
             finally:
                 if p is not None:
-                    cleanup(p, fd)
+                    if primary_exc is None:
+                        cleanup(p, fd)
+                    else:
+                        try:
+                            cleanup(p, fd)
+                        except Exception as cleanup_exc:
+                            note = f"cleanup error: {cleanup_exc}"
+                            if hasattr(primary_exc, "add_note"):
+                                primary_exc.add_note(note)
+                            else:
+                                primary_exc.__notes__ = [*getattr(primary_exc, "__notes__", ()), note]
             self.check()
             if not check and log.seek(0, 2) > 65536:
                 raise Failure("oversized verifier output")
@@ -787,6 +810,8 @@ def main(argv=None):
         return 0
     except Exception as e:
         print(" ".join(str(e).split()) or type(e).__name__, file=sys.stderr)
+        for note in getattr(e, "__notes__", ()):
+            print(note, file=sys.stderr)
         return e.code if isinstance(e, Failure) else 3 if isinstance(e, FileNotFoundError) else 1
 
 
