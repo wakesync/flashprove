@@ -1,6 +1,8 @@
 """python3 -B -m unittest tests.test_bench_fp2_verifier (includes offline builds)."""
 
 import contextlib
+import ctypes
+import errno
 import io
 import json
 import math
@@ -325,6 +327,46 @@ class Witness(unittest.TestCase):
         )
         self.assertEqual(json.loads(text), b.affinity(1))
         self.assertEqual(before, os.sched_getaffinity(0))
+
+    def test_pidfd_open_failure_reaps_group(self):
+        self.check_setup_failure("pidfd_open", errno.EMFILE)
+
+    def test_affinity_restore_failure_reaps_group(self):
+        self.check_setup_failure("sched_setaffinity", errno.EPERM)
+
+    def check_setup_failure(self, operation, code):
+        # Adopt the orphan so a missing group reap cannot be hidden by init.
+        prctl = ctypes.CDLL(None).prctl
+        previous = ctypes.c_int()
+        self.assertEqual(prctl(37, ctypes.byref(previous), 0, 0, 0), 0)  # PR_GET_CHILD_SUBREAPER
+        self.assertEqual(prctl(36, 1, 0, 0, 0), 0)  # PR_SET_CHILD_SUBREAPER
+        self.addCleanup(prctl, 36, previous.value, 0, 0, 0)
+        ready = self.tmp / "ready"
+        cmd = ["sh", "-c", 'sleep 30 & echo "$$ $!" > ready; wait']
+        error = OSError(code, os.strerror(code))
+        calls = 0
+
+        def fail(*args):
+            nonlocal calls
+            calls += 1
+            if operation == "sched_setaffinity" and calls == 1:
+                return  # Mock the initial pin without changing test affinity.
+            deadline = time.monotonic() + 5
+            while not ready.exists() or not ready.stat().st_size:
+                if time.monotonic() >= deadline:
+                    self.fail("grandchild not started")
+                time.sleep(0.01)
+            raise error
+
+        with patch.object(os, operation, side_effect=fail), self.assertRaises(OSError) as caught:
+            self.runner.run(cmd, cpus=b.affinity(1) if operation == "sched_setaffinity" else None)
+        self.assertIs(caught.exception, error)
+        leader, child = map(int, ready.read_text().split())
+        for pid in (leader, child):
+            with self.assertRaises(ProcessLookupError):
+                os.kill(pid, 0)
+        with self.assertRaises(ChildProcessError):
+            os.waitpid(-leader, os.WNOHANG)
 
     def test_owned_cleanup_kills_group_and_preserves_unrelated_children(self):
         unrelated_same_pgid = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])

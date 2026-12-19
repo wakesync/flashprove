@@ -235,27 +235,31 @@ def affinity(threads):
     return sorted(os.sched_getaffinity(0), key=lambda n: (n == 0, n))[: min(threads, 8)]
 
 
-def cleanup(p, fd, wait_s=5.0):
+def cleanup(p, fd=None, wait_s=5.0):
     pgid = p.pid
-    if p.returncode is None:
-        with suppress(ProcessLookupError):
-            os.killpg(pgid, signal.SIGKILL)
-        if select.select([fd], [], [], wait_s)[0]:
-            with suppress(ChildProcessError):
-                reaped, status = os.waitpid(pgid, os.WNOHANG)
-                if reaped == pgid:
-                    p.returncode = os.waitstatus_to_exitcode(status)
-    # Bounded reap of any direct children that belong exclusively to pgid.
-    deadline = time.monotonic() + min(wait_s, 1.0)
-    while time.monotonic() < deadline:
-        try:
-            reaped, _ = os.waitpid(-pgid, os.WNOHANG)
-        except ChildProcessError:
-            break
-        if reaped == 0:
+    try:
+        if p.returncode is None:
             with suppress(ProcessLookupError):
                 os.killpg(pgid, signal.SIGKILL)
-            time.sleep(0.01)
+            # Neither pidfd_open nor select needs to have succeeded.
+            with suppress(subprocess.TimeoutExpired):
+                p.wait(timeout=wait_s)
+        # Bounded reap of any direct children that belong exclusively to pgid.
+        deadline = time.monotonic() + min(wait_s, 1.0)
+        while time.monotonic() < deadline:
+            try:
+                reaped, status = os.waitpid(-pgid, os.WNOHANG)
+            except ChildProcessError:
+                break
+            if reaped == pgid:
+                p.returncode = os.waitstatus_to_exitcode(status)
+            if reaped == 0:
+                with suppress(ProcessLookupError):
+                    os.killpg(pgid, signal.SIGKILL)
+                time.sleep(0.01)
+    finally:
+        if fd is not None:
+            os.close(fd)
 
 
 class Runner:
@@ -321,23 +325,24 @@ class Runner:
             raise Failure("deadline exceeded", 124)
         with tempfile.TemporaryFile(dir=self.tmp) as log:
             mask = os.sched_getaffinity(0)
+            p = fd = None
             try:
-                if cpus:
-                    os.sched_setaffinity(0, cpus)
-                p = subprocess.Popen(
-                    cmd,
-                    cwd=self.root,
-                    stdin=subprocess.DEVNULL,
-                    stdout=log,
-                    stderr=subprocess.STDOUT,
-                    start_new_session=True,
-                    env=self.env,
-                )
-            finally:
-                if cpus:
-                    os.sched_setaffinity(0, mask)
-            fd = os.pidfd_open(p.pid)
-            try:
+                try:
+                    if cpus:
+                        os.sched_setaffinity(0, cpus)
+                    p = subprocess.Popen(
+                        cmd,
+                        cwd=self.root,
+                        stdin=subprocess.DEVNULL,
+                        stdout=log,
+                        stderr=subprocess.STDOUT,
+                        start_new_session=True,
+                        env=self.env,
+                    )
+                finally:
+                    if cpus:
+                        os.sched_setaffinity(0, mask)
+                fd = os.pidfd_open(p.pid)
                 timed_out = (
                     not select.select([fd], [], [], max(0.0, end - time.monotonic()))[0]
                     or time.monotonic() > end
@@ -353,10 +358,8 @@ class Runner:
                 rc = p.returncode = os.waitstatus_to_exitcode(status)
                 self.rss = usage.ru_maxrss
             finally:
-                try:
+                if p is not None:
                     cleanup(p, fd)
-                finally:
-                    os.close(fd)
             self.check()
             if not check and log.seek(0, 2) > 65536:
                 raise Failure("oversized verifier output")
