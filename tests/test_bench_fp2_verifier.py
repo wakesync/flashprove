@@ -335,6 +335,39 @@ class Witness(unittest.TestCase):
             self.assert_cleanup_failure_closes_fd(p)
         self.assertEqual(p.returncode, 0)
 
+    def test_cleanup_zero_waitpid_caps_sleep_and_fails_on_expiry(self):
+        for remaining in (0, 1 / 256):
+            ticks = [10, 10.5 - remaining, 10.5]
+            with self.subTest(remaining=remaining), patch.object(os, "killpg"), \
+                    patch.object(b.time, "monotonic", side_effect=ticks), \
+                    patch.object(b.time, "sleep") as sleep, \
+                    patch.object(os, "waitpid", side_effect=[(0, 0), ChildProcessError]) as probe:
+                fd = os.open(os.devnull, os.O_RDONLY)
+                with self.assertRaisesRegex(b.Failure, "cleanup incomplete"):
+                    b.cleanup(Mock(pid=123, returncode=0), fd, wait_s=0.5)
+                with self.assertRaises(OSError) as caught:
+                    os.fstat(fd)
+                self.assertEqual(caught.exception.errno, errno.EBADF)
+                probe.assert_called_once_with(-123, os.WNOHANG)
+                if remaining:
+                    sleep.assert_called_once_with(remaining)
+                else:
+                    sleep.assert_not_called()
+
+    def test_xdg_vars_isolated_and_logs_dir_tamper_fails(self):
+        keys = ("XDG_CACHE_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR")
+        with patch.dict(os.environ, dict.fromkeys(keys, "/host")):
+            runner = b.Runner(30, self.tmp, self.tmp)
+        for key in keys:
+            self.assertEqual(Path(runner.env[key]).parent, self.tmp)
+        with tempfile.TemporaryFile(dir=runner.logs_dir):
+            runner.check()
+        (runner.logs_dir / "named").touch()
+        for check in (runner.check, lambda: runner.run(["true"])):
+            with self.assertRaisesRegex(b.Failure, "fixture tree changed") as caught:
+                check()
+            self.assertEqual(caught.exception.code, 4)
+
     def test_cleanup_descendant_deadline_fails(self):
         p = Mock(pid=123, returncode=0)
         with patch.object(os, "waitpid", return_value=(0, 0)) as waitpid:

@@ -265,12 +265,15 @@ def cleanup(p, fd=None, wait_s=5.0):
                 break
             if reaped == pgid:
                 p.returncode = os.waitstatus_to_exitcode(status)
-            if time.monotonic() >= deadline:
-                break
             if reaped == 0:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
                 with suppress(ProcessLookupError):
                     os.killpg(pgid, signal.SIGKILL)
-                time.sleep(0.01)
+                time.sleep(min(0.01, remaining))
+            if time.monotonic() >= deadline:
+                break
         if leader_timed_out or p.returncode is None or not group_reaped:
             raise Failure(f"cleanup incomplete for process group {pgid}")
     finally:
@@ -298,6 +301,9 @@ class Runner:
             CARGO_HOME=str(tmp / "cargo"),
             XDG_CACHE_HOME=str(tmp / "cache"),
             XDG_STATE_HOME=str(tmp / "state"),
+            XDG_CONFIG_HOME=str(tmp / "config"),
+            XDG_DATA_HOME=str(tmp / "data"),
+            XDG_RUNTIME_DIR=str(tmp / "runtime"),
         )
 
     def seal(self, source, name):
@@ -334,6 +340,8 @@ class Runner:
         self.trees[base] = (files, allowed, dirs)
 
     def check(self):
+        if self.logs_dir.is_symlink() or not self.logs_dir.is_dir() or any(self.logs_dir.iterdir()):
+            raise Failure("fixture tree changed", 4)
         for base, (files, allowed, dirs) in self.trees.items():
             if base.is_symlink() or not base.is_dir() or set(base.rglob("*")) != files:
                 raise Failure("fixture tree changed", 4)
@@ -793,6 +801,9 @@ def bench(a, tmp):
             CARGO_HOME=str(ro_home),
             XDG_CACHE_HOME=str(ro_home),
             XDG_STATE_HOME=str(ro_home),
+            XDG_CONFIG_HOME=str(ro_home),
+            XDG_DATA_HOME=str(ro_home),
+            XDG_RUNTIME_DIR=str(ro_home),
         )
         tape_parent = tmp / "tape-run"
         if index:
