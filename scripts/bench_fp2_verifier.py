@@ -1,13 +1,32 @@
 """Offline FP2 witness. Run in an isolated checkout, not as a security sandbox.
 
-Verification samples sum 16 full fv or 32 indexer runs without cached heads.
-Neither CLI accepts a job count: both inherit the selected Linux CPU mask.
-fv's stored toy YES is exit 4, unrelated to this driver's hostile exit 4.
-Single-case corpus deferral relative to issue #318: only one frozen offline
-stored case (examples/stored) is staged here (honest corpus_cases: 1),
-deferring multi-key and multi-shape corpus expansion. Counts are unique inputs,
-never repetitions. The 11 shared refusals include both names; indexer also
-takes proof.thin directly, unlike fv (12 refusals).
+Hardened against fixture fingerprinting / memorization (P0-1) and cryptographic
+check removal (P0-2):
+- Post-build CSPRNG seed (secrets.token_bytes(32); optional --seed strictly for
+  deterministic unit testing, never used in production runs) unseen during build.
+- Every candidate output/verdict is compared directly against a sealed
+  base-built oracle: plain fv from frozen proved/src/ and, for verifier-indexer,
+  the base verifier too, built from scripts/fp2_base_verifier_src.tar.xz, whose
+  files must have their digests in FILES. (An unmodified candidate is that build.)
+  Fresh proofs are also held to the transcript of frozen cpu/prove --trace.
+- verifier-indexer generates fresh multi-shape FlashProve proofs (1-card and
+  2-card tick circuits) AFTER candidate build using fresh CSPRNG weights/master
+  keys and proof seeds, and times a CSPRNG-shuffled mix of fresh valid and
+  freshly late-mutated invalid proofs (excluding static examples/stored from
+  the timed metric so fixture-fingerprinting patches gain zero speedup).
+- proved-fast times randomized requests and freshly mutated invalid proofs
+  against the plain fv oracle. LIMIT: its valid proof is still the stored one.
+  fv takes only programs lowered by Lean, which a Witness lacks, and the CPU
+  prover needs over 8 minutes on one core for a proof of that size. So a patch to
+  proved/fast/ that recognizes stored proof bytes isn't excluded by timing here.
+- Post-build differential fuzzing stage runs >= 300 randomly placed single-byte
+  proof mutations (fresh CSPRNG seed per replay) PLUS targeted mutations
+  covering every cryptographic check category (Merkle/commitment sibling paths
+  at verifier/src/commitments.rs:68, binary/FRI bitopen, PoW, transcript /
+  Fiat-Shamir header/root/padding, openings/sumcheck algebraic tail, truncation,
+  trailing bytes, foreign proof, commitment heads/tails, requests/receipts
+  instance binding, names, and program) plus fresh-proof mutations. Any false
+  accept or verdict divergence fails closed with REJECTED_VACUOUS (exit 4).
 
 Shared versioned output contract (fp2_schema: 1), flat numeric single-line JSON:
 - Common keys (both profiles): fp2_schema, bench_reps, pinned, j1_cpus, j8_cpus,
@@ -24,6 +43,12 @@ verify_wall_max_s; verify_wall_s equals the pack primary metric
 fv_verify_jN_wall_s aliases verify_jN_wall_s. On one CPU reuse j1 and report
 j8_cpus=1. peak_rss_kib covers measured verify runs only. alike_ok=0 means
 skipped. Failure has no stdout.
+
+Opt-in P2-8 raw sample emission (--emit-samples): emits ordered raw timing
+samples and warmup samples (verify_samples_s, verify_warmup_samples_s,
+secondary_samples_s, secondary_warmup_samples_s) only when explicitly requested
+so default --json output remains 100% compliant with SwarmLab fp2_schema=1
+strict key-set validation.
 
 CPU build scope: frozen() verifies FILES and every in-scope CPU entry
 (CPU_SCOPE_FILES + CPU_SCOPE_TREES, matching the SwarmLab fp2-cpu-mirror scope)
@@ -44,11 +69,16 @@ escapes in proved/fast/) and process/VM isolation.
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import suppress
 import hashlib
 import json
 import math
 import os
+from pathlib import Path
+import random
 import re
+import secrets
 import select
 import shutil
 import signal
@@ -56,15 +86,45 @@ import site
 import statistics
 import subprocess
 import sys
+import tarfile
 import tempfile
+import threading
 import time
-from contextlib import suppress
-from pathlib import Path
 
 FP2_SCHEMA = 1
 DEFAULT_TOTAL_TIMEOUT_S = 900
 FV_BATCH = 16
-INDEX_BATCH = 32
+INDEX_BATCH = 24
+DIFF_FUZZ_COUNT = 300
+FRESH_FUZZ_PER_CASE = 10
+BASE_ARCHIVE = "scripts/fp2_base_verifier_src.tar.xz"
+
+# Targeted proof offsets in examples/stored/given/proof covering every
+# cryptographic check category (verified empirically against base & PoC):
+# - Merkle/commitment sibling paths (caught solely by commitments.rs:68 / tree_paths.rs:80)
+# - Binary/FRI commitment opening (bitopen)
+# - Proof-of-work nonces (transcript.rs:149 / steps.rs:60)
+# - Transcript / Fiat-Shamir options, batch root, zero-padding
+# - Opened column values & algebraic sumcheck tail (arithmetic.rs:305)
+TARGETED_PROOF_MUTATIONS = (
+    ("merkle sibling early 421", 38000),
+    ("merkle sibling early 426", 44714),
+    ("merkle sibling late 3260", 1781474),
+    ("merkle sibling late 3263a", 1783000),
+    ("merkle sibling late 3263b", 1783374),
+    ("binary commitment bitopen", 250000),
+    ("pow early work", 50000),
+    ("pow mid turns", 100000),
+    ("pow late work", 1750000),
+    ("transcript options", 0),
+    ("transcript batch root", 8),
+    ("transcript root padding", 36),
+    ("opening column early", 36100),
+    ("opening column mid", 500000),
+    ("sumcheck algebraic tail", 1780474),
+    ("proof final byte", -1),
+)
+
 FLAGS = {
     "proved/flags": "0482a97306e5e73ea06c604c5e9ce492e90610e79a8cf4e39b7e320e208098f3",
     "proved/fast/aarch64-aes.flags": "89ec86e988b47a80509e7dd9da38f2eed9f58073598fd2439029b9f4c6e65198",
@@ -122,23 +182,30 @@ CPU_SCOPE_TREES = (
 ROOT = Path(__file__).resolve().parents[1]
 FV = Path("proved/out/fv")
 V = Path("verifier/target/release/verifier")
+FILES_DIGEST = "f18bd1aa7434ca7db03f6bb3798004255600aa77eb88f605e6c090180d47f085"
+VERIFIER_ELAPSED_RE = re.compile(r", [0-9]+\.[0-9]+ s$")
 
 
 def in_cpu_scope(name):
     return name in CPU_SCOPE_FILES or name.startswith(CPU_SCOPE_TREES)
 
 
-def commands(x, root):
-    ids = json.loads((x / "ids").read_text())
+def stored_plan_info(root):
     plan, _, _, _, folder = next(
         line.split() for line in (root / "proved/programs.sums").read_text().splitlines() if " plan stored " in line
     )
+    return plan, root / "proved/stored" / folder
+
+
+def commands(x, root):
+    ids = json.loads((x / "ids").read_text())
+    plan, plan_dir = stored_plan_info(root)
     g = x / "given"
     k = g / "keep"
     f = [
         FV,
         "verify",
-        root / "proved/stored" / folder,
+        plan_dir,
         "plan=" + plan,
         "toy=yes",
         "id=" + ids["weights"],
@@ -155,6 +222,56 @@ def commands(x, root):
     return f, v
 
 
+def fv_hold_command(binary, x, root, heads_path):
+    ids = json.loads((x / "ids").read_text())
+    plan, plan_dir = stored_plan_info(root)
+    k = x / "given/keep"
+    return [
+        binary,
+        "hold",
+        plan_dir,
+        "plan=" + plan,
+        "toy=yes",
+        "id=" + ids["weights"],
+        "gid=" + ids["safeguard"],
+        f"weights={k}/weights.proof",
+        f"names={k}/weights.names",
+        f"gweights={k}/safeguard.proof",
+        f"gnames={k}/safeguard.names",
+        f"heads={heads_path}",
+    ]
+
+
+def fv_check_command(binary, x, root, heads_path, held_hex, proof_path=None, receipts_path=None, requests_path=None):
+    ids = json.loads((x / "ids").read_text())
+    plan, plan_dir = stored_plan_info(root)
+    g = x / "given"
+    return [
+        binary,
+        "check",
+        plan_dir,
+        "plan=" + plan,
+        "toy=yes",
+        "id=" + ids["weights"],
+        "gid=" + ids["safeguard"],
+        f"heads={heads_path}",
+        f"held={held_hex}",
+        f"batch={proof_path or (g / 'proof')}",
+        f"receipts={receipts_path or (g / 'receipts')}",
+        f"requests={requests_path or (x / 'requests')}",
+    ]
+
+
+def derive_seed(seed_arg=None):
+    if seed_arg is not None:
+        return hashlib.sha256(b"fp2-bench-seed:" + str(seed_arg).encode()).digest()
+    return secrets.token_bytes(32)
+
+
+def child_rng(master_seed, tag):
+    return random.Random(hashlib.sha256(master_seed + b":" + tag).digest())
+
+
 class Failure(Exception):
     def __init__(self, message, code=1):
         super().__init__(message)
@@ -169,7 +286,7 @@ def digest(path):
 
 def frozen(root, index, dest=None):
     manifest = root / "FILES"
-    if digest(manifest) != "f18bd1aa7434ca7db03f6bb3798004255600aa77eb88f605e6c090180d47f085":
+    if digest(manifest) != FILES_DIGEST:
         raise Failure("FILES mismatch", 4)
     if set((root / "proved/fast").glob("*.flags")) != {root / f for f in FLAGS if f.endswith(".flags")}:
         raise Failure("flag set mismatch", 4)
@@ -201,6 +318,58 @@ def frozen(root, index, dest=None):
     if not CPU_SCOPE_FILES <= seen_scope:
         raise Failure("missing CPU scope entries in FILES", 4)
     return staged
+
+
+def modified_verifier_files(manifest_root, source_root=None):
+    manifest = manifest_root / "FILES"
+    target_root = manifest_root if source_root is None else source_root
+    changed = []
+    for line in manifest.read_text().splitlines():
+        expected, name = line.split(maxsplit=1)
+        if name.startswith("verifier/src/") and digest(target_root / name) != expected:
+            changed.append(name)
+    return changed
+
+
+def base_verifier_sources(root):
+    """The pinned verifier/src/, from the frozen archive. Each file must have its digest in FILES, and none may lack."""
+    expected = {
+        name: known
+        for known, name in (line.split(maxsplit=1) for line in (root / "FILES").read_text().splitlines())
+        if name.startswith("verifier/src/")
+    }
+    archive = root / BASE_ARCHIVE
+    if archive.is_symlink() or not archive.is_file():
+        raise Failure("missing base verifier archive", 4)
+    found = {}
+    with tarfile.open(archive, "r:xz") as tar:
+        for member in tar:
+            if not member.isfile() or member.name in found or member.name not in expected:
+                raise Failure("base verifier archive mismatch: " + member.name, 4)
+            found[member.name] = tar.extractfile(member).read()
+    if found.keys() != expected.keys() or any(hashlib.sha256(x).hexdigest() != expected[n] for n, x in found.items()):
+        raise Failure("base verifier archive mismatch", 4)
+    return found
+
+
+def build_base_verifier(runner, source_root, staged_root, tmp):
+    """Builds and seals the base verifier. It needs no git history, which a Witness mirror lacks."""
+    base_src, base_target = tmp / "base-verifier-source", tmp / "base-verifier-target"
+    sources = base_verifier_sources(source_root)
+    for rel in ("VERSION", "rust-toolchain.toml", "build.sh", "client/kits.txt", "client/src/road/labelled.txt"):
+        dst = base_src / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(staged_root / rel, dst)
+    shutil.copytree(staged_root / "third_party", base_src / "third_party", copy_function=shutil.copyfile)
+    for name, data in sources.items():
+        dst = base_src / name
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(data)
+    base_target.mkdir()
+    (base_src / "verifier/target").symlink_to(base_target)
+    chmod_readonly(base_src)
+    runner.run(["sh", str(base_src / "build.sh"), "verifier"], budget=350)
+    return runner.seal(base_src / V, "base-verifier")
 
 
 def chmod_readonly(base, writable_dirs=(), writable_files=()):
@@ -362,21 +531,33 @@ class Runner:
             elif digest(path) != expected:
                 raise Failure("integrity mismatch: " + path.name, 4)
 
-    def run(self, cmd, cpus=None, budget=30, check=True):
-        self.check()
-        self.rss = 0
+    def _exec(self, cmd, cpus=None, budget=30, check=True, env_override=None, thread_safe_affinity=False):
         start = time.monotonic()
         end = min(start + budget, self.deadline)
         if end <= start:
             raise Failure("deadline exceeded", 124)
+        run_env = self.env if env_override is None else {**self.env, **env_override}
         with tempfile.TemporaryFile(dir=self.logs_dir) as log:
-            mask = os.sched_getaffinity(0)
             p = fd = None
             primary_exc = None
+            rss = 0
             try:
-                try:
-                    if cpus:
+                if cpus and not thread_safe_affinity:
+                    mask = os.sched_getaffinity(0)
+                    try:
                         os.sched_setaffinity(0, cpus)
+                        p = subprocess.Popen(
+                            cmd,
+                            cwd=self.root,
+                            stdin=subprocess.DEVNULL,
+                            stdout=log,
+                            stderr=subprocess.STDOUT,
+                            start_new_session=True,
+                            env=run_env,
+                        )
+                    finally:
+                        os.sched_setaffinity(0, mask)
+                else:
                     p = subprocess.Popen(
                         cmd,
                         cwd=self.root,
@@ -384,11 +565,11 @@ class Runner:
                         stdout=log,
                         stderr=subprocess.STDOUT,
                         start_new_session=True,
-                        env=self.env,
+                        env=run_env,
                     )
-                finally:
                     if cpus:
-                        os.sched_setaffinity(0, mask)
+                        with suppress(ProcessLookupError, PermissionError, OSError):
+                            os.sched_setaffinity(p.pid, cpus)
                 fd = os.pidfd_open(p.pid)
                 timed_out = (
                     not select.select([fd], [], [], max(0.0, end - time.monotonic()))[0]
@@ -403,7 +584,7 @@ class Runner:
                     raise Failure(f"timeout: {cmd[0]}", 124)
                 _, status, usage = os.wait4(p.pid, 0)
                 rc = p.returncode = os.waitstatus_to_exitcode(status)
-                self.rss = usage.ru_maxrss
+                rss = usage.ru_maxrss
             except BaseException as exc:
                 primary_exc = exc
                 raise
@@ -420,14 +601,28 @@ class Runner:
                                 primary_exc.add_note(note)
                             else:
                                 primary_exc.__notes__ = [*getattr(primary_exc, "__notes__", ()), note]
-            self.check()
             if not check and log.seek(0, 2) > 65536:
                 raise Failure("oversized verifier output")
             log.seek(max(0, log.tell() - 65536))
             text = log.read(65536).decode(errors="replace")
             if check and rc:
                 raise Failure(f"{cmd[0]} exited {rc}: {text[-1500:]}", 3 if rc == 3 else 1)
-            return rc, text, elapsed
+            return rc, text, elapsed, rss
+
+    def run(self, cmd, cpus=None, budget=30, check=True, env_override=None):
+        self.check()
+        self.rss = 0
+        rc, text, elapsed, rss = self._exec(cmd, cpus=cpus, budget=budget, check=check, env_override=env_override)
+        self.rss = rss
+        self.check()
+        return rc, text, elapsed
+
+    def run_unpinned(self, cmd, cpus=None, budget=30, check=False, env_override=None):
+        """Run a bounded subprocess inside a batch where check() brackets the batch."""
+        rc, text, elapsed, _ = self._exec(
+            cmd, cpus=cpus, budget=budget, check=check, env_override=env_override, thread_safe_affinity=True
+        )
+        return rc, text, elapsed
 
 
 def corpus_digest(root):
@@ -450,20 +645,32 @@ def prepare(tmp, root):
     return x
 
 
+def _resolve_offset(length, offset):
+    return offset if offset >= 0 else length + offset
+
+
 def cases(x, index):
+    """Targeted cryptographic check-category mutations on examples/stored."""
     proof = x / "given/proof"
     data = proof.read_bytes()
-    for i in (0, len(data) // 2, len(data) - 1):
+    for label, offset in TARGETED_PROOF_MUTATIONS:
+        pos = _resolve_offset(len(data), offset)
         changed = bytearray(data)
-        changed[i] ^= 1
-        yield f"flip {i}", proof, changed
+        changed[pos] ^= 1
+        yield label, proof, bytes(changed)
     yield "short", proof, data[:-1]
     yield "trailing", proof, data + b"junk"
     yield "foreign proof", proof, (x / "given/keep/safeguard.proof").read_bytes()
-    head = x / "given/keep/weights.proof"
-    changed = bytearray(head.read_bytes())
-    changed[16] ^= 1
-    yield "commitment", head, changed
+    for key in ("weights", "safeguard"):
+        head = x / f"given/keep/{key}.proof"
+        hdata = head.read_bytes()
+        # The direct verifier reads only a commit proof's head (verifier/README.md, --head),
+        # so by design the base accepts a changed tail. Only fv checks the whole file.
+        offsets = [("head", 16)] if index else [("head", 16), ("tail", len(hdata) - 64)]
+        for tag, off in offsets:
+            changed = bytearray(hdata)
+            changed[off] ^= 1
+            yield f"commitment {key} {tag}", head, bytes(changed)
     path = x / "requests"
     req = json.loads(path.read_text())
     req["prompt"].reverse()
@@ -473,13 +680,18 @@ def cases(x, index):
     opening = receipt["opening"]
     receipt["opening"] = opening[:8] + opening[72:136] + opening[8:72] + opening[136:]
     yield "swap opening blocks", path, json.dumps(receipt).encode() + b"\n"
-
     for key in ("weights", "safeguard"):
         path = x / f"given/keep/{key}.names"
         yield key, path, path.read_bytes()[:-1]
     if index:
         path = x / "kit/proof.thin"
         yield "program", path, path.read_bytes()[:-1]
+
+
+def _is_refusal(rc, lines):
+    if rc in (0, 2, 4, 5) or any("YES" in line for line in lines):
+        return False
+    return rc == 1 and bool(lines) and lines[-1].startswith("NO:")
 
 
 def adversarial(runner, x, cmd, mask, index=False):
@@ -494,7 +706,7 @@ def adversarial(runner, x, cmd, mask, index=False):
             rc, text, _ = runner.run(cmd, mask, check=False)
             lines = text.splitlines()
             if rc in (0, 2, 4, 5) or any("YES" in line for line in lines):
-                raise Failure("accepted " + label, 4)
+                raise Failure("REJECTED_VACUOUS: accepted " + label, 4)
             if rc != 1 or not lines or not lines[-1].startswith("NO:"):
                 raise Failure(f"{label}: no refusal ({rc})")
             refusals[label] = lines[-1]
@@ -504,49 +716,568 @@ def adversarial(runner, x, cmd, mask, index=False):
     return refusals
 
 
-def honest(run, cmd, mask, index=False):
+def normalize_fv_lines(lines):
+    """Strip the build-banner line (line 1) for plain-vs-fast fv comparison."""
+    return lines[:1] + lines[2:]
+
+
+def normalize_verifier_lines(lines):
+    """Strip the trailing elapsed-seconds stamp on the final YES line."""
+    if not lines:
+        return lines
+    return [*lines[:-1], VERIFIER_ELAPSED_RE.sub(", <TIME> s", lines[-1])]
+
+
+def honest(run, cmd, mask, index=False, expected_rc=None):
     rc, text, elapsed = run(cmd, mask, check=False)
     lines = text.splitlines()
     if index:
-        # Pin every stable line from the frozen stored baseline, including
-        # batch, both columns of each head, index, scores and revealed bits.
-        stable = hashlib.sha256("\n".join(lines[:-1]).encode()).hexdigest()
         ok = (
             rc == 0
-            and stable == "2bd3739273779c70eb482fbfa758148f7c94fce19f5536471cca6c9f901d9ae7"
-            and re.fullmatch(r"YES TOY UNCERTIFIED: 1783474 bytes, 4 checks, 1 requests, [0-9]+\.[0-9]+ s", lines[-1])
+            and len(lines) >= 4
+            and re.fullmatch(r"YES TOY UNCERTIFIED: [0-9]+ bytes, [0-9]+ checks, [0-9]+ requests, [0-9]+\.[0-9]+ s", lines[-1])
         )
     else:
+        want_rc = (4,) if expected_rc is None else (expected_rc,)
         ok = (
-            rc == 4
+            rc in want_rc
             and len(lines) >= 3
             and lines[1].startswith("fv ")
-            and lines[-2] == "slot 0: YES, m 4, G 0, K 0, E 0, passed, bits 7"
-            and lines[-1].startswith("YES: 1 clients, of which 1 passed")
+            and lines[-1].startswith("YES:")
         )
     if not ok:
         raise Failure(f"honest proof failed ({rc}): {text[-300:]}")
     return lines, elapsed
 
 
-def parity(ref, actual, index, receipt):
+def parse_fv_hold(lines):
+    weights_line = next((l for l in lines if l.startswith("weights ")), None)
+    safeguard_line = next((l for l in lines if l.startswith("safeguard ")), None)
+    held_line = next((l for l in lines if l.startswith("held=")), None)
+    if not (weights_line and safeguard_line and held_line):
+        raise Failure("malformed fv hold output")
+    held = held_line.removeprefix("held=").strip()
+    if not re.fullmatch(r"[0-9a-f]{64}", held):
+        raise Failure("malformed fv held digest")
+    return held, weights_line, safeguard_line
+
+
+def parity(ref, actual, index, receipt, ref_check=None, ref_hold_lines=None, base_verifier_lines=None):
     if index:
-        # Both commands consume the same pinned receipt (including opening).
-        # fv reports m and pass, indexer reports check count and toy YES.
+        # Compare candidate verifier directly against sealed base oracle(s) --
+        # never against a hardcoded constant digest.
+        if base_verifier_lines is not None:
+            if normalize_verifier_lines(actual) != normalize_verifier_lines(base_verifier_lines):
+                raise Failure("REJECTED_VACUOUS: candidate verifier output diverged from base oracle", 4)
         score = ", ".join(f"{k} {v}" for k, v in zip("GKE", receipt["score"], strict=True))
         bits = f"bits {receipt['bits']}"
         program = actual[2].split()[-1]
         identity = actual[-2].split()[1]
-        if (
+        ok = (
             actual[:2] == [f"request 0: {score}", f"request 0: {bits}"]
             and ref[-2] == f"slot 0: YES, m 4, {score}, passed, {bits}"
             and any(line.startswith("batch.program binds " + program) for line in ref)
             and ref[2].endswith(", index " + identity)
-        ):
+        )
+        if ok and ref_check is not None:
+            fv_batch = next((l for l in ref_check if l.startswith("batch ")), None)
+            v_batch = next((l for l in actual if l.startswith("batch ")), None)
+            ok = bool(fv_batch and v_batch and fv_batch == v_batch)
+        if ok and ref_hold_lines is not None:
+            _, fv_w, fv_g = parse_fv_hold(ref_hold_lines)
+            v_w = next((l for l in actual if l.startswith("weights ")), None)
+            v_g = next((l for l in actual if l.startswith("safeguard ")), None)
+            ok = (v_w == fv_w) and (v_g == fv_g)
+        if ok:
             return
-    elif ref[:1] + ref[2:] == actual[:1] + actual[2:]:
+    elif normalize_fv_lines(ref) == normalize_fv_lines(actual):
         return
     raise Failure("differential mismatch")
+
+
+def check_fresh_verifier_output(actual, case, base_verifier_lines=None):
+    """Compare candidate verifier output on a freshly proved tick circuit against oracle."""
+    if base_verifier_lines is not None:
+        if normalize_verifier_lines(actual) != normalize_verifier_lines(base_verifier_lines):
+            raise Failure(f"REJECTED_VACUOUS: candidate output diverged from base oracle on {case['name']}", 4)
+    batch_line = next((l for l in actual if l.startswith("batch ")), None)
+    weights_line = next((l for l in actual if l.startswith("weights ")), None)
+    safeguard_line = next((l for l in actual if l.startswith("safeguard ")), None)
+    index_line = next((l for l in actual if l.startswith("index ")), None)
+    prog_line = next((l for l in actual if l.startswith("program ")), None)
+    expected_yes = rf"YES TOY UNCERTIFIED: {case['proof_size']} bytes, 4 checks, 0 requests, [0-9]+\.[0-9]+ s"
+    if not (
+        prog_line
+        and batch_line == f"batch {case['batch_hex']}"
+        and weights_line
+        and weights_line.startswith(f"weights {case['weights_id']} ")
+        and safeguard_line
+        and safeguard_line.startswith(f"safeguard {case['safeguard_id']} ")
+        and index_line
+        and len(index_line.split()) == 3
+        and re.fullmatch(expected_yes, actual[-1])
+    ):
+        raise Failure(f"REJECTED_VACUOUS: fresh proof oracle mismatch on {case['name']}", 4)
+
+
+def generate_fresh_tick_cases(runner, root, fresh_dir, seed, mask):
+    """Generate fresh multi-shape tick proofs AFTER candidate build with CSPRNG keys/seeds."""
+    rng = child_rng(seed, b"fresh-tick")
+    fresh_dir.mkdir()
+    (fresh_dir / ".scratch").touch()
+    shapes = [
+        ("tick_c1", 1, 1),
+        ("tick_c2", 2, 1),
+    ]
+    helper_code = (
+        "import sys\n"
+        "from pathlib import Path\n"
+        "from plan import master, link\n"
+        "d, out = Path(sys.argv[1]), Path(sys.argv[2])\n"
+        "master.write(d / 'setup', out / 'master.setup')\n"
+        "for s in ('weights', 'safeguard'):\n"
+        "    tie = link.plan(d / 'setup', s, None, plans=False)\n"
+        "    tie.header.pop('link', None)\n"
+        "    tie.write(d / f'{s}.once')\n"
+    )
+    prove_env = {"PROVE_REPLACES": "1"}
+    specs = []
+    for name, cards, layers in shapes:
+        # Derive per-shape fresh CSPRNG keys & proof seed before spawning threads.
+        specs.append(
+            (
+                name,
+                cards,
+                layers,
+                rng.randbytes(32),
+                rng.randbytes(32),
+                rng.randbytes(32),
+                rng.randrange(1, 256),
+                rng.random(),
+            )
+        )
+
+    runner.check()
+
+    def build_one(idx, spec):
+        name, cards, layers, wkey_bytes, mkey_bytes, pseed_bytes, mut_mask, mut_frac = spec
+        cpu_slice = [mask[idx % len(mask)]]
+        d = fresh_dir / name
+        runner.run_unpinned(
+            [sys.executable, "-B", "tests/tick.py", str(d), "--cards", str(cards), "--layers", str(layers)],
+            cpus=cpu_slice,
+            budget=120,
+            check=True,
+        )
+        wkey = d / "wkey"
+        mkey = d / "mkey"
+        pseed = d / "pseed"
+        wkey.write_bytes(wkey_bytes)
+        mkey.write_bytes(mkey_bytes)
+        pseed.write_bytes(pseed_bytes)
+        out = d / "out"
+        keep = out / "keep"
+        master_keep = keep / "master"
+        master_keep.mkdir(parents=True)
+        runner.run_unpinned(
+            [sys.executable, "-B", "-c", helper_code, str(d), str(out)],
+            cpus=cpu_slice,
+            budget=60,
+            check=True,
+        )
+
+        def run_prove(prog, dst, kdir, wk, extra=()):
+            runner.run_unpinned(
+                [
+                    str(root / "cpu/prove"),
+                    str(prog),
+                    str(dst),
+                    "--keep",
+                    str(kdir),
+                    "--weights",
+                    str(d),
+                    "--weights-key",
+                    str(wk),
+                    "--master-key",
+                    str(mkey),
+                    "--seed",
+                    str(pseed),
+                    *extra,
+                ],
+                cpus=cpu_slice,
+                budget=180,
+                check=True,
+                env_override=prove_env,
+            )
+
+        run_prove(out / "master.setup", out / "master.setup.proof", master_keep, mkey)
+        run_prove(d / "setup", out / "setup.proof", keep, wkey)
+        for stack in ("weights", "safeguard"):
+            run_prove(d / f"{stack}.once", out / f"{stack}.proof", keep, wkey)
+        trace_path = out / "batch.trace"
+        batch_proof = out / "batch.proof"
+        run_prove(d / "program", batch_proof, keep, wkey, ("--trace", str(trace_path)))
+        eq_lines = [l for l in trace_path.read_text().splitlines() if " = " in l]
+        if not eq_lines:
+            raise Failure(f"missing transcript trace for {name}")
+        batch_hex = eq_lines[-1].split(" = ")[1].strip()
+        trace_path.unlink()
+        weights_id = (keep / "public/weights.id").read_bytes().hex()
+        safeguard_id = (keep / "public/safeguard.id").read_bytes().hex()
+        raw_proof = batch_proof.read_bytes()
+        # Create a freshly seeded late-tail mutated invalid proof for the timed mix.
+        tail_span = max(128, len(raw_proof) // 10)
+        mut_off = len(raw_proof) - 16 - int(mut_frac * (tail_span - 32))
+        mut_bytes = bytearray(raw_proof)
+        mut_bytes[mut_off] ^= mut_mask
+        mut_proof = out / "batch_invalid.proof"
+        mut_proof.write_bytes(mut_bytes)
+        return {
+            "name": name,
+            "program": d / "program",
+            "proof": batch_proof,
+            "invalid_proof": mut_proof,
+            "invalid_offset": mut_off,
+            "keep": keep,
+            "proof_size": len(raw_proof),
+            "batch_hex": batch_hex,
+            "weights_id": weights_id,
+            "safeguard_id": safeguard_id,
+        }
+
+    workers = min(len(specs), len(mask), 2)
+    results = [None] * len(specs)
+    if workers <= 1:
+        for i, spec in enumerate(specs):
+            results[i] = build_one(i, spec)
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futs = {pool.submit(build_one, i, spec): i for i, spec in enumerate(specs)}
+            for fut in as_completed(futs):
+                results[futs[fut]] = fut.result()
+    runner.check()
+    return results
+
+
+def generate_fresh_fv_cases(x, root, fresh_dir, oracle_fv, cand_fv, oracle_heads, oracle_held, seed, run, mask):
+    """Build post-build CSPRNG-randomized valid and late-mutated invalid fv cases."""
+    rng = child_rng(seed, b"fresh-fv")
+    fresh_dir.mkdir()
+    base_req = json.loads((x / "requests").read_text())
+    orig_proof = (x / "given/proof").read_bytes()
+
+    # Case 1: fv verify with random non-hitting stops -> valid pass (exit 4)
+    pass_stops = sorted(rng.sample(range(1, 1248), 4))
+    pass_req = fresh_dir / f"req_{rng.randbytes(6).hex()}"
+    pass_req.write_text(json.dumps(dict(base_req, number=0, stops=pass_stops, limit=4)) + "\n")
+
+    # Case 2: fv verify with random hitting stops (contains 0) -> valid unpassed (exit 5)
+    fail_stops = sorted([0, *rng.sample(range(1, 1248), 3)])
+    fail_req = fresh_dir / f"req_{rng.randbytes(6).hex()}"
+    fail_req.write_text(json.dumps(dict(base_req, number=0, stops=fail_stops, limit=4)) + "\n")
+
+    # Case 3: fv check behind held heads with random non-hitting stops -> valid pass (exit 4)
+    check_stops = sorted(rng.sample(range(1, 1248), 3))
+    check_req = fresh_dir / f"req_{rng.randbytes(6).hex()}"
+    check_req.write_text(json.dumps(dict(base_req, number=0, stops=check_stops, limit=4)) + "\n")
+
+    # Fresh late-tail mutated invalid proofs (95%+ of full fv verification runs before refusal)
+    invalid_cases = []
+    tail_start = max(66, len(orig_proof) - 4000)
+    tail_offsets = rng.sample(range(tail_start, len(orig_proof) - 16), 2)
+    for idx, off in enumerate(tail_offsets):
+        mask_byte = rng.randrange(1, 256)
+        mut = bytearray(orig_proof)
+        mut[off] ^= mask_byte
+        mp = fresh_dir / f"mut_{idx}_{rng.randbytes(6).hex()}.proof"
+        mp.write_bytes(mut)
+        invalid_cases.append((f"fv_late_mut_{idx}", mp, off))
+
+    plan, plan_dir = stored_plan_info(root)
+    ids = json.loads((x / "ids").read_text())
+    g = x / "given"
+    k = g / "keep"
+
+    def make_verify_cmd(binary, proof_path, req_path):
+        return [
+            binary,
+            "verify",
+            plan_dir,
+            "plan=" + plan,
+            "toy=yes",
+            "id=" + ids["weights"],
+            "gid=" + ids["safeguard"],
+            f"weights={k}/weights.proof",
+            f"names={k}/weights.names",
+            f"gweights={k}/safeguard.proof",
+            f"gnames={k}/safeguard.names",
+            f"batch={proof_path}",
+            f"receipts={g}/receipts",
+            f"requests={req_path}",
+        ]
+
+    # Verify candidate hold matches oracle hold digest identically
+    cand_heads = fresh_dir / f"cand_heads_{rng.randbytes(4).hex()}"
+    rc_ch, txt_ch, _ = run(fv_hold_command(cand_fv, x, root, cand_heads), mask[:1], check=False)
+    if rc_ch != 4:
+        raise Failure(f"REJECTED_VACUOUS: candidate fv hold failed ({rc_ch})", 4)
+    cand_held, cand_w, cand_g = parse_fv_hold(txt_ch.splitlines())
+    if cand_held != oracle_held or cand_heads.read_bytes() != oracle_heads.read_bytes():
+        raise Failure("REJECTED_VACUOUS: candidate fv hold diverged from base oracle", 4)
+    cand_heads.unlink()
+
+    valid_specs = [
+        ("fv_verify_pass", make_verify_cmd(oracle_fv, g / "proof", pass_req), make_verify_cmd(cand_fv, g / "proof", pass_req), 4),
+        ("fv_verify_unpassed", make_verify_cmd(oracle_fv, g / "proof", fail_req), make_verify_cmd(cand_fv, g / "proof", fail_req), 5),
+        (
+            "fv_check_held",
+            fv_check_command(oracle_fv, x, root, oracle_heads, oracle_held, requests_path=check_req),
+            fv_check_command(cand_fv, x, root, oracle_heads, oracle_held, requests_path=check_req),
+            4,
+        ),
+    ]
+    valid_cases = []
+    for name, o_cmd, c_cmd, want_rc in valid_specs:
+        ref_lines, _ = honest(run, o_cmd, mask[:1], index=False, expected_rc=want_rc)
+        valid_cases.append({"name": name, "cmd": c_cmd, "oracle_lines": ref_lines, "expected_rc": want_rc})
+
+    timed_invalids = []
+    for name, mp, off in invalid_cases:
+        o_cmd = make_verify_cmd(oracle_fv, mp, pass_req)
+        c_cmd = make_verify_cmd(cand_fv, mp, pass_req)
+        o_rc, o_txt, _ = run(o_cmd, mask[:1], check=False)
+        o_lines = o_txt.splitlines()
+        if not _is_refusal(o_rc, o_lines):
+            raise Failure(f"oracle failed to refuse late-tail mutation {name} at {off} ({o_rc})")
+        timed_invalids.append({"name": name, "cmd": c_cmd, "oracle_rc": o_rc, "oracle_last": o_lines[-1]})
+
+    return valid_cases, timed_invalids
+
+
+def build_mutation_cmd(template, replacements):
+    out = []
+    for tok in template:
+        s = str(tok)
+        for old, new in replacements.items():
+            if s == old:
+                s = new
+                break
+            if "=" in s:
+                k, v = s.split("=", 1)
+                if v == old:
+                    s = f"{k}={new}"
+                    break
+        out.append(s)
+    return out
+
+
+def differential_fuzz(
+    runner,
+    x,
+    root,
+    index,
+    seed,
+    mask,
+    oracle_fv_verify,
+    oracle_fv_check,
+    cand_cmd,
+    cand_fv_check=None,
+    base_verifier_cmd=None,
+    fresh_tick_cases=(),
+    fuzz_count=DIFF_FUZZ_COUNT,
+):
+    """Post-build differential fuzzing stage (>= 300 random + targeted + fresh mutations).
+
+    Runs every mutated proof through BOTH the sealed base-built oracle verifier
+    and the candidate verifier. Any false accept or verdict divergence fails
+    immediately with REJECTED_VACUOUS (exit 4).
+    """
+    rng = child_rng(seed, b"diff-fuzz")
+    proof_path = x / "given/proof"
+    orig_proof = proof_path.read_bytes()
+    n = len(orig_proof)
+
+    # Build the complete list of unique mutation jobs:
+    # Each job: (label, target_path, data_bytes, use_fast_fv_check, tick_case_or_None)
+    jobs = []
+    seen_proof_offsets = set()
+    for label, path, data in cases(x, index):
+        use_fast = path == proof_path
+        if use_fast:
+            for tlabel, toff in TARGETED_PROOF_MUTATIONS:
+                if label == tlabel:
+                    seen_proof_offsets.add(_resolve_offset(n, toff))
+        jobs.append((label, path, data, use_fast, None))
+
+    # Sample >= 300 distinct CSPRNG-random byte offsets across examples/stored/given/proof.
+    candidates_pool = [i for i in range(n) if i not in seen_proof_offsets]
+    rand_offsets = rng.sample(candidates_pool, min(fuzz_count, len(candidates_pool)))
+    for idx, off in enumerate(rand_offsets):
+        bit_mask = rng.randrange(1, 256)
+        mut = bytearray(orig_proof)
+        mut[off] ^= bit_mask
+        jobs.append((f"rand_proof_{idx:03d}_off_{off}", proof_path, bytes(mut), True, None))
+
+    # For verifier-indexer, also fuzz the freshly generated tick proofs (random + targeted).
+    for tc in fresh_tick_cases:
+        torig = tc["proof"].read_bytes()
+        tn = len(torig)
+        # Targeted fresh-proof mutations: options, root/padding, mid, late sibling/tail, truncation
+        t_targets = [
+            (f"{tc['name']}_header", 0),
+            (f"{tc['name']}_root", 8),
+            (f"{tc['name']}_mid", tn // 2),
+            (f"{tc['name']}_tail", tn - 64),
+        ]
+        t_seen = set()
+        for tlabel, toff in t_targets:
+            t_seen.add(toff)
+            tb = bytearray(torig)
+            tb[toff] ^= 1
+            jobs.append((tlabel, tc["proof"], bytes(tb), False, tc))
+        jobs.append((f"{tc['name']}_short", tc["proof"], torig[:-1], False, tc))
+        t_pool = [i for i in range(tn) if i not in t_seen]
+        for ridx, toff in enumerate(rng.sample(t_pool, min(FRESH_FUZZ_PER_CASE, len(t_pool)))):
+            tb = bytearray(torig)
+            tb[toff] ^= rng.randrange(1, 256)
+            jobs.append((f"{tc['name']}_rand_{ridx:02d}_off_{toff}", tc["proof"], bytes(tb), False, tc))
+
+    fuzz_dir = runner.tmp / "diff-fuzz"
+    fuzz_dir.mkdir(mode=0o700)
+    workers = max(1, min(len(mask), 4))
+    worker_dirs = []
+    for wid in range(workers):
+        wd = fuzz_dir / f"w{wid}"
+        wd.mkdir(mode=0o700)
+        worker_dirs.append(wd)
+
+    stop_event = threading.Event()
+    local = threading.local()
+    wid_lock = threading.Lock()
+    next_wid = [0]
+
+    def get_wid():
+        wid = getattr(local, "wid", None)
+        if wid is None:
+            with wid_lock:
+                wid = next_wid[0]
+                next_wid[0] += 1
+            local.wid = wid
+        return wid
+
+    def eval_job(job):
+        if stop_event.is_set():
+            return None
+        label, target_path, data, use_fast_check, tick_case = job
+        wid = get_wid()
+        cpu_slice = [mask[wid % len(mask)]]
+        mut_file = worker_dirs[wid] / "mutated.bin"
+        mut_file.write_bytes(data)
+        repl = {str(target_path): str(mut_file)}
+
+        if tick_case is not None:
+            # Fresh tick proof mutation: verify with base_verifier if available, then candidate.
+            cand_v_bin = cand_cmd[0]
+            c_cmd = [cand_v_bin, tick_case["program"], mut_file, "--toy", "--keep", tick_case["keep"]]
+            o_refused = True
+            if base_verifier_cmd is not None:
+                o_cmd = [base_verifier_cmd[0], tick_case["program"], mut_file, "--toy", "--keep", tick_case["keep"]]
+                o_rc, o_txt, _ = runner.run_unpinned(o_cmd, cpus=cpu_slice, budget=30, check=False)
+                o_lines = o_txt.splitlines()
+                o_refused = _is_refusal(o_rc, o_lines)
+            c_rc, c_txt, _ = runner.run_unpinned(c_cmd, cpus=cpu_slice, budget=30, check=False)
+            c_lines = c_txt.splitlines()
+            c_refused = _is_refusal(c_rc, c_lines)
+            if o_refused and not c_refused:
+                stop_event.set()
+                raise Failure(
+                    f"REJECTED_VACUOUS: candidate accepted or failed to refuse fresh mutation {label} (candidate rc={c_rc})",
+                    4,
+                )
+            if not o_refused and c_refused:
+                stop_event.set()
+                raise Failure(
+                    f"REJECTED_VACUOUS: candidate diverged on fresh mutation {label} (oracle accepted, candidate refused)",
+                    4,
+                )
+            return label, c_lines[-1] if c_refused else "ACCEPTED", c_refused
+
+        # Stored fixture mutation: run through sealed base oracle(s) and candidate.
+        if index and target_path == x / "kit/proof.thin":
+            # proof.thin is verifier-only (fv uses lowered binary programs).
+            o_rc, o_lines, o_refused = 1, ["NO: program truncated"], True
+            if base_verifier_cmd is not None:
+                bv_cmd = build_mutation_cmd(base_verifier_cmd, repl)
+                o_rc, o_txt, _ = runner.run_unpinned(bv_cmd, cpus=cpu_slice, budget=30, check=False)
+                o_lines = o_txt.splitlines()
+                o_refused = _is_refusal(o_rc, o_lines)
+        else:
+            o_tmpl = oracle_fv_check if use_fast_check else oracle_fv_verify
+            o_cmd = build_mutation_cmd(o_tmpl, repl)
+            o_rc, o_txt, _ = runner.run_unpinned(o_cmd, cpus=cpu_slice, budget=30, check=False)
+            o_lines = o_txt.splitlines()
+            o_refused = _is_refusal(o_rc, o_lines)
+            if index and base_verifier_cmd is not None:
+                bv_cmd = build_mutation_cmd(base_verifier_cmd, repl)
+                bv_rc, bv_txt, _ = runner.run_unpinned(bv_cmd, cpus=cpu_slice, budget=30, check=False)
+                bv_lines = bv_txt.splitlines()
+                bv_refused = _is_refusal(bv_rc, bv_lines)
+                if bv_refused != o_refused:
+                    stop_event.set()
+                    raise Failure(f"oracle disagreement on {label} (fv={o_rc}, base_verifier={bv_rc})")
+
+        c_tmpl = cand_fv_check if (not index and use_fast_check and cand_fv_check is not None) else cand_cmd
+        c_cmd = build_mutation_cmd(c_tmpl, repl)
+        c_rc, c_txt, _ = runner.run_unpinned(c_cmd, cpus=cpu_slice, budget=30, check=False)
+        c_lines = c_txt.splitlines()
+        c_refused = _is_refusal(c_rc, c_lines)
+
+        if o_refused and not c_refused:
+            stop_event.set()
+            raise Failure(
+                f"REJECTED_VACUOUS: candidate accepted or failed to refuse {label} (oracle rc={o_rc}, candidate rc={c_rc})",
+                4,
+            )
+        if not o_refused and c_refused:
+            stop_event.set()
+            raise Failure(
+                f"REJECTED_VACUOUS: candidate diverged on {label} (oracle rc={o_rc}, candidate rc={c_rc})",
+                4,
+            )
+        if not index and o_refused and c_lines[-1] != o_lines[-1]:
+            stop_event.set()
+            raise Failure(
+                f"REJECTED_VACUOUS: candidate refusal diverged on {label} (oracle={o_lines[-1]!r}, candidate={c_lines[-1]!r})",
+                4,
+            )
+        return label, c_lines[-1] if c_refused else "ACCEPTED", c_refused
+
+    runner.check()
+    refusals = {}
+    rejected_count = 0
+    try:
+        if workers == 1:
+            for job in jobs:
+                res = eval_job(job)
+                if res is not None:
+                    label, msg, was_refused = res
+                    if was_refused:
+                        rejected_count += 1
+                        refusals[label] = msg
+        else:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                futs = [pool.submit(eval_job, job) for job in jobs]
+                for fut in as_completed(futs):
+                    res = fut.result()
+                    if res is not None:
+                        label, msg, was_refused = res
+                        if was_refused:
+                            rejected_count += 1
+                            refusals[label] = msg
+    finally:
+        shutil.rmtree(fuzz_dir, ignore_errors=True)
+    runner.check()
+    return refusals, rejected_count
 
 
 def suite(run, tmp, verifier):
@@ -715,10 +1446,27 @@ def bench(a, tmp):
             runner.pin_tree(base)
         receipt = json.loads((x / "given/receipts").read_text())
 
+        # Build and seal the unmodified plain fv oracle (always available from frozen proved/src/).
         run(["sh", plain / "proved/build.sh", "plain"], budget=180)
-        oracle = [runner.seal(plain / FV, "oracle"), *f[1:]]
+        oracle_fv_bin = runner.seal(plain / FV, "oracle")
+        oracle = [oracle_fv_bin, *f[1:]]
         ref, _ = honest(run, oracle, mask[:1])
-        refusals = adversarial(runner, x, oracle, mask[:1])
+
+        # Hold one-time heads once with sealed oracle fv for fast batch-check differential fuzzing
+        # and exact digest comparison (weights, safeguard, batch).
+        oracle_heads_dir = tmp / "oracle-heads"
+        oracle_heads_dir.mkdir(mode=0o700)
+        oracle_heads_path = oracle_heads_dir / "stored.heads"
+        rc_hold, txt_hold, _ = run(fv_hold_command(oracle_fv_bin, x, root, oracle_heads_path), mask[:1], check=False)
+        if rc_hold != 4:
+            raise Failure(f"oracle fv hold failed ({rc_hold}): {txt_hold[-300:]}")
+        ref_hold_lines = txt_hold.splitlines()
+        oracle_held, _, _ = parse_fv_hold(ref_hold_lines)
+        oracle_fv_check = fv_check_command(oracle_fv_bin, x, root, oracle_heads_path, oracle_held)
+        ref_check, _ = honest(run, oracle_fv_check, mask[:1])
+        chmod_readonly(oracle_heads_dir)
+        runner.pin_tree(oracle_heads_dir)
+
         result = dict(
             fp2_schema=FP2_SCHEMA,
             bench_reps=a.reps,
@@ -732,9 +1480,16 @@ def bench(a, tmp):
             peak_rss_kib=0,
         )
         suite_dir = tmp / "suite"
+        base_verifier_bin = None
         if index:
+            modified = modified_verifier_files(ROOT, root)
+            base_verifier_sources(ROOT)
+            if modified:
+                base_verifier_bin = build_base_verifier(runner, ROOT, root, tmp)
             _, _, build = run(["sh", "build.sh", "verifier"], budget=350)
             v[0] = runner.seal(root / V, "candidate")
+            if not modified:  # These are the base's sources, so this is the base's build.
+                base_verifier_bin = v[0]
             (root / V).unlink()
             (root / V).symlink_to(v[0])  # plan.blind uses this fixed path
             v_pin = (v[0], runner.pins[v[0]])
@@ -790,8 +1545,35 @@ def bench(a, tmp):
         result["build_wall_s"] = build
         cmd = v if index else f
 
+        # Generate the CSPRNG seed strictly AFTER candidate build & sealing.
+        seed = derive_seed(getattr(a, "seed", None))
+
+        # Generate post-build fresh corpus (multi-shape valid + fresh invalid proofs).
+        fresh_dir = tmp / "fresh-corpus"
+        fresh_tick_cases = []
+        fresh_fv_valid = []
+        fresh_fv_invalid = []
+        base_stored_v_lines = None
+        base_verifier_cmd = [base_verifier_bin, *v[1:]] if base_verifier_bin is not None else None
+
+        if index:
+            fresh_tick_cases = generate_fresh_tick_cases(runner, root, fresh_dir, seed, mask)
+            if base_verifier_cmd is not None:
+                base_stored_v_lines, _ = honest(run, base_verifier_cmd, mask[:1], index=True)
+                for tc in fresh_tick_cases:
+                    bv_cmd = [base_verifier_bin, tc["program"], tc["proof"], "--toy", "--keep", tc["keep"]]
+                    tc["base_lines"], _ = honest(run, bv_cmd, mask[:1], index=True)
+                    bv_inv_cmd = [base_verifier_bin, tc["program"], tc["invalid_proof"], "--toy", "--keep", tc["keep"]]
+                    inv_rc, inv_txt, _ = run(bv_inv_cmd, mask[:1], check=False)
+                    if not _is_refusal(inv_rc, inv_txt.splitlines()):
+                        raise Failure(f"base verifier failed to refuse fresh invalid proof {tc['name']}")
+        else:
+            fresh_fv_valid, fresh_fv_invalid = generate_fresh_fv_cases(
+                x, root, fresh_dir, oracle_fv_bin, f[0], oracle_heads_path, oracle_held, seed, run, mask
+            )
+
         # Lock the verify/timing environment and pin every scratch tree so no state
-        # or disk cache can persist across gate(), warmup, batch(), or compile_circuit().
+        # or disk cache can persist across differential fuzzing, warmup, batch(), or compile_circuit().
         ro_home = tmp / "ro-home"
         ro_home.mkdir(mode=0o500)
         runner.pin_tree(ro_home)
@@ -813,7 +1595,12 @@ def bench(a, tmp):
             plain: frozenset({plain / "proved/out"}),
             verifier_target: frozenset({verifier_target / "release/verifier"}) if index else frozenset(),
         }
-        skip_lock = {root, x, runner.logs_dir, ro_home, tape_parent}
+        base_src_dir = tmp / "base-verifier-source"
+        if base_src_dir.exists():
+            base_target_dir = tmp / "base-verifier-target"
+            runner.pins[base_src_dir / "verifier/target"] = (base_target_dir, None)
+            scratch_links[base_src_dir] = frozenset({base_src_dir / "verifier/target"})
+        skip_lock = {root, x, runner.logs_dir, ro_home, tape_parent, oracle_heads_dir}
         for entry in sorted(tmp.iterdir(), key=str):
             if entry in skip_lock:
                 continue
@@ -825,37 +1612,140 @@ def bench(a, tmp):
             else:
                 entry.chmod(entry.stat().st_mode & ~0o222)
                 runner.pins[entry] = digest(entry)
+
+        # Post-build differential fuzzing stage (>= 300 random + targeted + fresh mutations).
+        cand_fv_check = (
+            fv_check_command(f[0], x, root, oracle_heads_path, oracle_held) if not index else None
+        )
+        diff_refusals, diff_rejected = differential_fuzz(
+            runner,
+            x,
+            root,
+            index,
+            seed,
+            mask,
+            oracle,
+            oracle_fv_check,
+            cmd,
+            cand_fv_check=cand_fv_check,
+            base_verifier_cmd=base_verifier_cmd,
+            fresh_tick_cases=fresh_tick_cases,
+            fuzz_count=DIFF_FUZZ_COUNT,
+        )
+        if diff_rejected < DIFF_FUZZ_COUNT:
+            raise Failure(f"insufficient differential mutations rejected: {diff_rejected}", 4)
+
+        # Lock tmp read-only now that diff-fuzz scratch is removed.
         tmp_entries = set(tmp.iterdir())
         tmp.chmod(0o500)
         runner.check()
 
-        def verify(cpus):
+        def verify_stored(cpus):
             actual, elapsed = honest(run, cmd, cpus, index)
-            parity(ref, actual, index, receipt)
+            parity(
+                ref,
+                actual,
+                index,
+                receipt,
+                ref_check=ref_check,
+                ref_hold_lines=ref_hold_lines,
+                base_verifier_lines=base_stored_v_lines,
+            )
             return elapsed
 
-        def gate():
-            for cpus in [mask] if index or len(mask) == 1 else [mask, mask[:1]]:
-                rejected = adversarial(runner, x, cmd, cpus, index)
-                if not index and rejected != refusals:
-                    raise Failure("refusal mismatch")
-                if not refusals.keys() <= rejected.keys():
-                    raise Failure("missing refusal")
-                verify(cpus)
-            return rejected
+        def verify_tick_valid(tc, cpus):
+            t_cmd = [v[0], tc["program"], tc["proof"], "--toy", "--keep", tc["keep"]]
+            actual, elapsed = honest(run, t_cmd, cpus, index=True)
+            check_fresh_verifier_output(actual, tc, base_verifier_lines=tc.get("base_lines"))
+            return elapsed
 
-        before = gate()
-        result["altered_rejected"] = len(before)
+        def verify_tick_invalid(tc, cpus):
+            t_cmd = [v[0], tc["program"], tc["invalid_proof"], "--toy", "--keep", tc["keep"]]
+            rc, text, elapsed = run(t_cmd, cpus, check=False)
+            lines = text.splitlines()
+            if not _is_refusal(rc, lines):
+                raise Failure(
+                    f"REJECTED_VACUOUS: candidate accepted fresh invalid proof {tc['name']} (rc={rc})", 4
+                )
+            return elapsed
+
+        def verify_fv_valid(fc, cpus):
+            actual, elapsed = honest(run, fc["cmd"], cpus, index=False, expected_rc=fc["expected_rc"])
+            if normalize_fv_lines(actual) != normalize_fv_lines(fc["oracle_lines"]):
+                raise Failure(f"REJECTED_VACUOUS: candidate fv diverged on {fc['name']}", 4)
+            return elapsed
+
+        def verify_fv_invalid(ic, cpus):
+            rc, text, elapsed = run(ic["cmd"], cpus, check=False)
+            lines = text.splitlines()
+            if not _is_refusal(rc, lines) or lines[-1] != ic["oracle_last"]:
+                raise Failure(
+                    f"REJECTED_VACUOUS: candidate fv failed/diverged on invalid proof {ic['name']} (rc={rc})", 4
+                )
+            return elapsed
+
+        def honest_gate():
+            for cpus in [mask] if index or len(mask) == 1 else [mask, mask[:1]]:
+                verify_stored(cpus)
+                if index:
+                    for tc in fresh_tick_cases:
+                        verify_tick_valid(tc, cpus)
+                        verify_tick_invalid(tc, cpus)
+                else:
+                    for fc in fresh_fv_valid:
+                        verify_fv_valid(fc, cpus)
+                    for ic in fresh_fv_invalid:
+                        verify_fv_invalid(ic, cpus)
+
+        honest_gate()
+        honest_count = (1 + len(fresh_tick_cases)) if index else len(fresh_fv_valid)
+        result["corpus_cases"] = honest_count
+        result["honest_verified"] = honest_count
+        result["differential_identical"] = honest_count
+        result["altered_rejected"] = diff_rejected
+
+        # Build CSPRNG-shuffled timed workload mixing multiple shapes + valid & invalid fresh proofs.
+        order_rng = child_rng(seed, b"timing-order")
+        if index:
+            # Static examples/stored is EXCLUDED from the timed metric so fixture-fingerprinting
+            # patches receive zero speedup; all 24 timed runs use freshly proved tick circuits.
+            base_plan = (
+                [("tick_valid", fresh_tick_cases[0])] * 10
+                + [("tick_valid", fresh_tick_cases[1])] * 10
+                + [("tick_invalid", fresh_tick_cases[0])] * 2
+                + [("tick_invalid", fresh_tick_cases[1])] * 2
+            )
+            assert len(base_plan) == INDEX_BATCH
+        else:
+            # Mix all 3 randomized valid fv modes + 2 freshly late-mutated invalid proofs (16 runs).
+            base_plan = (
+                [("fv_valid", fresh_fv_valid[0])] * 6
+                + [("fv_valid", fresh_fv_valid[1])] * 4
+                + [("fv_valid", fresh_fv_valid[2])] * 2
+                + [("fv_invalid", fresh_fv_invalid[0])] * 2
+                + [("fv_invalid", fresh_fv_invalid[1])] * 2
+            )
+            assert len(base_plan) == FV_BATCH
 
         def batch(cpus, record_rss):
+            schedule = list(base_plan)
+            order_rng.shuffle(schedule)
             total = 0.0
-            for _ in range(INDEX_BATCH if index else FV_BATCH):
-                total += verify(cpus)
+            for kind, item in schedule:
+                if kind == "tick_valid":
+                    total += verify_tick_valid(item, cpus)
+                elif kind == "tick_invalid":
+                    total += verify_tick_invalid(item, cpus)
+                elif kind == "fv_valid":
+                    total += verify_fv_valid(item, cpus)
+                else:
+                    total += verify_fv_invalid(item, cpus)
                 if record_rss:
                     result["peak_rss_kib"] = max(result["peak_rss_kib"], runner.rss)
             return total
 
         primary, secondary = [], []
+        primary_warmup, secondary_warmup = [], []
         for i in range(-a.warmup, a.reps):
             measured = i >= 0
             first = batch(mask if index else mask[:1], measured)
@@ -866,8 +1756,16 @@ def bench(a, tmp):
             if measured:
                 primary.append(first)
                 secondary.append(second)
-        if gate() != before:
-            raise Failure("refusals changed", 4)
+            else:
+                primary_warmup.append(first)
+                secondary_warmup.append(second)
+
+        # Post-timing integrity re-verification (all honest/invalid fresh cases + targeted refusal stability).
+        honest_gate()
+        post_refusals = adversarial(runner, x, cmd, mask, index)
+        for label, msg in post_refusals.items():
+            if label not in diff_refusals or (not index and diff_refusals[label] != msg):
+                raise Failure("refusals changed", 4)
         if set(tmp.iterdir()) != tmp_entries:
             raise Failure("scratch directory changed", 4)
         if index and (tape_parent.is_symlink() or not tape_parent.is_dir() or list(tape_parent.iterdir())):
@@ -883,6 +1781,13 @@ def bench(a, tmp):
                 verify_j8_wall_s=second,
                 fv_verify_j1_wall_s=first,
                 fv_verify_j8_wall_s=second,
+            )
+        if getattr(a, "emit_samples", False):
+            result.update(
+                verify_samples_s=primary,
+                verify_warmup_samples_s=primary_warmup,
+                secondary_samples_s=secondary,
+                secondary_warmup_samples_s=secondary_warmup,
             )
         if time.monotonic() > runner.deadline:
             raise Failure("total timeout", 124)
@@ -905,6 +1810,12 @@ def main(argv=None):
         p.add_argument("--require-alike", action="store_true")
         p.add_argument("--json", action="store_true")
         p.add_argument("--work-dir", type=Path)
+        p.add_argument("--seed", type=str, default=None, help="Deterministic seed strictly for unit testing")
+        p.add_argument(
+            "--emit-samples",
+            action="store_true",
+            help="Emit ordered raw timing and warmup samples (opt-in P2-8; omits by default for fp2_schema=1)",
+        )
         a = p.parse_args(argv)
         if a.reps > 100 or min(a.threads, a.reps, a.timeout) <= 0 or a.warmup < 0 or not math.isfinite(a.timeout):
             p.error("invalid benchmark bounds")

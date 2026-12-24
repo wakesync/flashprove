@@ -12,6 +12,7 @@ import shutil
 import site
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import unittest
@@ -759,7 +760,7 @@ sys.exit(6)
             for line in (b.ROOT / "FILES").read_text().splitlines()
             if b.in_cpu_scope(line.split(maxsplit=1)[1])
         ]
-        for name in [*in_scope, "FILES", "scripts/bench_fp2_verifier.py"]:
+        for name in [*in_scope, "FILES", "scripts/bench_fp2_verifier.py", b.BASE_ARCHIVE]:
             target = checkout / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(b.ROOT / name, target)
@@ -791,9 +792,11 @@ sys.exit(6)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(list(home.iterdir()), [])
         data = parse(done.stdout, profile)
-        self.assertEqual(data["altered_rejected"], 11 if profile == FAST else 12)
-        for key in ("fp2_schema", "pinned", "bench_reps", "honest_verified", "differential_identical", "corpus_cases"):
+        self.assertGreater(data["altered_rejected"], b.DIFF_FUZZ_COUNT)
+        for key in ("fp2_schema", "pinned", "bench_reps"):
             self.assertEqual(data[key], 1)
+        for key in ("honest_verified", "differential_identical", "corpus_cases"):
+            self.assertEqual(data[key], 3)
         self.assertEqual(
             data["verify_wall_s"], data["verify_j1_wall_s" if profile == FAST else "verifier_batch_wall_s"]
         )
@@ -801,6 +804,161 @@ sys.exit(6)
         for key, value in data.items():
             if key.endswith("_s"):
                 self.assertGreater(value, 0)
+
+    def test_seed(self):
+        self.assertEqual(b.derive_seed("a"), b.derive_seed("a"))
+        self.assertNotEqual(b.derive_seed("a"), b.derive_seed("b"))
+        self.assertNotEqual(b.derive_seed(), b.derive_seed())
+        self.assertEqual(len(b.derive_seed()), 32)
+        draw = lambda tag: b.child_rng(b.derive_seed("a"), tag).randbytes(16)
+        self.assertEqual(draw(b"x"), draw(b"x"))
+        self.assertNotEqual(draw(b"x"), draw(b"y"))
+
+    def test_base_archive(self):
+        sources = b.base_verifier_sources(b.ROOT)
+        self.assertIn(b"the opened columns do not lead to the root", sources["verifier/src/commitments.rs"])
+        shutil.copy(b.ROOT / "FILES", self.tmp)
+        archive = self.tmp / b.BASE_ARCHIVE
+        archive.parent.mkdir()
+        with self.assertRaisesRegex(b.Failure, "missing base verifier archive"):
+            b.base_verifier_sources(self.tmp)
+
+        def pack(files):
+            with tarfile.open(archive, "w:xz") as tar:
+                for name, data in files:
+                    info = tarfile.TarInfo(name)
+                    info.size = len(data)
+                    tar.addfile(info, io.BytesIO(data))
+
+        whole = list(sources.items())
+        pack(whole)
+        self.assertEqual(b.base_verifier_sources(self.tmp), sources)
+        name, data = whole[0]
+        for files in (whole[1:], [(name, data + b" "), *whole[1:]], [*whole, whole[0]], [*whole, ("../x", b"")]):
+            pack(files)
+            with self.assertRaisesRegex(b.Failure, "base verifier archive mismatch") as caught:
+                b.base_verifier_sources(self.tmp)
+            self.assertEqual(caught.exception.code, 4)
+
+    def fuzz(self, candidate, index=True, seed="test", oracle_script="echo 'NO: refused'; exit 1"):
+        """The differential stage on stand-ins. Each gets the proof's path last."""
+        sub = Path(tempfile.mkdtemp(dir=self.tmp))
+        runner = b.Runner(30, sub, sub)
+        x = b.prepare(sub, b.ROOT)
+        runner.pin_tree(x)
+        oracle_bin = sub / "oracle"
+        oracle_bin.write_text("#!/bin/sh\n" + oracle_script + "\n")
+        oracle_bin.chmod(0o700)
+        cand_bin = sub / "candidate"
+        cand_bin.write_text("#!/bin/sh\n" + candidate + "\n")
+        cand_bin.chmod(0o700)
+        proof = x / "given/proof"
+        oracle = [oracle_bin, proof]
+        fake = [cand_bin, proof]
+        return b.differential_fuzz(
+            runner, x, b.ROOT, index, b.derive_seed(seed), b.affinity(4), oracle, oracle, fake,
+            cand_fv_check=None if index else fake, base_verifier_cmd=oracle if index else None,
+        )
+
+    def test_differential_counts(self):
+        for index in (True, False):
+            refusals, count = self.fuzz("echo 'NO: refused'; exit 1", index)
+            random_ones = [x for x in refusals if x.startswith("rand_proof_")]
+            self.assertEqual(len(random_ones), b.DIFF_FUZZ_COUNT)
+            self.assertEqual(len({x.rsplit("_", 1)[1] for x in random_ones}), b.DIFF_FUZZ_COUNT)
+            self.assertEqual(count, len(refusals))
+            self.assertLessEqual({label for label, _ in b.TARGETED_PROOF_MUTATIONS}, refusals.keys())
+        self.assertGreaterEqual(b.DIFF_FUZZ_COUNT, 300)
+
+    def test_differential_seed_varies_offsets(self):
+        r1, _ = self.fuzz("echo 'NO: refused'; exit 1", True, seed="seed-one")
+        r2, _ = self.fuzz("echo 'NO: refused'; exit 1", True, seed="seed-two")
+        o1 = {x.rsplit("_", 1)[1] for x in r1 if x.startswith("rand_proof_")}
+        o2 = {x.rsplit("_", 1)[1] for x in r2 if x.startswith("rand_proof_")}
+        self.assertNotEqual(o1, o2)
+
+    def test_differential_rejects(self):
+        for candidate in ("echo 'YES: fine'; exit 0", "exit 0", "exit 3", "echo 'NO: YES'; exit 1"):
+            with self.subTest(candidate):
+                with self.assertRaisesRegex(b.Failure, "REJECTED_VACUOUS") as caught:
+                    self.fuzz(candidate)
+                self.assertEqual(caught.exception.code, 4)
+        with self.assertRaisesRegex(b.Failure, "REJECTED_VACUOUS: candidate refusal diverged") as caught:
+            self.fuzz("echo 'NO: other words'; exit 1", index=False)
+        self.assertEqual(caught.exception.code, 4)
+
+    def test_differential_rejects_a_lost_commitment_check(self):
+        # Accepts only proofs whose sole change lies on one path to a root, as without commitments.rs:68.
+        good = b.ROOT / "examples/stored/given/proof"
+        offset = dict(b.TARGETED_PROOF_MUTATIONS)["merkle sibling early 421"]
+        candidate = (
+            f"[ \"$(cmp -l \"$1\" {good} 2>&1 | awk '{{print $1}}')\" = {offset + 1} ] && {{ echo YES; exit 0; }}; "
+            "echo 'NO: refused'; exit 1"
+        )
+        with self.assertRaisesRegex(b.Failure, "REJECTED_VACUOUS.*merkle sibling early 421") as caught:
+            self.fuzz(candidate)
+        self.assertEqual(caught.exception.code, 4)
+
+    def test_fresh_verifier_output_oracle_and_normalize(self):
+        case = {
+            "name": "tick_c1",
+            "proof_size": 451882,
+            "batch_hex": "aa" * 32,
+            "weights_id": "bb" * 32,
+            "safeguard_id": "cc" * 32,
+        }
+        base = [
+            "program " + "11" * 32,
+            "weights " + "bb" * 32 + " 1234",
+            "safeguard " + "cc" * 32 + " 5678",
+            "batch " + "aa" * 32,
+            "index " + "dd" * 32 + " 99",
+            "YES TOY UNCERTIFIED: 451882 bytes, 4 checks, 0 requests, 0.123 s",
+        ]
+        cand_same = [*base[:-1], "YES TOY UNCERTIFIED: 451882 bytes, 4 checks, 0 requests, 0.089 s"]
+        b.check_fresh_verifier_output(cand_same, case, base_verifier_lines=base)
+        bad_batch = [*base[:3], "batch " + "ff" * 32, *base[4:]]
+        with self.assertRaisesRegex(b.Failure, "REJECTED_VACUOUS"):
+            b.check_fresh_verifier_output(bad_batch, case, base_verifier_lines=base)
+        with self.assertRaisesRegex(b.Failure, "REJECTED_VACUOUS"):
+            b.check_fresh_verifier_output(bad_batch, case, base_verifier_lines=None)
+        self.assertEqual(
+            b.normalize_fv_lines(["line0", "fv 0.20.0 for x86_64-v3, plain", "line2"]),
+            b.normalize_fv_lines(["line0", "fv 0.20.0 for x86_64-v4, fast", "line2"]),
+        )
+
+    def test_emit_samples_opt_in(self):
+        captured = {}
+
+        def fake_bench(args, tmp):
+            captured["emit_samples"] = args.emit_samples
+            captured["seed"] = args.seed
+            out = _sample(FAST)
+            if args.emit_samples:
+                out.update(
+                    verify_samples_s=[2.0],
+                    verify_warmup_samples_s=[2.1],
+                    secondary_samples_s=[1.0],
+                    secondary_warmup_samples_s=[1.1],
+                )
+            return out
+
+        for extra, expect_samples in (([], False), (["--emit-samples", "--seed", "s1"], True)):
+            out, err = io.StringIO(), io.StringIO()
+            with patch.object(b, "bench", side_effect=fake_bench), patch.object(b, "frozen", return_value={}):
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    rc = b.main(["--profile", FAST, "--reps", "1", "--warmup", "1", "--json", *extra])
+            self.assertEqual(rc, 0, err.getvalue())
+            self.assertEqual(captured["emit_samples"], expect_samples)
+            if expect_samples:
+                self.assertEqual(captured["seed"], "s1")
+                raw = json.loads(out.getvalue())
+                self.assertEqual(raw["verify_samples_s"], [2.0])
+                self.assertEqual(raw["verify_warmup_samples_s"], [2.1])
+                self.assertEqual(raw["secondary_samples_s"], [1.0])
+                self.assertEqual(raw["secondary_warmup_samples_s"], [1.1])
+            else:
+                parse(out.getvalue(), FAST)
 
     def test_fast(self):
         self.smoke(FAST)
