@@ -54,6 +54,7 @@ The caller must provide all three.
 """
 
 import argparse
+import ctypes
 import hashlib
 import json
 import math
@@ -195,7 +196,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def frozen(root, index, dest=None):
+def frozen(root, index, dest=None, record=None):
     manifest = root / "FILES"
     if digest(manifest) != FILES_SHA256:
         raise Failure("FILES mismatch", 4)
@@ -217,6 +218,8 @@ def frozen(root, index, dest=None):
         observed = digest(source)
         if not editable and observed != expected:
             raise Failure("frozen mismatch: " + name, 4)
+        if record is not None:
+            record[name] = observed
         # Only in-scope manifest inputs enter the build. No targets, caches or local configs.
         if dest:
             target = dest / name
@@ -367,6 +370,9 @@ class Runner:
                 self.pins[p] = observed
         self.trees[base] = (files, allowed, dirs)
 
+    def observed(self, path):
+        return digest(path)
+
     def check(self):
         if self.logs_dir.is_symlink() or not self.logs_dir.is_dir() or any(self.logs_dir.iterdir()):
             raise Failure("fixture tree changed", 4)
@@ -385,9 +391,9 @@ class Runner:
                 if target_digest is None:
                     if target.is_symlink() or not target.is_dir():
                         raise Failure("symlink target mismatch: " + path.name, 4)
-                elif digest(target) != target_digest:
+                elif self.observed(target) != target_digest:
                     raise Failure("integrity mismatch: " + path.name, 4)
-            elif digest(path) != expected:
+            elif self.observed(path) != expected:
                 raise Failure("integrity mismatch: " + path.name, 4)
 
     def run(self, cmd, cpus=None, budget=30, check=True):
@@ -456,6 +462,68 @@ class Runner:
             if check and rc:
                 raise Failure(f"{cmd[0]} exited {rc}: {text[-1500:]}", 3 if rc == 3 else 1)
             return rc, text, elapsed
+
+
+class CachedRunner(Runner):
+    """Checks all that Runner does, but reads a file again only if its inode has changed since it was last read.
+
+    A change by a call sets the inode's ctime, which an unprivileged process can't set back. A process that left its
+    group and kept a writable mapping can still change bytes unseen until recheck(), and undo that before it. The
+    caller's guest has to rule such processes out: see docs/FP2_SPLIT_WITNESS.md.
+    """
+
+    SETTLED_NS = 100_000_000  # far above a clock tick, within which two changes can have one ctime
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.known = {}
+
+    def observed(self, path):
+        def mark():
+            x = os.lstat(path)
+            return x.st_dev, x.st_ino, x.st_mode, x.st_nlink, x.st_size, x.st_mtime_ns, x.st_ctime_ns
+
+        now, before = time.time_ns(), mark()
+        known = self.known.get(path)
+        if known and known[0] == before:
+            return known[1]
+        value = digest(path)
+        if now - before[-1] > self.SETTLED_NS and mark() == before:
+            self.known[path] = before, value
+        else:
+            self.known.pop(path, None)
+        return value
+
+    def recheck(self):
+        """A check that reads every file again. It also finds a write through a mapping by an escaped process."""
+        self.known.clear()
+        self.check()
+
+
+def cache_obstacle(folder, status=None, mounts=None, euid=None):
+    """Why ctimes below folder can't be relied on, or None. It sees this process and mount, not the whole guest."""
+    status = Path("/proc/self/status").read_text() if status is None else status
+    mounts = Path("/proc/self/mountinfo").read_text() if mounts is None else mounts
+    fields = dict(line.split(":", 1) for line in status.splitlines() if ":" in line)
+    if (os.geteuid() if euid is None else euid) == 0:
+        return "runs as root"
+    if any(int(fields.get(key, "1"), 16) for key in ("CapInh", "CapPrm", "CapEff", "CapAmb")):
+        return "has capabilities"
+    if fields.get("NoNewPrivs", "").strip() != "1":
+        return "can gain privileges"
+    # A shared mapping of a file on tmpfs changes its bytes without its ctime, so only these are known to do.
+    device = folder.stat().st_dev
+    kinds = {
+        line.split(" - ", 1)[1].split()[0]
+        for line in mounts.splitlines()
+        if line.split()[2] == f"{os.major(device)}:{os.minor(device)}"
+    }
+    return None if kinds and kinds <= {"ext4", "xfs"} else "scratch is not on ext4 or xfs"
+
+
+def renounce_privileges():
+    """No child of this process can gain privileges by a set-user-ID program. This can't be undone."""
+    ctypes.CDLL(None, use_errno=True).prctl(38, 1, 0, 0, 0)  # PR_SET_NO_NEW_PRIVS; cache_obstacle() sees a failure
 
 
 def corpus_digest(root):
@@ -692,6 +760,7 @@ class Session:
         self.result = result
         self.suite_dir, self.tape_parent = tmp / "suite", tmp / "tape-run"
         self.qualified_refusals = None  # the time stage sets them
+        self.costs = {}  # wall seconds by phase; only the time stage reports them
 
     def lock(self, root, scratch_links):
         # Lock the verify/timing environment and pin every scratch tree so no state
@@ -755,6 +824,12 @@ class Session:
     def circuit(self):
         return compile_circuit(self.runner.run, self.suite_dir, self.tape_parent, self.mask, self.cmd[0])
 
+    def spend(self, phase, call, *args):
+        start = time.monotonic()
+        value = call(*args)
+        self.costs[phase] = self.costs.get(phase, 0.0) + time.monotonic() - start
+        return value
+
     def close(self, before):
         """The second gate, and that nothing in scratch has changed since the lock."""
         tape_parent = self.tape_parent
@@ -768,22 +843,25 @@ class Session:
 
     def measure(self):
         mask, index, result = self.mask, self.index, self.result
-        before = self.gate()
+        before = self.spend("gate_before_s", self.gate)
         if self.qualified_refusals not in (None, before):
             raise Failure("refusals differ from the qualified ones", 4)
         result["altered_rejected"] = len(before)
         primary, secondary = [], []
         for i in range(-self.warmup, self.reps):
             measured = i >= 0
-            first = self.batch(mask if index else mask[:1], measured)
+            phase = "reps" if measured else "warmup"
+            first = self.spend(phase + "_primary_s", self.batch, mask if index else mask[:1], measured)
             if index:
-                second = sum((self.circuit() for _ in range(2)), 0.0)
+                second = sum((self.spend(phase + "_circuit_s", self.circuit) for _ in range(2)), 0.0)
+            elif len(mask) > 1:
+                second = self.spend(phase + "_secondary_s", self.batch, mask, measured)
             else:
-                second = self.batch(mask, measured) if len(mask) > 1 else first
+                second = first
             if measured:
                 primary.append(first)
                 secondary.append(second)
-        self.close(before)
+        self.spend("gate_after_s", self.close, before)
         first, second = map(statistics.median, (primary, secondary))
         result.update(verify_wall_s=first, verify_wall_min_s=min(primary), verify_wall_max_s=max(primary))
         if index:
@@ -962,9 +1040,8 @@ def canonical(data):
     return json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False).encode() + b"\n"
 
 
-def source_record(staged, base, index):
+def source_record(names, index):
     """Names the staged checkout: every file by one digest, and those that a patch may change one by one."""
-    names = {path.relative_to(base).as_posix(): observed for path, observed in staged.items()}
     lines = "".join(f"{names[name]}  {name}\n" for name in sorted(names))
     fast = {f"proved/fast/{f}.rs" for f in ("par", "simd", "simd_clmul", "heap")}
     return dict(
@@ -1141,14 +1218,14 @@ def qualify(a, tmp):
                 raise Failure("too large to export: " + name)
         if any(SOURCE_MARK in line for line in session.ref):
             raise Failure("oracle's lines hold the mark of the checkout")
-        staged = {path: runner.pins[path] for path in session.staged}
+        staged = {path.relative_to(root).as_posix(): runner.pins[path] for path in session.staged}
         session.result["altered_rejected"] = len(before)
         flags = {k: session.result[k] for k in ("alike_ok", "same_simd_ok") if k in session.result}
         kept = "fp2_schema corpus_cases honest_verified differential_identical altered_rejected build_wall_s"
         metrics = {**{k: session.result[k] for k in kept.split()}, **flags}
         manifest = make_manifest(
             a.profile,
-            source_record(staged, root, index),
+            source_record(staged, index),
             blobs,
             [line.replace(str(root), SOURCE_MARK) for line in session.ref],
             session.refusals,
@@ -1196,28 +1273,52 @@ def place(runner, folder, name, data, mode):
     return path
 
 
+def stage_inputs(runner, record, tmp, root):
+    """Copies what the candidate reads, and no more of the checkout, and compares each copy with the record."""
+    for name in record:
+        if name == "proved/programs.sums" or name.startswith("proved/stored/"):
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, root / name)
+            runner.pins[root / name] = record[name]
+    x = prepare(tmp, ROOT)
+    for path in x.rglob("*"):
+        # prepare() has rewritten requests, so the record can't speak for it. No candidate has run yet.
+        if path.is_file() and path != x / "requests":
+            runner.pins[path] = record["examples/stored/" + path.relative_to(x).as_posix()]
+    chmod_readonly(root)
+    # The gates replace files in x, but only this process may.
+    for base in (root, x):
+        runner.pin_tree(base)  # reads every copy, and compares it with its pin
+    return x
+
+
 def time_bundle(a, tmp):
-    """Times a qualified binary between both gates. It builds nothing, and launches nothing that it hasn't checked."""
+    """Times a qualified binary between both gates. It builds nothing, and launches nothing that it hasn't checked.
+
+    The whole checkout is read once here and once more by main() at the end. Between launches only the scratch is
+    checked, which holds all that the candidate is told of: its own file, the proof's files and the stored plan.
+    """
+    start = time.monotonic()
     index = a.profile == "verifier-indexer"
     root = tmp / "source"
     try:
-        runner = Runner(a.timeout, tmp, root)
+        renounce_privileges()
+        obstacle = cache_obstacle(tmp)
+        if a.require_cached_checks and obstacle:
+            raise Failure("--require-cached-checks: this process " + obstacle, 3)
+        runner = (Runner if obstacle else CachedRunner)(a.timeout, tmp, root)
         manifest, blobs = read_bundle(a.bundle, a.profile, a.manifest_sha256)
         if a.require_alike and manifest["qualified"]["alike_ok"] != 1:
             raise Failure("bundle was qualified without alike.sh", 4)
-        staged = frozen(ROOT, index, root)
-        if manifest["source"] != source_record(staged, root, index):
+        record = {}
+        frozen(ROOT, index, record=record)
+        if manifest["source"] != source_record(record, index):
             raise Failure("bundle is from another source", 4)
-        runner.pins.update(staged)
-        chmod_readonly(root)
-        runner.pin_tree(root)
-        x = prepare(tmp, root)
+        x = stage_inputs(runner, record, tmp, root)
         for altered, refusals in ((False, manifest["oracle"]["refusals"]), (index, manifest["candidate_refusals"])):
             if set(refusals) != {label for label, _, _ in cases(x, altered)}:
                 raise Failure("manifest lacks a refusal", 4)
         f, v = commands(x, root)
-        for base in (x, f[2]):
-            runner.pin_tree(base)
         cmd = v if index else f
         # The same names below scratch as in a combined run, so that the candidate sees the same arguments.
         cmd[0] = place(runner, tmp / "candidate", (V if index else FV).name, blobs["candidate"], 0o500)
@@ -1229,15 +1330,18 @@ def time_bundle(a, tmp):
         session = Session(a, tmp, runner, index, x, cmd, ref, manifest["oracle"]["refusals"], result)
         session.qualified_refusals = manifest["candidate_refusals"]
         session.lock(root, {})
+        costs = dict(setup_s=time.monotonic() - start)
         result = session.measure()
-        if read_bundle(a.bundle, a.profile, a.manifest_sha256) != (manifest, blobs):
+        session.spend("scratch_after_s", runner.check if obstacle else runner.recheck)
+        if session.spend("bundle_after_s", read_bundle, a.bundle, a.profile, a.manifest_sha256) != (manifest, blobs):
             raise Failure("bundle changed", 4)
-        return manifest, result
+        costs.update(session.costs)
+        return manifest, result, dict(checks="full: " + obstacle if obstacle else "cached", costs=costs)
     finally:
         chmod_writable(tmp)
 
 
-def report(a, manifest_sha256, candidate_sha256, metrics):
+def report(a, manifest_sha256, candidate_sha256, metrics, **more):
     return dict(
         fp2_split_schema=SPLIT_SCHEMA,
         stage=a.stage,
@@ -1245,6 +1349,7 @@ def report(a, manifest_sha256, candidate_sha256, metrics):
         manifest_sha256=manifest_sha256,
         candidate_sha256=candidate_sha256,
         metrics=metrics,
+        **more,
     )
 
 
@@ -1266,6 +1371,7 @@ def main(argv=None):
         p.add_argument("--export", type=Path)
         p.add_argument("--bundle", type=Path)
         p.add_argument("--manifest-sha256")
+        p.add_argument("--require-cached-checks", action="store_true")
         a = p.parse_args(argv)
         if a.reps > 100 or min(a.threads, a.reps, a.timeout) <= 0 or a.warmup < 0 or not math.isfinite(a.timeout):
             p.error("invalid benchmark bounds")
@@ -1276,6 +1382,8 @@ def main(argv=None):
             p.error("--export goes with --stage qualify, which needs it")
         if (a.bundle is not None) != (a.stage == "time") or (a.manifest_sha256 is not None) != (a.stage == "time"):
             p.error("--bundle and --manifest-sha256 go with --stage time, which needs both")
+        if a.require_cached_checks and a.stage != "time":
+            p.error("--require-cached-checks goes with --stage time")
         if a.manifest_sha256 is not None and not re.fullmatch("[0-9a-f]{64}", a.manifest_sha256):
             p.error("--manifest-sha256 must be 64 lowercase hex digits")
         if a.export is not None:
@@ -1290,14 +1398,17 @@ def main(argv=None):
                 if a.stage == "qualify":
                     manifest, blobs, metrics = qualify(a, Path(tmp))
                 elif a.stage == "time":
-                    manifest, metrics = time_bundle(a, Path(tmp))
-                    result = report(a, a.manifest_sha256, manifest["files"]["candidate"]["sha256"], metrics)
+                    manifest, metrics, more = time_bundle(a, Path(tmp))
+                    result = report(a, a.manifest_sha256, manifest["files"]["candidate"]["sha256"], metrics, **more)
                 else:
                     result = bench(a, Path(tmp))
             finally:
+                after = time.monotonic()
                 frozen(ROOT, a.profile == "verifier-indexer")
         if time.monotonic() - start > a.timeout:
             raise Failure("total timeout", 124)
+        if a.stage == "time":
+            result["costs"].update(checkout_after_s=time.monotonic() - after, total_s=time.monotonic() - start)
         if a.stage == "qualify":
             # Only now has every check passed, the last one on the checkout included.
             publish(manifest, blobs, a.export)

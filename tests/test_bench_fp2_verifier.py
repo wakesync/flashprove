@@ -795,7 +795,8 @@ sys.exit(6)
             del flags["same_simd_ok"]
         refusals = {label: "NO: altered" for label, _, _ in b.cases(x, False)}
         rejected = {label: "NO: altered" for label, _, _ in b.cases(x, profile == INDEX)}
-        source = b.source_record(staged, root, profile == INDEX)
+        names = {path.relative_to(root).as_posix(): observed for path, observed in staged.items()}
+        source = b.source_record(names, profile == INDEX)
         manifest = b.make_manifest(profile, source, blobs, FV_LINES, refusals, rejected, flags)
         b.publish(manifest, blobs, self.tmp / name)
         self.addCleanup(b.chmod_writable, self.tmp / name)
@@ -876,6 +877,97 @@ sys.exit(6)
         self.assertEqual(data["candidate_sha256"], manifest["files"]["candidate"]["sha256"])
         self.assertEqual(set(data["metrics"]), set((TIMING + " " + TIMING_KEYS[FAST]).split()))
         self.assertEqual(data["metrics"]["altered_rejected"], 11)
+        costs = "setup gate_before reps_primary gate_after scratch_after bundle_after checkout_after total"
+        self.assertEqual(set(data["costs"]), {x + "_s" for x in costs.split()})
+        self.assertLessEqual(sum(v for k, v in data["costs"].items() if k != "total_s"), data["costs"]["total_s"])
+
+    def test_cache_obstacle(self):
+        device = self.tmp.stat().st_dev
+        mount = f"1 0 {os.major(device)}:{os.minor(device)} / / rw - "
+        ext4 = mount + "ext4 /dev/x rw\n"
+        good = "CapInh:\t0\nCapPrm:\t0\nCapEff:\t0\nCapAmb:\t0\nNoNewPrivs:\t1\n"
+        self.assertIsNone(b.cache_obstacle(self.tmp, good, ext4, 1000))
+        for status, mounts, euid, why in [
+            (good, ext4, 0, "root"),
+            (good.replace("CapEff:\t0", "CapEff:\t2000000"), ext4, 1000, "capabilities"),
+            (good.replace("CapPrm:\t0\n", ""), ext4, 1000, "capabilities"),
+            (good.replace("Privs:\t1", "Privs:\t0"), ext4, 1000, "gain privileges"),
+            ("", ext4, 1000, "capabilities"),
+            (good, mount + "tmpfs tmpfs rw\n", 1000, "ext4 or xfs"),
+            (good, ext4 + mount + "overlay overlay rw\n", 1000, "ext4 or xfs"),
+            (good, "", 1000, "ext4 or xfs"),
+        ]:
+            self.assertIn(why, b.cache_obstacle(self.tmp, status, mounts, euid))
+
+    def test_cached_checks_fall_back_or_fail_closed(self):
+        bundle, sha = self.fake_bundle()
+        reads = []
+        original = b.digest
+
+        def digest(path):
+            reads.append(path)
+            return original(path)
+
+        def count(obstacle, *args):
+            reads.clear()
+            with patch.object(b, "cache_obstacle", return_value=obstacle), patch.object(b, "digest", digest):
+                rc, out, err = self.time_stage(bundle, sha, *args)
+            return rc, out, err, sum(path.name == "weights.proof" for path in reads)
+
+        rc, out, err, full = count("runs as root")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(json.loads(out)["checks"], "full: runs as root")
+        # Without the cache every file is read on both sides of every launch.
+        self.assertGreaterEqual(full, 2 * (12 + b.FV_BATCH + 12))
+        rc, out, err, cached = count(None)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(json.loads(out)["checks"], "cached")
+        self.assertLess(cached, full / 3)
+        rc, out, err, _ = count("runs as root", "--require-cached-checks")
+        self.assertEqual((rc, out), (3, ""), err)
+        self.assertEqual(self.stage("--require-cached-checks")[0], 2)
+
+    def test_cached_runner(self):
+        folder = self.tmp / "tree"
+        folder.mkdir()
+        path = folder / "file"
+        path.write_bytes(b"one")
+        runner = b.CachedRunner(30, self.tmp, self.tmp)
+        runner.pin_tree(folder)
+        time.sleep(0.15)
+        runner.check()
+        self.assertIn(path, runner.known)
+        with patch.object(b, "digest", side_effect=AssertionError):
+            runner.check()
+        # Same size, and the old times put back: the ctime still tells.
+        old = path.stat()
+        path.write_bytes(b"two")
+        os.utime(path, ns=(old.st_atime_ns, old.st_mtime_ns))
+        with self.assertRaisesRegex(b.Failure, "integrity mismatch"):
+            runner.check()
+        path.write_bytes(b"one")
+        runner.check()
+        self.assertNotIn(path, runner.known)  # it changed too recently to be trusted by its times
+        time.sleep(0.15)
+        runner.check()
+        # A file put in its place, a link, a new file and one that a stale entry hides are all found.
+        other = self.tmp / "other"
+        other.write_bytes(b"two")
+        os.replace(other, path)
+        with self.assertRaisesRegex(b.Failure, "integrity mismatch"):
+            runner.check()
+        path.unlink()
+        path.symlink_to(self.tmp / "nowhere")
+        with self.assertRaisesRegex(b.Failure, "fixture tree changed"):
+            runner.check()
+        path.unlink()
+        path.write_bytes(b"two")
+        x = path.stat()
+        mark = (x.st_dev, x.st_ino, x.st_mode, x.st_nlink, x.st_size, x.st_mtime_ns, x.st_ctime_ns)
+        runner.known[path] = mark, runner.pins[path]
+        runner.check()
+        with self.assertRaisesRegex(b.Failure, "integrity mismatch"):
+            runner.recheck()
 
     def test_combined_and_time_measure_alike(self):
         # bench() and the time stage share Session. From the lock on, both launch the same commands.
@@ -896,14 +988,11 @@ sys.exit(6)
         manifest, blobs = b.read_bundle(bundle, FAST, sha)
 
         def build_session(a, tmp):
-            root = tmp / "source"
+            root, record = tmp / "source", {}
             runner = b.Runner(a.timeout, tmp, root)
-            runner.pins.update(b.frozen(b.ROOT, False, root))
-            b.chmod_readonly(root)
-            runner.pin_tree(root)
-            x = b.prepare(tmp, root)
+            b.frozen(b.ROOT, False, record=record)
+            x = b.stage_inputs(runner, record, tmp, root)
             f, _ = b.commands(x, root)
-            runner.pin_tree(x)
             f[0] = b.place(runner, tmp / "candidate", "fv", blobs["candidate"], 0o500)
             ref = [line.replace(b.SOURCE_MARK, str(root)) for line in FV_LINES]
             result = dict(b.counters(a), same_simd_ok=1, build_wall_s=1.0)
@@ -1034,7 +1123,7 @@ sys.exit(6)
         # The candidate of the time stage runs as this user, so it can undo the modes. The next check finds it.
         attacks = {
             "itself": "p = sys.argv[0]; os.chmod(p, 0o700); d = open(p, 'rb').read(); os.unlink(p); open(p, 'wb').write(d + b'#')",
-            "source": "p = 'VERSION'; os.chmod(p, 0o600); open(p, 'a').write('x')",
+            "source": "p = 'proved/programs.sums'; os.chmod(p, 0o600); open(p, 'a').write('x')",
             "new file": "os.chmod('.', 0o700); open('new', 'w').close()",
             "new file beside": "os.chmod('..', 0o700); open('../new', 'w').close()",
         }
