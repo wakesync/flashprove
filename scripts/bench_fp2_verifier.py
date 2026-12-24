@@ -41,6 +41,16 @@ completion against it. Because same_simd compiles candidate proved/fast/*.rs
 code, marker integrity relies on SwarmLab Surface B static checks (no print,
 IO, exit, abort, process, env, fs, net, FFI, asm, include, libc, or syscall
 escapes in proved/fast/) and process/VM isolation.
+
+Split stages (docs/FP2_SPLIT_WITNESS.md has the interface): without --stage the
+script does everything in one process, as described above. --stage qualify does
+all of it except the timed batches and exports the sealed binary it checked with
+a manifest. --stage time builds nothing: it takes the manifest's digest from its
+caller, checks the bundle against it and this checkout, and times those bytes
+between the same two adversarial gates. A digest is no signature. This script
+doesn't authenticate who qualified a bundle, can't tell a first timing from a
+replay, and doesn't isolate itself from a candidate that runs as the same user.
+The caller must provide all three.
 """
 
 import argparse
@@ -53,6 +63,7 @@ import select
 import shutil
 import signal
 import site
+import stat
 import statistics
 import subprocess
 import sys
@@ -65,6 +76,8 @@ FP2_SCHEMA = 1
 DEFAULT_TOTAL_TIMEOUT_S = 900
 FV_BATCH = 16
 INDEX_BATCH = 32
+FILES_SHA256 = "f18bd1aa7434ca7db03f6bb3798004255600aa77eb88f605e6c090180d47f085"
+CORPUS_SHA256 = "d86db626131041a88cb0d684b6c8e3147b4b789b22d418832433bafd2faa7109"
 FLAGS = {
     "proved/flags": "0482a97306e5e73ea06c604c5e9ce492e90610e79a8cf4e39b7e320e208098f3",
     "proved/fast/aarch64-aes.flags": "89ec86e988b47a80509e7dd9da38f2eed9f58073598fd2439029b9f4c6e65198",
@@ -119,6 +132,21 @@ CPU_SCOPE_TREES = (
     "proved/stored/",
 )
 
+SPLIT_SCHEMA = 1
+MANIFEST_KIND = "flashprove.fp2_split.manifest"
+MANIFEST = "manifest.json"
+# Every file that a bundle may hold beside its manifest, and its most bytes.
+BUNDLE_LIMITS = {
+    "proved-fast": {"candidate": 32 << 20},
+    "verifier-indexer": {"candidate": 32 << 20, "program": 8 << 20},
+}
+MANIFEST_LIMIT = 256 << 10
+SOURCE_MARK = "@SOURCE@"  # stands for the staged checkout in the oracle's lines
+# What build.sh, proved/build.sh and proved/fast/*.flags ask of a processor, as /proc/cpuinfo names it.
+CPU_FEATURES = frozenset(
+    "abm aes avx2 avx512bw avx512cd avx512dq avx512f avx512vl bmi1 bmi2 f16c fma movbe pclmulqdq pmull popcnt".split()
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 FV = Path("proved/out/fv")
 V = Path("verifier/target/release/verifier")
@@ -169,7 +197,7 @@ def digest(path):
 
 def frozen(root, index, dest=None):
     manifest = root / "FILES"
-    if digest(manifest) != "f18bd1aa7434ca7db03f6bb3798004255600aa77eb88f605e6c090180d47f085":
+    if digest(manifest) != FILES_SHA256:
         raise Failure("FILES mismatch", 4)
     if set((root / "proved/fast").glob("*.flags")) != {root / f for f in FLAGS if f.endswith(".flags")}:
         raise Failure("flag set mismatch", 4)
@@ -442,7 +470,7 @@ def corpus_digest(root):
 
 
 def prepare(tmp, root):
-    if corpus_digest(root) != "d86db626131041a88cb0d684b6c8e3147b4b789b22d418832433bafd2faa7109":
+    if corpus_digest(root) != CORPUS_SHA256:
         raise Failure("stored fixture mismatch", 4)
     x = shutil.copytree(root / "examples/stored", tmp / "stored", copy_function=shutil.copyfile)
     path = x / "requests"
@@ -652,146 +680,23 @@ def simd(run, native, expected):
         raise Failure("same_simd incomplete")
 
 
-def bench(a, tmp):
-    index = a.profile == "verifier-indexer"
-    root = tmp / "source"
-    plain = tmp / "plain"
-    try:
-        runner = Runner(a.timeout, tmp, root)
-        run = runner.run
-        mask = affinity(a.threads)
-        staged = frozen(ROOT, index, root)
-        runner.pins.update(staged)
+class Session:
+    """A checked candidate in locked scratch, ready for the gates and the timed batches."""
 
-        # Plain never compiles fast/. Copy before symlinking outputs or locking root read-only.
-        plain.mkdir()
-        for name in ("VERSION", "rust-toolchain.toml"):
-            shutil.copy(root / name, plain)
+    def __init__(self, a, tmp, runner, index, x, cmd, ref, refusals, result):
+        self.reps, self.warmup = a.reps, a.warmup
+        self.tmp, self.runner, self.index = tmp, runner, index
+        self.mask = affinity(a.threads)
+        self.x, self.cmd, self.ref, self.refusals = x, cmd, ref, refusals
+        self.receipt = json.loads((x / "given/receipts").read_text())
+        self.result = result
+        self.suite_dir, self.tape_parent = tmp / "suite", tmp / "tape-run"
+        self.qualified_refusals = None  # the time stage sets them
 
-        def exclude_fast(folder, names):
-            return {"heap.rs", "par.rs", "simd.rs", "simd_clmul.rs"} if Path(folder).name == "fast" else set()
-
-        for name in ("proved", "third_party"):
-            shutil.copytree(root / name, plain / name, ignore=exclude_fast)
-        plain_out = tmp / "plain-out"
-        plain_out.mkdir()
-        (plain / "proved/out").symlink_to(plain_out)
-        chmod_readonly(
-            plain,
-            writable_dirs=[plain / f"proved/{d}" for d in ("bin", "fast", "tests", "web")],
-        )
-
-        # Route build outputs into scratch directories and pin those links.
-        proved_out = tmp / "proved-out"
-        verifier_target = tmp / "verifier-target"
-        root_out = tmp / "root-out"
-        for folder in (proved_out, verifier_target, root_out):
-            folder.mkdir()
-        root_links = frozenset({root / "proved/out", root / "verifier/target", root / "out"})
-        for link, target in (
-            (root / "proved/out", proved_out),
-            (root / "verifier/target", verifier_target),
-            (root / "out", root_out),
-        ):
-            link.symlink_to(target)
-            runner.pins[link] = (target, None)
-
-        # Make staged trees read-only everywhere the build does not need to write.
-        if index:
-            cpu_writable = [root / "cpu"]
-            if (root / "cpu/chain").is_dir():
-                cpu_writable.append(root / "cpu/chain")
-            chmod_readonly(root, writable_dirs=cpu_writable)
-        else:
-            # proved/build.sh lay() copies these dirs/files into scratch and overlays src/.
-            lay_dirs = [root / f"proved/{d}" for d in ("bin", "fast", "tests", "web")]
-            lay_files = [root / f"proved/src/{f}.rs" for f in ("par", "simd", "simd_clmul")]
-            chmod_readonly(root, writable_dirs=lay_dirs, writable_files=lay_files)
-        runner.pin_tree(root, allowed_symlinks=root_links)
-
-        x = prepare(tmp, root)
-        f, v = commands(x, root)
-        for base in (x, f[2]):
-            runner.pin_tree(base)
-        receipt = json.loads((x / "given/receipts").read_text())
-
-        run(["sh", plain / "proved/build.sh", "plain"], budget=180)
-        oracle = [runner.seal(plain / FV, "oracle"), *f[1:]]
-        ref, _ = honest(run, oracle, mask[:1])
-        refusals = adversarial(runner, x, oracle, mask[:1])
-        result = dict(
-            fp2_schema=FP2_SCHEMA,
-            bench_reps=a.reps,
-            pinned=1,
-            j1_cpus=1,
-            j8_cpus=len(mask),
-            alike_ok=0,
-            corpus_cases=1,
-            honest_verified=1,
-            differential_identical=1,
-            peak_rss_kib=0,
-        )
-        suite_dir = tmp / "suite"
-        if index:
-            _, _, build = run(["sh", "build.sh", "verifier"], budget=350)
-            v[0] = runner.seal(root / V, "candidate")
-            (root / V).unlink()
-            (root / V).symlink_to(v[0])  # plan.blind uses this fixed path
-            v_pin = (v[0], runner.pins[v[0]])
-            runner.pins[root / V] = v_pin
-            runner.pins[verifier_target / "release/verifier"] = v_pin
-            chmod_readonly(verifier_target)
-            runner.pin_tree(verifier_target, allowed_symlinks={verifier_target / "release/verifier"})
-            runner.check()
-            # make -C cpu prove writes cpu/*.o and cpu/prove; allow additions only under root/cpu.
-            before_cpu = runner.trees.pop(root)[0]
-            run(["make", "-C", "cpu", "-j", str(len(affinity(6))), "prove"], budget=240)
-            after_cpu = set(root.rglob("*"))
-            if not before_cpu <= after_cpu or any(
-                not p.is_relative_to(root / "cpu") for p in after_cpu - before_cpu
-            ):
-                raise Failure("unexpected file outside cpu/", 4)
-            runner.pins[root / "cpu/prove"] = digest(root / "cpu/prove")
-            chmod_readonly(root / "cpu")
-            runner.pin_tree(root, allowed_symlinks=root_links)
-            run(["sh", "build.sh", "test"], budget=300)
-            suite(run, suite_dir, v[0])
-            runner.pins[suite_dir / "circuit/program"] = digest(suite_dir / "circuit/program")
-        else:
-            host_simd = expected_simd_kinds(root)
-            if not host_simd:
-                raise Failure(f"no supported fast SIMD kind on {os.uname().machine} host", 3)
-            _, _, build = run(["sh", "proved/build.sh", "native"], budget=180)
-            f[0] = runner.seal(root / FV, "candidate")
-            pin = next(
-                line.split("=")[1]
-                for line in (root / "proved/pins").read_text().splitlines()
-                if line.startswith("charon_rust=")
-            )
-            has_charon = run(["rustup", "run", pin, "rustc", "--version"], check=False)[0] == 0
-            crates_src = ROOT / "proved/out/crates"
-            if a.require_alike:
-                if not has_charon:
-                    raise Failure(f"missing charon_rust toolchain {pin} for --require-alike", 3)
-                if not crates_src.is_dir():
-                    raise Failure(
-                        "missing proved/out/crates for --require-alike (provision via: sh proved/build.sh fetch)",
-                        3,
-                    )
-            if a.require_alike or (has_charon and crates_src.is_dir()):
-                # The offline web MIR leg needs vendored sources, not compiled outputs.
-                shutil.copytree(crates_src, proved_out / "crates")
-                run(["sh", "proved/alike.sh"], budget=450)
-                result["alike_ok"] = 1
-            chmod_readonly(root)
-            native = honest(run, f, mask)[0][1].split(" for ")[-1].split(",")[0]
-            simd(run, native, host_simd)
-            result["same_simd_ok"] = 1
-        result["build_wall_s"] = build
-        cmd = v if index else f
-
+    def lock(self, root, scratch_links):
         # Lock the verify/timing environment and pin every scratch tree so no state
         # or disk cache can persist across gate(), warmup, batch(), or compile_circuit().
+        runner, tmp = self.runner, self.tmp
         ro_home = tmp / "ro-home"
         ro_home.mkdir(mode=0o500)
         runner.pin_tree(ro_home)
@@ -805,15 +710,9 @@ def bench(a, tmp):
             XDG_DATA_HOME=str(ro_home),
             XDG_RUNTIME_DIR=str(ro_home),
         )
-        tape_parent = tmp / "tape-run"
-        if index:
-            tape_parent.mkdir(mode=0o500)
-        runner.pins[plain / "proved/out"] = (plain_out, None)
-        scratch_links = {
-            plain: frozenset({plain / "proved/out"}),
-            verifier_target: frozenset({verifier_target / "release/verifier"}) if index else frozenset(),
-        }
-        skip_lock = {root, x, runner.logs_dir, ro_home, tape_parent}
+        if self.index:
+            self.tape_parent.mkdir(mode=0o500)
+        skip_lock = {root, self.x, runner.logs_dir, ro_home, self.tape_parent}
         for entry in sorted(tmp.iterdir(), key=str):
             if entry in skip_lock:
                 continue
@@ -825,54 +724,66 @@ def bench(a, tmp):
             else:
                 entry.chmod(entry.stat().st_mode & ~0o222)
                 runner.pins[entry] = digest(entry)
-        tmp_entries = set(tmp.iterdir())
+        self.tmp_entries = set(tmp.iterdir())
         tmp.chmod(0o500)
         runner.check()
 
-        def verify(cpus):
-            actual, elapsed = honest(run, cmd, cpus, index)
-            parity(ref, actual, index, receipt)
-            return elapsed
+    def verify(self, cpus):
+        actual, elapsed = honest(self.runner.run, self.cmd, cpus, self.index)
+        parity(self.ref, actual, self.index, self.receipt)
+        return elapsed
 
-        def gate():
-            for cpus in [mask] if index or len(mask) == 1 else [mask, mask[:1]]:
-                rejected = adversarial(runner, x, cmd, cpus, index)
-                if not index and rejected != refusals:
-                    raise Failure("refusal mismatch")
-                if not refusals.keys() <= rejected.keys():
-                    raise Failure("missing refusal")
-                verify(cpus)
-            return rejected
+    def gate(self):
+        mask, index = self.mask, self.index
+        for cpus in [mask] if index or len(mask) == 1 else [mask, mask[:1]]:
+            rejected = adversarial(self.runner, self.x, self.cmd, cpus, index)
+            if not index and rejected != self.refusals:
+                raise Failure("refusal mismatch")
+            if not self.refusals.keys() <= rejected.keys():
+                raise Failure("missing refusal")
+            self.verify(cpus)
+        return rejected
 
-        before = gate()
+    def batch(self, cpus, record_rss):
+        total = 0.0
+        for _ in range(INDEX_BATCH if self.index else FV_BATCH):
+            total += self.verify(cpus)
+            if record_rss:
+                self.result["peak_rss_kib"] = max(self.result["peak_rss_kib"], self.runner.rss)
+        return total
+
+    def circuit(self):
+        return compile_circuit(self.runner.run, self.suite_dir, self.tape_parent, self.mask, self.cmd[0])
+
+    def close(self, before):
+        """The second gate, and that nothing in scratch has changed since the lock."""
+        tape_parent = self.tape_parent
+        if self.gate() != before:
+            raise Failure("refusals changed", 4)
+        if set(self.tmp.iterdir()) != self.tmp_entries:
+            raise Failure("scratch directory changed", 4)
+        if self.index and (tape_parent.is_symlink() or not tape_parent.is_dir() or list(tape_parent.iterdir())):
+            raise Failure("tape scratch changed", 4)
+        self.runner.check()
+
+    def measure(self):
+        mask, index, result = self.mask, self.index, self.result
+        before = self.gate()
+        if self.qualified_refusals not in (None, before):
+            raise Failure("refusals differ from the qualified ones", 4)
         result["altered_rejected"] = len(before)
-
-        def batch(cpus, record_rss):
-            total = 0.0
-            for _ in range(INDEX_BATCH if index else FV_BATCH):
-                total += verify(cpus)
-                if record_rss:
-                    result["peak_rss_kib"] = max(result["peak_rss_kib"], runner.rss)
-            return total
-
         primary, secondary = [], []
-        for i in range(-a.warmup, a.reps):
+        for i in range(-self.warmup, self.reps):
             measured = i >= 0
-            first = batch(mask if index else mask[:1], measured)
+            first = self.batch(mask if index else mask[:1], measured)
             if index:
-                second = sum((compile_circuit(run, suite_dir, tape_parent, mask, v[0]) for _ in range(2)), 0.0)
+                second = sum((self.circuit() for _ in range(2)), 0.0)
             else:
-                second = batch(mask, measured) if len(mask) > 1 else first
+                second = self.batch(mask, measured) if len(mask) > 1 else first
             if measured:
                 primary.append(first)
                 secondary.append(second)
-        if gate() != before:
-            raise Failure("refusals changed", 4)
-        if set(tmp.iterdir()) != tmp_entries:
-            raise Failure("scratch directory changed", 4)
-        if index and (tape_parent.is_symlink() or not tape_parent.is_dir() or list(tape_parent.iterdir())):
-            raise Failure("tape scratch changed", 4)
-        runner.check()
+        self.close(before)
         first, second = map(statistics.median, (primary, secondary))
         result.update(verify_wall_s=first, verify_wall_min_s=min(primary), verify_wall_max_s=max(primary))
         if index:
@@ -884,11 +795,457 @@ def bench(a, tmp):
                 fv_verify_j1_wall_s=first,
                 fv_verify_j8_wall_s=second,
             )
-        if time.monotonic() > runner.deadline:
+        if time.monotonic() > self.runner.deadline:
             raise Failure("total timeout", 124)
         return result
+
+
+def counters(a):
+    return dict(
+        fp2_schema=FP2_SCHEMA,
+        bench_reps=a.reps,
+        pinned=1,
+        j1_cpus=1,
+        j8_cpus=len(affinity(a.threads)),
+        alike_ok=0,
+        corpus_cases=1,
+        honest_verified=1,
+        differential_identical=1,
+        peak_rss_kib=0,
+    )
+
+
+def build_session(a, tmp):
+    """Builds the oracle and the candidate, and runs every check that comes before the first gate."""
+    index = a.profile == "verifier-indexer"
+    root = tmp / "source"
+    plain = tmp / "plain"
+    runner = Runner(a.timeout, tmp, root)
+    run = runner.run
+    mask = affinity(a.threads)
+    staged = frozen(ROOT, index, root)
+    runner.pins.update(staged)
+
+    # Plain never compiles fast/. Copy before symlinking outputs or locking root read-only.
+    plain.mkdir()
+    for name in ("VERSION", "rust-toolchain.toml"):
+        shutil.copy(root / name, plain)
+
+    def exclude_fast(folder, names):
+        return {"heap.rs", "par.rs", "simd.rs", "simd_clmul.rs"} if Path(folder).name == "fast" else set()
+
+    for name in ("proved", "third_party"):
+        shutil.copytree(root / name, plain / name, ignore=exclude_fast)
+    plain_out = tmp / "plain-out"
+    plain_out.mkdir()
+    (plain / "proved/out").symlink_to(plain_out)
+    chmod_readonly(
+        plain,
+        writable_dirs=[plain / f"proved/{d}" for d in ("bin", "fast", "tests", "web")],
+    )
+
+    # Route build outputs into scratch directories and pin those links.
+    proved_out = tmp / "proved-out"
+    verifier_target = tmp / "verifier-target"
+    root_out = tmp / "root-out"
+    for folder in (proved_out, verifier_target, root_out):
+        folder.mkdir()
+    root_links = frozenset({root / "proved/out", root / "verifier/target", root / "out"})
+    for link, target in (
+        (root / "proved/out", proved_out),
+        (root / "verifier/target", verifier_target),
+        (root / "out", root_out),
+    ):
+        link.symlink_to(target)
+        runner.pins[link] = (target, None)
+
+    # Make staged trees read-only everywhere the build does not need to write.
+    if index:
+        cpu_writable = [root / "cpu"]
+        if (root / "cpu/chain").is_dir():
+            cpu_writable.append(root / "cpu/chain")
+        chmod_readonly(root, writable_dirs=cpu_writable)
+    else:
+        # proved/build.sh lay() copies these dirs/files into scratch and overlays src/.
+        lay_dirs = [root / f"proved/{d}" for d in ("bin", "fast", "tests", "web")]
+        lay_files = [root / f"proved/src/{f}.rs" for f in ("par", "simd", "simd_clmul")]
+        chmod_readonly(root, writable_dirs=lay_dirs, writable_files=lay_files)
+    runner.pin_tree(root, allowed_symlinks=root_links)
+
+    x = prepare(tmp, root)
+    f, v = commands(x, root)
+    for base in (x, f[2]):
+        runner.pin_tree(base)
+
+    run(["sh", plain / "proved/build.sh", "plain"], budget=180)
+    oracle = [runner.seal(plain / FV, "oracle"), *f[1:]]
+    ref, _ = honest(run, oracle, mask[:1])
+    refusals = adversarial(runner, x, oracle, mask[:1])
+    result = counters(a)
+    suite_dir = tmp / "suite"
+    if index:
+        _, _, build = run(["sh", "build.sh", "verifier"], budget=350)
+        v[0] = runner.seal(root / V, "candidate")
+        (root / V).unlink()
+        (root / V).symlink_to(v[0])  # plan.blind uses this fixed path
+        v_pin = (v[0], runner.pins[v[0]])
+        runner.pins[root / V] = v_pin
+        runner.pins[verifier_target / "release/verifier"] = v_pin
+        chmod_readonly(verifier_target)
+        runner.pin_tree(verifier_target, allowed_symlinks={verifier_target / "release/verifier"})
+        runner.check()
+        # make -C cpu prove writes cpu/*.o and cpu/prove; allow additions only under root/cpu.
+        before_cpu = runner.trees.pop(root)[0]
+        run(["make", "-C", "cpu", "-j", str(len(affinity(6))), "prove"], budget=240)
+        after_cpu = set(root.rglob("*"))
+        if not before_cpu <= after_cpu or any(not p.is_relative_to(root / "cpu") for p in after_cpu - before_cpu):
+            raise Failure("unexpected file outside cpu/", 4)
+        runner.pins[root / "cpu/prove"] = digest(root / "cpu/prove")
+        chmod_readonly(root / "cpu")
+        runner.pin_tree(root, allowed_symlinks=root_links)
+        run(["sh", "build.sh", "test"], budget=300)
+        suite(run, suite_dir, v[0])
+        runner.pins[suite_dir / "circuit/program"] = digest(suite_dir / "circuit/program")
+    else:
+        host_simd = expected_simd_kinds(root)
+        if not host_simd:
+            raise Failure(f"no supported fast SIMD kind on {os.uname().machine} host", 3)
+        _, _, build = run(["sh", "proved/build.sh", "native"], budget=180)
+        f[0] = runner.seal(root / FV, "candidate")
+        pin = next(
+            line.split("=")[1]
+            for line in (root / "proved/pins").read_text().splitlines()
+            if line.startswith("charon_rust=")
+        )
+        has_charon = run(["rustup", "run", pin, "rustc", "--version"], check=False)[0] == 0
+        crates_src = ROOT / "proved/out/crates"
+        if a.require_alike:
+            if not has_charon:
+                raise Failure(f"missing charon_rust toolchain {pin} for --require-alike", 3)
+            if not crates_src.is_dir():
+                raise Failure(
+                    "missing proved/out/crates for --require-alike (provision via: sh proved/build.sh fetch)",
+                    3,
+                )
+        if a.require_alike or (has_charon and crates_src.is_dir()):
+            # The offline web MIR leg needs vendored sources, not compiled outputs.
+            shutil.copytree(crates_src, proved_out / "crates")
+            run(["sh", "proved/alike.sh"], budget=450)
+            result["alike_ok"] = 1
+        chmod_readonly(root)
+        native = honest(run, f, mask)[0][1].split(" for ")[-1].split(",")[0]
+        simd(run, native, host_simd)
+        result["same_simd_ok"] = 1
+    result["build_wall_s"] = build
+
+    session = Session(a, tmp, runner, index, x, v if index else f, ref, refusals, result)
+    session.staged = tuple(staged)
+    runner.pins[plain / "proved/out"] = (plain_out, None)
+    session.lock(
+        root,
+        {
+            plain: frozenset({plain / "proved/out"}),
+            verifier_target: frozenset({verifier_target / "release/verifier"}) if index else frozenset(),
+        },
+    )
+    return session
+
+
+def bench(a, tmp):
+    try:
+        return build_session(a, tmp).measure()
     finally:
         chmod_writable(tmp)
+
+
+def canonical(data):
+    return json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False).encode() + b"\n"
+
+
+def source_record(staged, base, index):
+    """Names the staged checkout: every file by one digest, and those that a patch may change one by one."""
+    names = {path.relative_to(base).as_posix(): observed for path, observed in staged.items()}
+    lines = "".join(f"{names[name]}  {name}\n" for name in sorted(names))
+    fast = {f"proved/fast/{f}.rs" for f in ("par", "simd", "simd_clmul", "heap")}
+    return dict(
+        file_count=len(names),
+        tree_sha256=hashlib.sha256(lines.encode()).hexdigest(),
+        editable={k: v for k, v in names.items() if (k.startswith("verifier/src/") if index else k in fast)},
+    )
+
+
+def policy_record(index):
+    return dict(
+        fp2_schema=FP2_SCHEMA,
+        batch=INDEX_BATCH if index else FV_BATCH,
+        files_sha256=FILES_SHA256,
+        corpus_sha256=CORPUS_SHA256,
+        flags=FLAGS,
+    )
+
+
+def cpu_record(machine=None, cpuinfo=None):
+    text = Path("/proc/cpuinfo").read_text() if cpuinfo is None else cpuinfo
+    features = CPU_FEATURES & set(re.findall(r"[A-Za-z0-9_]+", text))
+    return dict(machine=machine or os.uname().machine, features=sorted(features))
+
+
+def make_manifest(profile, source, blobs, ref, refusals, rejected, qualified):
+    """The manifest's bytes. It holds no time, path or name of a host, so equal bytes are equally qualified."""
+    return canonical(
+        dict(
+            kind=MANIFEST_KIND,
+            schema=SPLIT_SCHEMA,
+            profile=profile,
+            driver_sha256=digest(Path(__file__).resolve()),
+            source=source,
+            policy=policy_record(profile == "verifier-indexer"),
+            cpu=cpu_record(),
+            files={k: dict(size=len(v), sha256=hashlib.sha256(v).hexdigest()) for k, v in blobs.items()},
+            oracle=dict(lines=ref, refusals=refusals),
+            candidate_refusals=rejected,
+            qualified=qualified,
+        )
+    )
+
+
+def read_regular(folder, name, limit):
+    """All bytes of a plain file in the open directory folder. No link is followed, and no more than limit is read."""
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_NOCTTY | os.O_CLOEXEC
+    with os.fdopen(os.open(name, flags, dir_fd=folder), "rb", buffering=0) as file:
+        about = os.fstat(file.fileno())
+        if not stat.S_ISREG(about.st_mode) or about.st_nlink != 1:
+            raise Failure("bundle entry is no plain file: " + name, 4)
+        if not 0 < about.st_size <= limit:
+            raise Failure("bundle entry has a wrong size: " + name, 4)
+        data = bytearray()
+        while len(data) <= about.st_size:
+            chunk = file.read(min(1 << 20, about.st_size + 1 - len(data)))
+            if not chunk:
+                break
+            data += chunk
+        after = os.fstat(file.fileno())
+        if len(data) != about.st_size or (about.st_mtime_ns, about.st_ctime_ns, about.st_nlink, about.st_size) != (
+            after.st_mtime_ns,
+            after.st_ctime_ns,
+            after.st_nlink,
+            after.st_size,
+        ):
+            raise Failure("bundle entry changed while it was read: " + name, 4)
+        return bytes(data)
+
+
+def read_bundle(path, profile, expected):
+    """A bundle's manifest and files, all read once into memory and checked against the caller's digest."""
+    limits = BUNDLE_LIMITS[profile]
+    wanted = {MANIFEST, *limits}
+
+    def listed(folder):
+        names = set()
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                names.add(entry.name)
+                if entry.name not in wanted:
+                    raise Failure("unexpected entry in bundle", 4)
+        return names
+
+    try:
+        folder = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        try:
+            # The manifest comes first: the caller's digest speaks for the profile, and so for the names.
+            text = read_regular(folder, MANIFEST, MANIFEST_LIMIT)
+            if hashlib.sha256(text).hexdigest() != expected:
+                raise Failure("manifest digest mismatch", 4)
+            manifest = parse_manifest(text, profile)
+            if listed(folder) != wanted:
+                raise Failure("missing entry in bundle", 4)
+            blobs = {}
+            for name, limit in limits.items():
+                blobs[name] = data = read_regular(folder, name, limit)
+                if manifest["files"][name] != dict(size=len(data), sha256=hashlib.sha256(data).hexdigest()):
+                    raise Failure("bundle digest mismatch: " + name, 4)
+            if listed(folder) != wanted:
+                raise Failure("bundle changed while it was read", 4)
+        finally:
+            os.close(folder)
+    except OSError as e:
+        raise Failure(f"bundle can't be read: {e.strerror}", 4) from e
+    return manifest, blobs
+
+
+def parse_manifest(text, profile):
+    """Checks a manifest's form, and all in it that doesn't need the staged checkout."""
+    try:
+        m = json.loads(text)
+        same = canonical(m) == text  # also refuses second keys, NaN and other spellings
+    except (ValueError, RecursionError) as e:
+        raise Failure("manifest is malformed", 4) from e
+    keys = "kind schema profile driver_sha256 source policy cpu files oracle candidate_refusals qualified"
+    if not same or not isinstance(m, dict) or set(m) != set(keys.split()):
+        raise Failure("manifest is malformed", 4)
+    index = profile == "verifier-indexer"
+    if type(m["schema"]) is not int or (m["kind"], m["schema"], m["profile"]) != (MANIFEST_KIND, SPLIT_SCHEMA, profile):
+        raise Failure("manifest is for another profile or schema", 4)
+    if m["driver_sha256"] != digest(Path(__file__).resolve()):
+        raise Failure("manifest is from another driver", 4)
+    if m["policy"] != policy_record(index):
+        raise Failure("manifest is from another policy", 4)
+    if m["cpu"] != cpu_record():
+        raise Failure("manifest is from another kind of processor", 4)
+    files, oracle, qualified = m["files"], m["oracle"], m["qualified"]
+    if not isinstance(files, dict) or set(files) != set(BUNDLE_LIMITS[profile]):
+        raise Failure("manifest inventory mismatch", 4)
+    flags = {"alike_ok"} if index else {"alike_ok", "same_simd_ok"}
+    if (
+        not isinstance(qualified, dict)
+        or set(qualified) != flags
+        or any(type(x) is not int or x not in (0, 1) for x in qualified.values())
+        or qualified.get("same_simd_ok", 1) != 1
+    ):
+        raise Failure("manifest lacks a qualification", 4)
+    if (
+        not isinstance(oracle, dict)
+        or set(oracle) != {"lines", "refusals"}
+        or not isinstance(oracle["lines"], list)
+        or len(oracle["lines"]) < 3
+        or not all(isinstance(line, str) for line in oracle["lines"])
+    ):
+        raise Failure("manifest lacks the oracle's answers", 4)
+    for refusals in (oracle["refusals"], m["candidate_refusals"]):
+        if not isinstance(refusals, dict) or not all(
+            isinstance(x, str) and x.startswith("NO:") for x in refusals.values()
+        ):
+            raise Failure("manifest lacks a refusal", 4)
+    return m
+
+
+def qualify(a, tmp):
+    """Every check of bench() but the timed batches. Returns the manifest, the bundle's files and the metrics."""
+    try:
+        session = build_session(a, tmp)
+        runner, root, index = session.runner, tmp / "source", session.index
+        before = session.gate()
+        if index:
+            session.circuit()
+        session.close(before)
+
+        sealed = dict(candidate=session.cmd[0])
+        if index:
+            sealed["program"] = session.suite_dir / "circuit/program"
+        blobs = {}
+        for name, path in sealed.items():
+            blobs[name] = data = path.read_bytes()
+            if hashlib.sha256(data).hexdigest() != runner.pins[path]:
+                raise Failure("integrity mismatch: " + path.name, 4)
+            if not 0 < len(data) <= BUNDLE_LIMITS[a.profile][name]:
+                raise Failure("too large to export: " + name)
+        if any(SOURCE_MARK in line for line in session.ref):
+            raise Failure("oracle's lines hold the mark of the checkout")
+        staged = {path: runner.pins[path] for path in session.staged}
+        session.result["altered_rejected"] = len(before)
+        flags = {k: session.result[k] for k in ("alike_ok", "same_simd_ok") if k in session.result}
+        kept = "fp2_schema corpus_cases honest_verified differential_identical altered_rejected build_wall_s"
+        metrics = {**{k: session.result[k] for k in kept.split()}, **flags}
+        manifest = make_manifest(
+            a.profile,
+            source_record(staged, root, index),
+            blobs,
+            [line.replace(str(root), SOURCE_MARK) for line in session.ref],
+            session.refusals,
+            before,
+            flags,
+        )
+        if len(manifest) > MANIFEST_LIMIT:
+            raise Failure("too large to export: " + MANIFEST)
+        if time.monotonic() > runner.deadline:
+            raise Failure("total timeout", 124)
+        return manifest, blobs, metrics
+    finally:
+        chmod_writable(tmp)
+
+
+def publish(manifest, blobs, target):
+    """Writes a bundle beside target and moves it there whole. The parent must be the caller's alone."""
+    if os.path.lexists(target):
+        raise Failure("export exists already", 2)
+    partial = Path(tempfile.mkdtemp(prefix=".fp2-partial-", dir=target.parent))
+    try:
+        for name, data in {**blobs, MANIFEST: manifest}.items():
+            with open(partial / name, "xb") as file:
+                file.write(data)
+                file.flush()
+                os.fsync(file.fileno())
+            (partial / name).chmod(0o444)  # not executable: no one should run it from here
+        partial.chmod(0o555)
+        os.rename(partial, target)
+    except BaseException:
+        chmod_writable(partial)
+        shutil.rmtree(partial, ignore_errors=True)
+        raise
+
+
+def place(runner, folder, name, data, mode):
+    """Writes bytes that were checked in memory to private scratch, and pins them."""
+    folder.mkdir(parents=True)
+    path = folder / name
+    with open(path, "xb") as file:
+        file.write(data)
+    path.chmod(mode)
+    folder.chmod(0o500)
+    runner.pins[path] = hashlib.sha256(data).hexdigest()
+    return path
+
+
+def time_bundle(a, tmp):
+    """Times a qualified binary between both gates. It builds nothing, and launches nothing that it hasn't checked."""
+    index = a.profile == "verifier-indexer"
+    root = tmp / "source"
+    try:
+        runner = Runner(a.timeout, tmp, root)
+        manifest, blobs = read_bundle(a.bundle, a.profile, a.manifest_sha256)
+        if a.require_alike and manifest["qualified"]["alike_ok"] != 1:
+            raise Failure("bundle was qualified without alike.sh", 4)
+        staged = frozen(ROOT, index, root)
+        if manifest["source"] != source_record(staged, root, index):
+            raise Failure("bundle is from another source", 4)
+        runner.pins.update(staged)
+        chmod_readonly(root)
+        runner.pin_tree(root)
+        x = prepare(tmp, root)
+        for altered, refusals in ((False, manifest["oracle"]["refusals"]), (index, manifest["candidate_refusals"])):
+            if set(refusals) != {label for label, _, _ in cases(x, altered)}:
+                raise Failure("manifest lacks a refusal", 4)
+        f, v = commands(x, root)
+        for base in (x, f[2]):
+            runner.pin_tree(base)
+        cmd = v if index else f
+        # The same names below scratch as in a combined run, so that the candidate sees the same arguments.
+        cmd[0] = place(runner, tmp / "candidate", (V if index else FV).name, blobs["candidate"], 0o500)
+        if index:
+            place(runner, tmp / "suite/circuit", "program", blobs["program"], 0o400)
+        ref = [line.replace(SOURCE_MARK, str(root)) for line in manifest["oracle"]["lines"]]
+        result = counters(a)
+        del result["alike_ok"]  # the qualification's to report
+        session = Session(a, tmp, runner, index, x, cmd, ref, manifest["oracle"]["refusals"], result)
+        session.qualified_refusals = manifest["candidate_refusals"]
+        session.lock(root, {})
+        result = session.measure()
+        if read_bundle(a.bundle, a.profile, a.manifest_sha256) != (manifest, blobs):
+            raise Failure("bundle changed", 4)
+        return manifest, result
+    finally:
+        chmod_writable(tmp)
+
+
+def report(a, manifest_sha256, candidate_sha256, metrics):
+    return dict(
+        fp2_split_schema=SPLIT_SCHEMA,
+        stage=a.stage,
+        profile=a.profile,
+        manifest_sha256=manifest_sha256,
+        candidate_sha256=candidate_sha256,
+        metrics=metrics,
+    )
 
 
 class Parser(argparse.ArgumentParser):
@@ -905,20 +1262,47 @@ def main(argv=None):
         p.add_argument("--require-alike", action="store_true")
         p.add_argument("--json", action="store_true")
         p.add_argument("--work-dir", type=Path)
+        p.add_argument("--stage", choices=["qualify", "time"])
+        p.add_argument("--export", type=Path)
+        p.add_argument("--bundle", type=Path)
+        p.add_argument("--manifest-sha256")
         a = p.parse_args(argv)
         if a.reps > 100 or min(a.threads, a.reps, a.timeout) <= 0 or a.warmup < 0 or not math.isfinite(a.timeout):
             p.error("invalid benchmark bounds")
         work = (a.work_dir or Path(tempfile.gettempdir())).resolve()
         if work.is_relative_to(ROOT):
             p.error("scratch must be outside checkout")
+        if (a.export is not None) != (a.stage == "qualify"):
+            p.error("--export goes with --stage qualify, which needs it")
+        if (a.bundle is not None) != (a.stage == "time") or (a.manifest_sha256 is not None) != (a.stage == "time"):
+            p.error("--bundle and --manifest-sha256 go with --stage time, which needs both")
+        if a.manifest_sha256 is not None and not re.fullmatch("[0-9a-f]{64}", a.manifest_sha256):
+            p.error("--manifest-sha256 must be 64 lowercase hex digits")
+        if a.export is not None:
+            a.export = a.export.parent.resolve() / a.export.name
+            if not a.export.name or a.export.is_relative_to(ROOT) or not a.export.parent.is_dir():
+                p.error("export must be a new folder outside checkout, in one that exists")
+            if os.path.lexists(a.export):
+                p.error("export exists already")
         start = time.monotonic()
         with tempfile.TemporaryDirectory(prefix="fp2-", dir=work) as tmp:
             try:
-                result = bench(a, Path(tmp))
+                if a.stage == "qualify":
+                    manifest, blobs, metrics = qualify(a, Path(tmp))
+                elif a.stage == "time":
+                    manifest, metrics = time_bundle(a, Path(tmp))
+                    result = report(a, a.manifest_sha256, manifest["files"]["candidate"]["sha256"], metrics)
+                else:
+                    result = bench(a, Path(tmp))
             finally:
                 frozen(ROOT, a.profile == "verifier-indexer")
         if time.monotonic() - start > a.timeout:
             raise Failure("total timeout", 124)
+        if a.stage == "qualify":
+            # Only now has every check passed, the last one on the checkout included.
+            publish(manifest, blobs, a.export)
+            sums = [hashlib.sha256(x).hexdigest() for x in (manifest, blobs["candidate"])]
+            result = report(a, *sums, metrics)
         print(json.dumps(result, allow_nan=False, separators=(",", ":")))
         return 0
     except Exception as e:
