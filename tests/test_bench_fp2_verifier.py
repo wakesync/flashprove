@@ -20,6 +20,7 @@ from unittest.mock import Mock, patch
 
 from scripts import bench_fp2_verifier as b
 
+REFUSE = "echo 'NO: line 1 (work, ): the proof of work fails'; exit 1"
 FAST = "proved-fast"
 INDEX = "verifier-indexer"
 COMMON = """fp2_schema build_wall_s peak_rss_kib verify_wall_s verify_wall_min_s verify_wall_max_s
@@ -846,7 +847,7 @@ sys.exit(6)
                     b.base_verifier_sources(self.tmp)
                 self.assertEqual(caught.exception.code, 4)
 
-    def fuzz(self, candidate, index=True, seed="test", oracle_script="echo 'NO: refused'; exit 1"):
+    def fuzz(self, candidate, index=True, seed="test", oracle_script=REFUSE):
         """The differential stage on stand-ins. Each gets the proof's path last."""
         sub = Path(tempfile.mkdtemp(dir=self.tmp))
         runner = b.Runner(30, sub, sub)
@@ -868,7 +869,7 @@ sys.exit(6)
 
     def test_differential_counts(self):
         for index in (True, False):
-            refusals, count = self.fuzz("echo 'NO: refused'; exit 1", index)
+            refusals, count = self.fuzz(REFUSE, index)
             random_ones = [x for x in refusals if x.startswith("rand_proof_")]
             self.assertEqual(len(random_ones), b.DIFF_FUZZ_COUNT)
             self.assertEqual(len({x.rsplit("_", 1)[1] for x in random_ones}), b.DIFF_FUZZ_COUNT)
@@ -877,8 +878,8 @@ sys.exit(6)
         self.assertGreaterEqual(b.DIFF_FUZZ_COUNT, 300)
 
     def test_differential_seed_varies_offsets(self):
-        r1, _ = self.fuzz("echo 'NO: refused'; exit 1", True, seed="seed-one")
-        r2, _ = self.fuzz("echo 'NO: refused'; exit 1", True, seed="seed-two")
+        r1, _ = self.fuzz(REFUSE, True, seed="seed-one")
+        r2, _ = self.fuzz(REFUSE, True, seed="seed-two")
         o1 = {x.rsplit("_", 1)[1] for x in r1 if x.startswith("rand_proof_")}
         o2 = {x.rsplit("_", 1)[1] for x in r2 if x.startswith("rand_proof_")}
         self.assertNotEqual(o1, o2)
@@ -899,11 +900,119 @@ sys.exit(6)
         offset = dict(b.TARGETED_PROOF_MUTATIONS)["merkle sibling early 421"]
         candidate = (
             f"[ \"$(cmp -l \"$1\" {good} 2>&1 | awk '{{print $1}}')\" = {offset + 1} ] && {{ echo YES; exit 0; }}; "
-            "echo 'NO: refused'; exit 1"
+            + REFUSE
         )
         with self.assertRaisesRegex(b.Failure, "REJECTED_VACUOUS.*merkle sibling early 421") as caught:
             self.fuzz(candidate)
         self.assertEqual(caught.exception.code, 4)
+
+    def test_pow_tampers_leave_one_fault(self):
+        proof = (b.ROOT / "examples/stored/given/proof").read_bytes()
+        before, bits, name = b.STORED_LAST_TOSS
+        before, name = bytes.fromhex(before), bytes.fromhex(name)
+        last = (512 << bits) - 1
+
+        def works(nonce):  # transcript.rs, toss()
+            passes = lambda v: b.pow_value(before, v) % (1 << bits) == 0
+            return nonce <= last and passes(nonce) or nonce == last and not any(map(passes, range(last)))
+
+        self.assertTrue(works(int.from_bytes(proof[-8:], "little")))
+        tampers = dict(b.pow_tampers(proof, before, bits, name))
+        self.assertEqual(
+            {x.removeprefix("pow-only ") for x in tampers}, {"fails", "a bit too few", "out of range", "search not empty"}
+        )
+        for label, changed in tampers.items():
+            self.assertEqual(changed[:-8], proof[:-8], label)
+            self.assertFalse(works(int.from_bytes(changed[-8:], "little")), label)
+        few = b.pow_value(before, int.from_bytes(tampers["pow-only a bit too few"][-8:], "little"))
+        self.assertEqual(few % (1 << bits - 1), 0)
+        far = int.from_bytes(tampers["pow-only out of range"][-8:], "little")
+        self.assertTrue(far > last and b.pow_value(before, far) % (1 << bits) == 0)
+        # A probe on another proof, or behind another transcript, isn't sound.
+        for args in [(proof[:-1] + b"\1", before, bits, name), (proof, name, bits, name), (proof, before, bits, before)]:
+            with self.assertRaisesRegex(b.Failure, "doesn't fit"):
+                b.pow_tampers(*args)
+
+    def test_differential_rejects_a_lost_proof_of_work(self):
+        # Each candidate accepts one PoW-only probe and refuses all else as the oracle does.
+        proof = (b.ROOT / "examples/stored/given/proof").read_bytes()
+        before, bits, name = b.STORED_LAST_TOSS
+        tampers = b.pow_tampers(proof, bytes.fromhex(before), bits, bytes.fromhex(name))
+        for index in (True, False):
+            for label, changed in tampers:
+                end = changed[-8:].hex()
+                same = f"cmp -s -n {len(proof) - 8} \"$1\" {b.ROOT}/examples/stored/given/proof"
+                tail = "$(tail -c 8 \"$1\" | od -An -tx1 | tr -d ' \\n')"
+                candidate = f"{same} && [ \"{tail}\" = {end} ] && {{ echo YES; exit 0; }}; {REFUSE}"
+                with self.subTest(label, index=index), self.assertRaisesRegex(
+                    b.Failure, "REJECTED_VACUOUS: candidate accepted.*" + label
+                ) as caught:
+                    self.fuzz(candidate, index)
+                self.assertEqual(caught.exception.code, 4)
+
+    def test_pow_probe_wants_the_reason(self):
+        # Refused, but by some other check: the proof of work itself went unseen.
+        with self.assertRaisesRegex(b.Failure, "REJECTED_VACUOUS: candidate missed the proof of work") as caught:
+            self.fuzz("echo 'NO: line 9 (open, ): the proof ends too soon'; exit 1")
+        self.assertEqual(caught.exception.code, 4)
+        # An oracle that refuses for another reason, or at another line, shows an unsound probe, not a bad candidate.
+        with self.assertRaisesRegex(b.Failure, "unsound probe") as caught:
+            self.fuzz(REFUSE, oracle_script="echo 'NO: refused'; exit 1")
+        self.assertEqual(caught.exception.code, 1)
+        said = "NO: line 64 (work, layer0): the proof of work fails"
+        b.check_pow_refusal("x", said, said, "line 64 (work,")
+        with self.assertRaisesRegex(b.Failure, "unsound probe"):
+            b.check_pow_refusal("x", said, said, "line 6 (work,")
+
+    def test_spoil_plan_covers_each_kind_of_line(self):
+        program = self.tmp / "program"
+        kinds = list(b.POW_OPS)
+        ops = [{"op": x, "who": "pv", ("bits" if x == "work" else "work"): 2} for x in kinds]
+        idle = [{"op": "work", "who": "pv", "bits": 0}, {"op": "sumcheck", "who": "p", "work": 2}]
+        program.write_text("\n".join(json.dumps(x) for x in [{"format": 4}, *idle, *ops]) + "\n")
+        plan = b.spoil_plan(program, b.child_rng(b.derive_seed("a"), b"x"))
+        self.assertEqual([(op, line) for op, line, _ in plan], [(op, i + 4) for i, op in enumerate(kinds)])
+        self.assertTrue(all(turn < b.POW_OPS[op] for op, _, turn in plan))
+        program.write_text("\n".join(json.dumps(x) for x in [{"format": 4}, *ops[1:]]) + "\n")
+        with self.assertRaisesRegex(b.Failure, "no line with work"):
+            b.spoil_plan(program, b.child_rng(b.derive_seed("a"), b"x"))
+
+    def test_private_folder_for_each_run(self):
+        homes = self.tmp / "homes"
+        self.runner.isolate(homes)
+        memo = self.executable(
+            f"for v in {' '.join(b.PRIVATE_VARIABLES)}; do\n"
+            '  eval "d=\\$$v"; [ -d "$d" ] || exit 8; [ ! -e "$d/memo-$v" ] || exit 9\n'
+            '  : > "$d/memo-$v" || exit 7\n'
+            'done; mkdir "$HOME/locked"; : > "$HOME/locked/x"; chmod 500 "$HOME/locked"; echo "$HOME"'
+        )
+        seen = set()
+        # The timed path, the bracketed path and the threaded path; a caller's environment can't undo it.
+        for run in (self.runner.run, self.runner.run_batch_item, self.runner.run_unpinned) * 2:
+            rc, text, _ = run([memo], check=False, env_override={"TMPDIR": str(self.tmp)})
+            self.assertEqual(rc, 0, text)
+            home = Path(text.strip())
+            self.assertEqual(home.parent, homes)
+            self.assertFalse(home.exists())
+            seen.add(home)
+        self.assertEqual(len(seen), 6)
+        self.assertEqual(list(homes.iterdir()), [])
+        # It goes when the run fails or times out, too.
+        for cmd, budget in ((["false"], 5), (["sleep", "9"], 0.2)):
+            with self.assertRaises(b.Failure):
+                self.runner.run(cmd, budget=budget)
+            self.assertEqual(list(homes.iterdir()), [])
+
+    def test_private_folder_escape_fails(self):
+        self.runner.isolate(self.tmp / "homes")
+        for run in (self.runner.run, self.runner.run_batch_item):
+            with self.assertRaisesRegex(b.Failure, "private folders changed") as caught:
+                run([self.executable(': > "$HOME/../memo"')])
+            self.assertEqual(caught.exception.code, 4)
+            with self.assertRaisesRegex(b.Failure, "private folders changed"):
+                self.runner.run(["true"])
+            (self.tmp / "homes/memo").unlink()
+        self.runner.run(["true"])
 
     def test_fresh_verifier_output_oracle_and_normalize(self):
         case = {

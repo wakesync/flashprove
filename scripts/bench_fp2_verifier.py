@@ -15,10 +15,8 @@ check removal (P0-2):
   freshly late-mutated invalid proofs (excluding static examples/stored from
   the timed metric so fixture-fingerprinting patches gain zero speedup).
 - proved-fast times randomized requests and freshly mutated invalid proofs
-  against the plain fv oracle. LIMIT: its valid proof is still the stored one.
-  fv takes only programs lowered by Lean, which a Witness lacks, and the CPU
-  prover needs over 8 minutes on one core for a proof of that size. So a patch to
-  proved/fast/ that recognizes stored proof bytes isn't excluded by timing here.
+  against the plain fv oracle, but its valid proof is the stored one: see
+  "proved-fast limitation" below.
 - Post-build differential fuzzing stage runs >= 300 randomly placed single-byte
   proof mutations (fresh CSPRNG seed per replay) PLUS targeted mutations
   covering every cryptographic check category (Merkle/commitment sibling paths
@@ -27,6 +25,43 @@ check removal (P0-2):
   trailing bytes, foreign proof, commitment heads/tails, requests/receipts
   instance binding, names, and program) plus fresh-proof mutations. Any false
   accept or verdict divergence fails closed with REJECTED_VACUOUS (exit 4).
+- PoW-only probes: a flipped byte ahead of a toss also changes every later coin,
+  so a verifier without the proof-of-work check still refuses it, by a later
+  check. These probes leave the proof of work as the only fault:
+  * the last nonce, after which no coin is used, is replaced by one that fails,
+    one that passes a bit too few, one that passes but is out of range, and the
+    last in range though a smaller one passes (stored proof, both profiles, and
+    each fresh proof);
+  * for verifier-indexer a spoiled build of the frozen cpu/prove sends a failing
+    nonce at one random toss of each kind of line (POW_OPS) and proves honestly
+    from there on. A patch that drops the check on some lines of a kind only is
+    caught by chance, not surely.
+  The oracle must refuse each for its proof of work, and so must the candidate.
+
+Isolation between runs: once the scratch is locked, each subprocess (all timed
+ones included) gets a new private HOME, TMPDIR, TEMP, TMP, CARGO_HOME and XDG_*
+folder, made just before it starts and deleted right after it ends, both off the
+clock. Anything left beside it fails with exit 4. LIMIT: this only redirects the
+environment. A candidate that writes to an absolute path such as /tmp/x or
+/dev/shm/x can still read it in a later run, and this driver doesn't detect that.
+Closing it takes file system isolation from outside. A jailed Firecracker
+Witness guest that is discarded after its job keeps such files from outliving the
+job, but all reps of a job share that guest. So within a job it also takes a /tmp
+of its own for each process, or static checks that refuse file access in a patch.
+
+proved-fast limitation: its valid proof material is stored, not proved afresh.
+fv takes only programs lowered by Lean, and a Witness has no Lean, so there is no
+lowered program for a fresh tick circuit; and a fresh proof of the stored program
+takes the CPU prover over 8 minutes on one core, most of the time limit. So:
+- What the differential probes here do guarantee: the candidate's verdicts and
+  output equal the plain build's on random requests, and its refusals equal the
+  plain build's on >= 300 random, the targeted and the PoW-only alterations.
+- What they don't: that the timing is free of recognition. A patch to proved/fast/
+  that knows the stored proof's bytes, and does the work for all others, gives
+  equal verdicts and a false speedup. Against that stand only the static checks on
+  proved/fast/ and review of the patch. A Witness guest discarded after its job
+  keeps jobs from leaving anything to each other, but doesn't detect this.
+- Only fresh proofs, as verifier-indexer has, would exclude it by measurement.
 
 Shared versioned output contract (fp2_schema: 1), flat numeric single-line JSON:
 - Common keys (both profiles): fp2_schema, bench_reps, pinned, j1_cpus, j8_cpus,
@@ -125,6 +160,47 @@ TARGETED_PROOF_MUTATIONS = (
     ("sumcheck algebraic tail", 1780474),
     ("proof final byte", -1),
 )
+
+# A refusal by either oracle for a proof of work: transcript.rs:149, proved/src/steps.rs:60.
+POW_REASON = "proof of work fails"
+POW_ONLY = "pow-only"
+# Where a program would look for a folder that outlives it. Each subprocess has its own: Runner.isolate().
+PRIVATE_VARIABLES = (
+    "HOME",
+    "TMPDIR",
+    "TEMP",
+    "TMP",
+    "CARGO_HOME",
+    "XDG_CACHE_HOME",
+    "XDG_STATE_HOME",
+    "XDG_CONFIG_HOME",
+    "XDG_DATA_HOME",
+    "XDG_RUNTIME_DIR",
+)
+# examples/stored/given/proof (pinned by corpus_digest): the transcript ahead of the last nonce, its bits of work,
+# and the batch's name behind it. pow_tampers() checks that these fit.
+STORED_LAST_TOSS = (
+    "4e135577a29589352a41c6923bc4e518e7a9fd5dbf6a4c45b402eb16e155dc13",
+    2,
+    "24a7d76d2b239ac8ce4a4221dd50c16e6f428fe2b5d00c5661f086d88f8e31ca",
+)
+# The kinds of line that toss with work in a tick's program, and from how many of their first tosses one is drawn.
+POW_OPS = {"work": 1, "sumcheck": 3, "lanes": 3, "bitfold": 3, "bitopen": 1, "bitend": 3}
+# The spoiled prover: at one toss it sends the least nonce that fails. Later coins follow from it, as in an honest proof.
+SPOILER = """
+inline void spoiled_work(int bits) {
+  static i64 line, turn;
+  if (line != line_number) line = line_number, turn = 0;
+  if (line != atoll(getenv("SPOIL_LINE")) || turn++ != atoll(getenv("SPOIL_TURN"))) return transcript.work(bits);
+  if (!bits) fail("no work to spoil");
+  transcript.flush();
+  u64 v = 0;
+  while (item<u64>(H(transcript.s + little(8, v), WORK), 0) % (1ull << bits) == 0) v++;
+  transcript.proof += little(8, v);
+  transcript.toss(little(8, v));
+}
+"""
+SPOILED_CALLS = {"turns.cpp": 1, "arithmetic.cpp": 1, "binary.cpp": 2}
 
 FLAGS = {
     "proved/flags": "0482a97306e5e73ea06c604c5e9ce492e90610e79a8cf4e39b7e320e208098f3",
@@ -273,6 +349,55 @@ def child_rng(master_seed, tag):
     return random.Random(hashlib.sha256(master_seed + b":" + tag).digest())
 
 
+def tagged_hash(data, tag):
+    """verifier/src/hash.rs, hash()."""
+    return hashlib.blake2b(data + (bytes((0, tag + 128)) if len(data) % 2 else bytes((tag,)))).digest()[:32]
+
+
+def chained(state, name, data):
+    return tagged_hash(state + len(name).to_bytes(4, "little") + name + data, 2)
+
+
+def pow_value(state, nonce):
+    return int.from_bytes(tagged_hash(state + nonce.to_bytes(8, "little"), 44)[:8], "little")
+
+
+def pow_tampers(proof, before, bits, name):
+    """Copies of a valid proof whose only fault is the last proof of work.
+
+    before is the transcript ahead of the last nonce, and name the batch's name behind it. The nonce is the proof's
+    end, and no coin is read after it, so all else still holds.
+    """
+    if chained(chained(before, b"c", proof[-8:]), b"drawn", b"") != name:
+        raise Failure("the last toss doesn't fit the proof")
+    odds, last = 1 << bits, (512 << bits) - 1
+    if bits < 1 or int.from_bytes(proof[-8:], "little") > last:
+        raise Failure("no last proof of work")
+    nonces = {
+        "fails": next(v for v in range(last) if pow_value(before, v) % 2),
+        "a bit too few": next(v for v in range(last) if pow_value(before, v) % odds == odds // 2),
+        "out of range": next(v for v in range(last + 1, 1 << 40) if pow_value(before, v) % odds == 0),
+    }
+    if pow_value(before, last) % odds:
+        nonces["search not empty"] = last
+    return [(f"{POW_ONLY} {label}", proof[:-8] + v.to_bytes(8, "little")) for label, v in nonces.items()]
+
+
+def spoil_plan(program, rng):
+    """One random toss with work for each kind of line, as (op, line number, turn)."""
+    lines = {op: [] for op in POW_OPS}
+    for number, text in enumerate(program.read_text().splitlines(), 1):
+        if number > 1 and '"work"' in text:
+            line = json.loads(text)
+            op = line["op"]
+            bits = line.get("bits" if op == "work" else "work")
+            if op in lines and line.get("who") == "pv" and isinstance(bits, int) and bits > 0:
+                lines[op].append(number)
+    if not all(lines.values()):
+        raise Failure("no line with work of some kind")
+    return [(op, rng.choice(lines[op]), rng.randrange(turns)) for op, turns in POW_OPS.items()]
+
+
 class Failure(Exception):
     def __init__(self, message, code=1):
         super().__init__(message)
@@ -381,6 +506,34 @@ def build_base_verifier(runner, source_root, staged_root, tmp):
                 shutil.rmtree(tree)
 
 
+def build_spoiled_prover(runner, root, tmp):
+    """Builds cpu/prove again with SPOILER, from a copy beside the staged tree. Most objects are kept as they are."""
+    base = tmp / "spoiled-source"
+    cpu = base / "cpu"
+    base.mkdir()
+    try:
+        shutil.copytree(root / "cpu", cpu)
+        chmod_writable(cpu)
+        for name in ("third_party", "prover", "VERSION"):  # The Makefile looks at these.
+            if (root / name).exists():
+                (base / name).symlink_to(root / name)
+        header = cpu / "machine.h"
+        header.write_text(header.read_text() + SPOILER)
+        for name, count in SPOILED_CALLS.items():
+            text = (cpu / name).read_text()
+            if text.count("transcript.work(op.num(") != count:
+                raise Failure("the prover's proofs of work are elsewhere: " + name)
+            (cpu / name).write_text(text.replace("transcript.work(op.num(", "spoiled_work(op.num("))
+            (cpu / name.replace(".cpp", ".o")).unlink()
+        (cpu / "prove").unlink()
+        # -o: the header's only change is a new function, which the other objects don't call.
+        run = ["make", "-C", str(cpu), "-o", "machine.h", "-j", str(len(affinity(3))), "prove"]
+        runner.run(run, budget=240)
+        return runner.seal(cpu / "prove", "spoiled-prover")
+    finally:
+        shutil.rmtree(base)
+
+
 def chmod_readonly(base, writable_dirs=(), writable_files=()):
     w_dirs = {p.resolve() for p in writable_dirs}
     w_files = {p.resolve() for p in writable_files}
@@ -468,6 +621,9 @@ class Runner:
         self.pins = {}
         self.trees = {}
         self.rss = 0
+        self.homes = None  # see isolate()
+        self.live_homes = set()
+        self.homes_lock = threading.Lock()
         self.env = dict(
             os.environ,
             PYTHONPATH=str(root),
@@ -476,6 +632,8 @@ class Runner:
             RUSTUP_HOME=os.environ.get("RUSTUP_HOME", str(Path.home() / ".rustup")),
             HOME=str(tmp),
             TMPDIR=str(tmp),
+            TEMP=str(tmp),
+            TMP=str(tmp),
             CARGO_HOME=str(tmp / "cargo"),
             XDG_CACHE_HOME=str(tmp / "cache"),
             XDG_STATE_HOME=str(tmp / "state"),
@@ -520,6 +678,9 @@ class Runner:
     def check(self):
         if self.logs_dir.is_symlink() or not self.logs_dir.is_dir() or any(self.logs_dir.iterdir()):
             raise Failure("fixture tree changed", 4)
+        if self.homes is not None:
+            with self.homes_lock:
+                self.check_homes()
         for base, (files, allowed, dirs) in self.trees.items():
             if base.is_symlink() or not base.is_dir() or set(base.rglob("*")) != files:
                 raise Failure("fixture tree changed", 4)
@@ -540,7 +701,37 @@ class Runner:
             elif digest(path) != expected:
                 raise Failure("integrity mismatch: " + path.name, 4)
 
+    def isolate(self, homes):
+        """From here on, each subprocess gets a folder of its own in `homes`, deleted when it ends."""
+        homes.mkdir(mode=0o700)
+        self.homes = homes
+
+    def check_homes(self):
+        """Nothing but the folders of running subprocesses may be there. Call it under homes_lock."""
+        if self.homes.is_symlink() or not self.homes.is_dir() or set(self.homes.iterdir()) != self.live_homes:
+            raise Failure("private folders changed", 4)
+
     def _exec(self, cmd, cpus=None, budget=30, check=True, env_override=None, thread_safe_affinity=False):
+        """Times the subprocess alone: its private folder is made before the clock starts, and deleted after it stops."""
+        if self.homes is None:
+            return self._spawn(cmd, cpus, budget, check, env_override, thread_safe_affinity)
+        with self.homes_lock:
+            self.check_homes()
+            home = Path(tempfile.mkdtemp(dir=self.homes))
+            self.live_homes.add(home)
+        try:
+            private = dict.fromkeys(PRIVATE_VARIABLES, str(home))
+            return self._spawn(cmd, cpus, budget, check, {**(env_override or {}), **private}, thread_safe_affinity)
+        finally:
+            with self.homes_lock:
+                self.live_homes.discard(home)
+                if home.is_dir() and not home.is_symlink():
+                    chmod_writable(home)
+                    shutil.rmtree(home, ignore_errors=True)
+                if sys.exc_info()[0] is None:
+                    self.check_homes()  # also finds what could not be deleted
+
+    def _spawn(self, cmd, cpus, budget, check, env_override, thread_safe_affinity):
         start = time.monotonic()
         end = min(start + budget, self.deadline)
         if end <= start:
@@ -674,6 +865,9 @@ def cases(x, index):
         changed = bytearray(data)
         changed[pos] ^= 1
         yield label, proof, bytes(changed)
+    before, bits, name = STORED_LAST_TOSS
+    for label, changed in pow_tampers(data, bytes.fromhex(before), bits, bytes.fromhex(name)):
+        yield label, proof, changed
     yield "short", proof, data[:-1]
     yield "trailing", proof, data + b"junk"
     yield "foreign proof", proof, (x / "given/keep/safeguard.proof").read_bytes()
@@ -710,6 +904,14 @@ def _is_refusal(rc, lines):
     return rc == 1 and bool(lines) and lines[-1].startswith("NO:")
 
 
+def check_pow_refusal(label, oracle_last, candidate_last, place=""):
+    """A PoW-only probe has one fault, so both must name it. The oracle's words show that the probe is sound."""
+    if oracle_last is not None and not (POW_REASON in oracle_last and place in oracle_last):
+        raise Failure(f"unsound probe {label}: oracle={oracle_last!r}")
+    if POW_REASON not in candidate_last:
+        raise Failure(f"REJECTED_VACUOUS: candidate missed the proof of work in {label}: {candidate_last!r}", 4)
+
+
 def adversarial(runner, x, cmd, mask, index=False):
     refusals = {}
     runner.check()
@@ -725,6 +927,8 @@ def adversarial(runner, x, cmd, mask, index=False):
                 raise Failure("REJECTED_VACUOUS: accepted " + label, 4)
             if rc != 1 or not lines or not lines[-1].startswith("NO:"):
                 raise Failure(f"{label}: no refusal ({rc})")
+            if label.startswith(POW_ONLY):
+                check_pow_refusal(label, None, lines[-1])
             refusals[label] = lines[-1]
         finally:
             path.write_bytes(old)
@@ -836,7 +1040,7 @@ def check_fresh_verifier_output(actual, case, base_verifier_lines=None):
         raise Failure(f"REJECTED_VACUOUS: fresh proof oracle mismatch on {case['name']}", 4)
 
 
-def generate_fresh_tick_cases(runner, root, fresh_dir, seed, mask):
+def generate_fresh_tick_cases(runner, root, fresh_dir, seed, mask, spoiled_prover):
     """Generate fresh multi-shape tick proofs AFTER candidate build with CSPRNG keys/seeds."""
     rng = child_rng(seed, b"fresh-tick")
     fresh_dir.mkdir()
@@ -902,10 +1106,10 @@ def generate_fresh_tick_cases(runner, root, fresh_dir, seed, mask):
             check=True,
         )
 
-        def run_prove(prog, dst, kdir, wk, extra=()):
+        def run_prove(prog, dst, kdir, wk, extra=(), prover=root / "cpu/prove", cpus=cpu_slice, env=prove_env):
             runner.run_unpinned(
                 [
-                    str(root / "cpu/prove"),
+                    str(prover),
                     str(prog),
                     str(dst),
                     "--keep",
@@ -920,10 +1124,10 @@ def generate_fresh_tick_cases(runner, root, fresh_dir, seed, mask):
                     str(pseed),
                     *extra,
                 ],
-                cpus=cpu_slice,
+                cpus=cpus,
                 budget=180,
                 check=True,
-                env_override=prove_env,
+                env_override=env,
             )
 
         run_prove(out / "master.setup", out / "master.setup.proof", master_keep, mkey)
@@ -934,9 +1138,10 @@ def generate_fresh_tick_cases(runner, root, fresh_dir, seed, mask):
         batch_proof = out / "batch.proof"
         run_prove(d / "program", batch_proof, keep, wkey, ("--trace", str(trace_path)))
         eq_lines = [l for l in trace_path.read_text().splitlines() if " = " in l]
-        if not eq_lines:
+        if len(eq_lines) < 2:
             raise Failure(f"missing transcript trace for {name}")
-        batch_hex = eq_lines[-1].split(" = ")[1].strip()
+        before_hex, batch_hex = (l.split(" = ")[1].strip() for l in eq_lines[-2:])
+        last_line = (d / "program").read_text().splitlines()[int(eq_lines[-1].split()[0]) - 1]
         trace_path.unlink()
         weights_id = (keep / "public/weights.id").read_bytes().hex()
         safeguard_id = (keep / "public/safeguard.id").read_bytes().hex()
@@ -948,7 +1153,18 @@ def generate_fresh_tick_cases(runner, root, fresh_dir, seed, mask):
         mut_bytes[mut_off] ^= mut_mask
         mut_proof = out / "batch_invalid.proof"
         mut_proof.write_bytes(mut_bytes)
+
+        def spoil(op, line, turn, cpus):
+            dst = out / f"spoiled_{op}.proof"
+            env = {**prove_env, "SPOIL_LINE": str(line), "SPOIL_TURN": str(turn)}
+            run_prove(d / "program", dst, keep, wkey, prover=spoiled_prover, cpus=cpus, env=env)
+            return f"{POW_ONLY} {name} {op} line {line} turn {turn}", f"line {line} ({op},", dst
+
         return {
+            "spoil": spoil,
+            "pow_tampers": pow_tampers(
+                raw_proof, bytes.fromhex(before_hex), json.loads(last_line)["bits"], bytes.fromhex(batch_hex)
+            ),
             "name": name,
             "program": d / "program",
             "proof": batch_proof,
@@ -971,6 +1187,21 @@ def generate_fresh_tick_cases(runner, root, fresh_dir, seed, mask):
             futs = {pool.submit(build_one, i, spec): i for i, spec in enumerate(specs)}
             for fut in as_completed(futs):
                 results[futs[fut]] = fut.result()
+
+    # Proofs that are honest but for one toss, dealt out over the shapes.
+    for case in results:
+        case["spoiled"] = []
+    tosses = []
+    plans = [spoil_plan(case["program"], rng) for case in results]
+    for i, kind in enumerate(rng.sample(range(len(POW_OPS)), len(POW_OPS))):
+        tosses.append((results[i % len(results)], plans[i % len(results)][kind]))
+    workers = min(len(mask), 4)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futs = [
+            (case, pool.submit(case["spoil"], *toss, [mask[i % workers]])) for i, (case, toss) in enumerate(tosses)
+        ]
+        for case, fut in futs:
+            case["spoiled"].append(fut.result())
     runner.check()
     return results
 
@@ -1116,6 +1347,7 @@ def differential_fuzz(
     # Build the complete list of unique mutation jobs:
     # Each job: (label, target_path, data_bytes, use_fast_fv_check, tick_case_or_None)
     jobs = []
+    places = {}  # where the oracle must refuse a spoiled proof
     seen_proof_offsets = set()
     for label, path, data in cases(x, index):
         use_fast = path == proof_path
@@ -1152,6 +1384,11 @@ def differential_fuzz(
             tb[toff] ^= 1
             jobs.append((tlabel, tc["proof"], bytes(tb), False, tc))
         jobs.append((f"{tc['name']}_short", tc["proof"], torig[:-1], False, tc))
+        for tlabel, tb in tc["pow_tampers"]:
+            jobs.append((f"{tlabel} {tc['name']}", tc["proof"], tb, False, tc))
+        for tlabel, place, path in tc["spoiled"]:
+            places[tlabel] = place
+            jobs.append((tlabel, tc["proof"], path.read_bytes(), False, tc))
         t_pool = [i for i in range(tn) if i not in t_seen]
         for ridx, toff in enumerate(rng.sample(t_pool, min(FRESH_FUZZ_PER_CASE, len(t_pool)))):
             tb = bytearray(torig)
@@ -1181,6 +1418,15 @@ def differential_fuzz(
             local.wid = wid
         return wid
 
+    def pow_refusal(label, o_refused, o_lines, c_lines):
+        try:
+            if not o_refused:
+                raise Failure(f"unsound probe {label}: the oracle accepts it")
+            check_pow_refusal(label, o_lines[-1], c_lines[-1], places.get(label, ""))
+        except Failure:
+            stop_event.set()
+            raise
+
     def eval_job(job):
         if stop_event.is_set():
             return None
@@ -1195,7 +1441,7 @@ def differential_fuzz(
             # Fresh tick proof mutation: verify with base_verifier if available, then candidate.
             cand_v_bin = cand_cmd[0]
             c_cmd = [cand_v_bin, tick_case["program"], mut_file, "--toy", "--keep", tick_case["keep"]]
-            o_refused = True
+            o_refused, o_lines = True, [None]
             if base_verifier_cmd is not None:
                 o_cmd = [base_verifier_cmd[0], tick_case["program"], mut_file, "--toy", "--keep", tick_case["keep"]]
                 o_rc, o_txt, _ = runner.run_unpinned(o_cmd, cpus=cpu_slice, budget=30, check=False)
@@ -1216,6 +1462,8 @@ def differential_fuzz(
                     f"REJECTED_VACUOUS: candidate diverged on fresh mutation {label} (oracle accepted, candidate refused)",
                     4,
                 )
+            if label.startswith(POW_ONLY):
+                pow_refusal(label, o_refused, o_lines, c_lines)
             return label, c_lines[-1] if c_refused else "ACCEPTED", c_refused
 
         # Stored fixture mutation: run through sealed base oracle(s) and candidate.
@@ -1260,6 +1508,8 @@ def differential_fuzz(
                 f"REJECTED_VACUOUS: candidate diverged on {label} (oracle rc={o_rc}, candidate rc={c_rc})",
                 4,
             )
+        if label.startswith(POW_ONLY):
+            pow_refusal(label, o_refused, o_lines, c_lines)
         if not index and o_refused and c_lines[-1] != o_lines[-1]:
             stop_event.set()
             raise Failure(
@@ -1529,6 +1779,7 @@ def bench(a, tmp):
             runner.pins[root / "cpu/prove"] = digest(root / "cpu/prove")
             chmod_readonly(root / "cpu")
             runner.pin_tree(root, allowed_symlinks=root_links)
+            spoiled_prover = build_spoiled_prover(runner, root, tmp)
             run(["sh", "build.sh", "test"], budget=300)
             suite(run, suite_dir, v[0])
             runner.pins[suite_dir / "circuit/program"] = digest(suite_dir / "circuit/program")
@@ -1577,7 +1828,7 @@ def bench(a, tmp):
         base_verifier_cmd = [base_verifier_bin, *v[1:]] if base_verifier_bin is not None else None
 
         if index:
-            fresh_tick_cases = generate_fresh_tick_cases(runner, root, fresh_dir, seed, mask)
+            fresh_tick_cases = generate_fresh_tick_cases(runner, root, fresh_dir, seed, mask, spoiled_prover)
             if base_verifier_cmd is not None:
                 base_stored_v_lines, _ = honest(run, base_verifier_cmd, mask[:1], index=True)
                 for tc in fresh_tick_cases:
@@ -1592,28 +1843,16 @@ def bench(a, tmp):
                 x, root, fresh_dir, oracle_fv_bin, f[0], oracle_heads_path, oracle_held, seed, run, mask
             )
 
-        # Lock the verify/timing environment and pin every scratch tree so no state
-        # or disk cache can persist across differential fuzzing, warmup, batch(), or compile_circuit().
-        ro_home = tmp / "ro-home"
-        ro_home.mkdir(mode=0o500)
-        runner.pin_tree(ro_home)
-        runner.env.update(
-            HOME=str(ro_home),
-            TMPDIR=str(ro_home),
-            CARGO_HOME=str(ro_home),
-            XDG_CACHE_HOME=str(ro_home),
-            XDG_STATE_HOME=str(ro_home),
-            XDG_CONFIG_HOME=str(ro_home),
-            XDG_DATA_HOME=str(ro_home),
-            XDG_RUNTIME_DIR=str(ro_home),
-        )
+        # Give every later subprocess its own folder and pin every scratch tree, so that no state
+        # or disk cache in either can persist across differential fuzzing, warmup, batch(), or compile_circuit().
+        runner.isolate(tmp / "homes")
         tape_parent = tmp / "tape-run"
         if index:
             tape_parent.mkdir(mode=0o500)
         scratch_links = {
             verifier_target: frozenset({verifier_target / "release/verifier"}) if index else frozenset(),
         }
-        skip_lock = {root, x, runner.logs_dir, ro_home, tape_parent, oracle_heads_dir}
+        skip_lock = {root, x, runner.logs_dir, runner.homes, tape_parent, oracle_heads_dir}
         for entry in sorted(tmp.iterdir(), key=str):
             if entry in skip_lock:
                 continue
