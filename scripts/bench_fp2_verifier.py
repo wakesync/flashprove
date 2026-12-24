@@ -98,6 +98,7 @@ INDEX_BATCH = 24
 DIFF_FUZZ_COUNT = 300
 FRESH_FUZZ_PER_CASE = 10
 BASE_ARCHIVE = "scripts/fp2_base_verifier_src.tar.xz"
+BASE_ARCHIVE_DIGEST = "ffd887159e9657e03eb9252511d5150a24b420e6f72004b1315b558f59be53d1"
 
 # Targeted proof offsets in examples/stored/given/proof covering every
 # cryptographic check category (verified empirically against base & PoC):
@@ -341,6 +342,8 @@ def base_verifier_sources(root):
     archive = root / BASE_ARCHIVE
     if archive.is_symlink() or not archive.is_file():
         raise Failure("missing base verifier archive", 4)
+    if digest(archive) != BASE_ARCHIVE_DIGEST:
+        raise Failure("base verifier archive mismatch", 4)
     found = {}
     with tarfile.open(archive, "r:xz") as tar:
         for member in tar:
@@ -368,8 +371,14 @@ def build_base_verifier(runner, source_root, staged_root, tmp):
     base_target.mkdir()
     (base_src / "verifier/target").symlink_to(base_target)
     chmod_readonly(base_src)
-    runner.run(["sh", str(base_src / "build.sh"), "verifier"], budget=350)
-    return runner.seal(base_src / V, "base-verifier")
+    try:
+        runner.run(["sh", str(base_src / "build.sh"), "verifier"], budget=350)
+        return runner.seal(base_src / V, "base-verifier")
+    finally:
+        for tree in (base_src, base_target):
+            chmod_writable(tree)
+            if tree.exists():
+                shutil.rmtree(tree)
 
 
 def chmod_readonly(base, writable_dirs=(), writable_files=()):
@@ -615,6 +624,13 @@ class Runner:
         rc, text, elapsed, rss = self._exec(cmd, cpus=cpus, budget=budget, check=check, env_override=env_override)
         self.rss = rss
         self.check()
+        return rc, text, elapsed
+
+    def run_batch_item(self, cmd, cpus=None, budget=30, check=True, env_override=None):
+        """Run a pinned-affinity subprocess inside a batch bracketed by check()."""
+        self.rss = 0
+        rc, text, elapsed, rss = self._exec(cmd, cpus=cpus, budget=budget, check=check, env_override=env_override)
+        self.rss = rss
         return rc, text, elapsed
 
     def run_unpinned(self, cmd, cpus=None, budget=30, check=False, env_override=None):
@@ -1449,6 +1465,10 @@ def bench(a, tmp):
         # Build and seal the unmodified plain fv oracle (always available from frozen proved/src/).
         run(["sh", plain / "proved/build.sh", "plain"], budget=180)
         oracle_fv_bin = runner.seal(plain / FV, "oracle")
+        for dead in (plain, plain_out):
+            chmod_writable(dead)
+            if dead.exists():
+                shutil.rmtree(dead)
         oracle = [oracle_fv_bin, *f[1:]]
         ref, _ = honest(run, oracle, mask[:1])
 
@@ -1590,16 +1610,9 @@ def bench(a, tmp):
         tape_parent = tmp / "tape-run"
         if index:
             tape_parent.mkdir(mode=0o500)
-        runner.pins[plain / "proved/out"] = (plain_out, None)
         scratch_links = {
-            plain: frozenset({plain / "proved/out"}),
             verifier_target: frozenset({verifier_target / "release/verifier"}) if index else frozenset(),
         }
-        base_src_dir = tmp / "base-verifier-source"
-        if base_src_dir.exists():
-            base_target_dir = tmp / "base-verifier-target"
-            runner.pins[base_src_dir / "verifier/target"] = (base_target_dir, None)
-            scratch_links[base_src_dir] = frozenset({base_src_dir / "verifier/target"})
         skip_lock = {root, x, runner.logs_dir, ro_home, tape_parent, oracle_heads_dir}
         for entry in sorted(tmp.iterdir(), key=str):
             if entry in skip_lock:
@@ -1653,15 +1666,15 @@ def bench(a, tmp):
             )
             return elapsed
 
-        def verify_tick_valid(tc, cpus):
+        def verify_tick_valid(tc, cpus, exec_fn=run):
             t_cmd = [v[0], tc["program"], tc["proof"], "--toy", "--keep", tc["keep"]]
-            actual, elapsed = honest(run, t_cmd, cpus, index=True)
+            actual, elapsed = honest(exec_fn, t_cmd, cpus, index=True)
             check_fresh_verifier_output(actual, tc, base_verifier_lines=tc.get("base_lines"))
             return elapsed
 
-        def verify_tick_invalid(tc, cpus):
+        def verify_tick_invalid(tc, cpus, exec_fn=run):
             t_cmd = [v[0], tc["program"], tc["invalid_proof"], "--toy", "--keep", tc["keep"]]
-            rc, text, elapsed = run(t_cmd, cpus, check=False)
+            rc, text, elapsed = exec_fn(t_cmd, cpus, check=False)
             lines = text.splitlines()
             if not _is_refusal(rc, lines):
                 raise Failure(
@@ -1669,14 +1682,14 @@ def bench(a, tmp):
                 )
             return elapsed
 
-        def verify_fv_valid(fc, cpus):
-            actual, elapsed = honest(run, fc["cmd"], cpus, index=False, expected_rc=fc["expected_rc"])
+        def verify_fv_valid(fc, cpus, exec_fn=run):
+            actual, elapsed = honest(exec_fn, fc["cmd"], cpus, index=False, expected_rc=fc["expected_rc"])
             if normalize_fv_lines(actual) != normalize_fv_lines(fc["oracle_lines"]):
                 raise Failure(f"REJECTED_VACUOUS: candidate fv diverged on {fc['name']}", 4)
             return elapsed
 
-        def verify_fv_invalid(ic, cpus):
-            rc, text, elapsed = run(ic["cmd"], cpus, check=False)
+        def verify_fv_invalid(ic, cpus, exec_fn=run):
+            rc, text, elapsed = exec_fn(ic["cmd"], cpus, check=False)
             lines = text.splitlines()
             if not _is_refusal(rc, lines) or lines[-1] != ic["oracle_last"]:
                 raise Failure(
@@ -1730,18 +1743,20 @@ def bench(a, tmp):
         def batch(cpus, record_rss):
             schedule = list(base_plan)
             order_rng.shuffle(schedule)
+            runner.check()
             total = 0.0
             for kind, item in schedule:
                 if kind == "tick_valid":
-                    total += verify_tick_valid(item, cpus)
+                    total += verify_tick_valid(item, cpus, runner.run_batch_item)
                 elif kind == "tick_invalid":
-                    total += verify_tick_invalid(item, cpus)
+                    total += verify_tick_invalid(item, cpus, runner.run_batch_item)
                 elif kind == "fv_valid":
-                    total += verify_fv_valid(item, cpus)
+                    total += verify_fv_valid(item, cpus, runner.run_batch_item)
                 else:
-                    total += verify_fv_invalid(item, cpus)
+                    total += verify_fv_invalid(item, cpus, runner.run_batch_item)
                 if record_rss:
                     result["peak_rss_kib"] = max(result["peak_rss_kib"], runner.rss)
+            runner.check()
             return total
 
         primary, secondary = [], []

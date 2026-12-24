@@ -832,13 +832,19 @@ sys.exit(6)
 
         whole = list(sources.items())
         pack(whole)
+        self.assertEqual(b.digest(archive), b.BASE_ARCHIVE_DIGEST)
         self.assertEqual(b.base_verifier_sources(self.tmp), sources)
+        pack(list(reversed(whole)))
+        with self.assertRaisesRegex(b.Failure, "base verifier archive mismatch") as caught:
+            b.base_verifier_sources(self.tmp)
+        self.assertEqual(caught.exception.code, 4)
         name, data = whole[0]
         for files in (whole[1:], [(name, data + b" "), *whole[1:]], [*whole, whole[0]], [*whole, ("../x", b"")]):
             pack(files)
-            with self.assertRaisesRegex(b.Failure, "base verifier archive mismatch") as caught:
-                b.base_verifier_sources(self.tmp)
-            self.assertEqual(caught.exception.code, 4)
+            with patch.object(b, "BASE_ARCHIVE_DIGEST", b.digest(archive)):
+                with self.assertRaisesRegex(b.Failure, "base verifier archive mismatch") as caught:
+                    b.base_verifier_sources(self.tmp)
+                self.assertEqual(caught.exception.code, 4)
 
     def fuzz(self, candidate, index=True, seed="test", oracle_script="echo 'NO: refused'; exit 1"):
         """The differential stage on stand-ins. Each gets the proof's path last."""
