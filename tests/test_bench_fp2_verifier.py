@@ -1075,6 +1075,40 @@ sys.exit(6)
             else:
                 parse(out.getvalue(), FAST)
 
+    def test_stage_mutation_file_preserves_thin_and_sidecars(self):
+        kit = self.tmp / "kit"
+        kit.mkdir()
+        thin = kit / "proof.thin"
+        seal = kit / "proof.seal"
+        late = kit / "proof.thin.late"
+        thin.write_bytes(b"thin-orig")
+        seal.write_bytes(b"seal-bytes")
+        late.write_bytes(b"late-bytes")
+        seal.chmod(0o444)
+        work = self.tmp / "w0"
+        work.mkdir()
+        self.addCleanup(b.chmod_writable, self.tmp)
+
+        staged = b.stage_mutation_file(work, thin, b"thin-mut")
+        self.assertEqual(staged, work / "mutated.thin")
+        self.assertEqual(staged.read_bytes(), b"thin-mut")
+        self.assertEqual((work / "mutated.seal").read_bytes(), b"seal-bytes")
+        self.assertEqual((work / "mutated.thin.late").read_bytes(), b"late-bytes")
+
+        # Stale sidecars are removed when a subsequent .thin target lacks them.
+        late.unlink()
+        staged2 = b.stage_mutation_file(work, thin, b"thin-mut-2")
+        self.assertEqual(staged2.read_bytes(), b"thin-mut-2")
+        self.assertTrue((work / "mutated.seal").exists())
+        self.assertFalse((work / "mutated.thin.late").exists())
+
+        # Non-.thin targets keep using mutated.bin.
+        other = self.tmp / "proof"
+        other.write_bytes(b"proof-orig")
+        staged_other = b.stage_mutation_file(work, other, b"proof-mut")
+        self.assertEqual(staged_other, work / "mutated.bin")
+        self.assertEqual(staged_other.read_bytes(), b"proof-mut")
+
     def test_fast(self):
         self.smoke(FAST)
 

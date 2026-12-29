@@ -1318,6 +1318,26 @@ def build_mutation_cmd(template, replacements):
     return out
 
 
+def stage_mutation_file(work_dir, target_path, data):
+    """Write a mutated target into a worker scratch dir, preserving .thin suffix and sibling sidecars."""
+    target = Path(target_path)
+    if target.name.endswith(".thin"):
+        mut_file = work_dir / "mutated.thin"
+        stem = target.name[:-5]
+        for ext in ("seal", "thin.late"):
+            src_side = target.with_name(f"{stem}.{ext}")
+            dst_side = work_dir / f"mutated.{ext}"
+            if src_side.exists():
+                dst_side.unlink(missing_ok=True)
+                dst_side.write_bytes(src_side.read_bytes())
+            else:
+                dst_side.unlink(missing_ok=True)
+    else:
+        mut_file = work_dir / "mutated.bin"
+    mut_file.write_bytes(data)
+    return mut_file
+
+
 def differential_fuzz(
     runner,
     x,
@@ -1433,8 +1453,7 @@ def differential_fuzz(
         label, target_path, data, use_fast_check, tick_case = job
         wid = get_wid()
         cpu_slice = [mask[wid % len(mask)]]
-        mut_file = worker_dirs[wid] / "mutated.bin"
-        mut_file.write_bytes(data)
+        mut_file = stage_mutation_file(worker_dirs[wid], target_path, data)
         repl = {str(target_path): str(mut_file)}
 
         if tick_case is not None:
